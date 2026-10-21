@@ -3,7 +3,6 @@ package com.greedyworm.snakebattle.stage
 import com.greedyworm.snakebattle.sim.Mathx
 import com.greedyworm.snakebattle.sim.Perk
 import com.greedyworm.snakebattle.sim.Snake
-import kotlin.math.ln
 
 class Viewport {
     var cx = 0f
@@ -32,7 +31,7 @@ class Viewport {
     }
 
     private fun wanted(s: Snake): Float {
-        var v = BASE_SPAN * (1f + 0.5f * ln(1f + s.mass / 600f))
+        var v = BASE_SPAN * (1f + 0.75f * (s.girth - 1f))
         if (s.has(Perk.EAGLE_EYE)) v *= 1.18f
         if (!s.alive) v *= 1.3f
         return v
@@ -70,7 +69,7 @@ class Viewport {
         wx + pad >= left && wx - pad <= right && wy + pad >= top && wy - pad <= bottom
 
     private companion object {
-        const val BASE_SPAN = 540f
+        const val BASE_SPAN = 460f
         const val UI_HEIGHT = 720f
     }
 }

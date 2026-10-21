@@ -81,7 +81,7 @@ class PelletPainter(res: Resources) {
                     if (left < 2f) grow *= max(0f, left / 2f)
                     val bob = sin(now * 2.2f + pantry.wobble[i])
                     if (kind == Morsel.DROP) halo(c, v, x, y, sizeOf(kind, pantry.worth[i]) * 1.5f * grow, now + pantry.wobble[i])
-                    if (kind == Morsel.FLASK && pantry.art[i] == Perk.FEAST10.ordinal) halo(c, v, x, y, 200f * grow, now * 2f)
+                    if (kind == Morsel.FLASK && pantry.art[i] == Perk.FEAST10.ordinal) halo(c, v, x, y, 250f * grow, now * 2f)
                     item(c, v, kind, pantry.art[i], pantry.worth[i], x, y + bob * 3f, grow, bob * 6f, 255)
                 }
             }
@@ -102,10 +102,10 @@ class PelletPainter(res: Resources) {
     }
 
     private fun sizeOf(kind: Morsel, worth: Float): Float = when (kind) {
-        Morsel.FOOD -> 38f + 7f * ln(worth + 1f)
-        Morsel.DROP -> min(78f, 40f + 8f * ln(worth + 1f))
-        Morsel.COIN -> 54f
-        Morsel.FLASK -> 80f
+        Morsel.FOOD -> 46f + 6f * ln(worth + 1f)
+        Morsel.DROP -> min(84f, 50f + 8f * ln(worth + 1f))
+        Morsel.COIN -> 72f
+        Morsel.FLASK -> 88f
     }
 
     private fun halo(c: Canvas, v: Viewport, x: Float, y: Float, size: Float, phase: Float) {

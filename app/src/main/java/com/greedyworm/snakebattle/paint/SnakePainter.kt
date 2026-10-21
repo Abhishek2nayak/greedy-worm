@@ -51,7 +51,7 @@ class SnakePainter {
 
     fun draw(c: Canvas, s: Snake, v: Viewport, quality: Int, showName: Boolean) {
         if (!s.alive || s.length < 2) return
-        val r = s.radius
+        val r = s.radius * LOOK_SCALE
         val sr = r * v.scale
         if (sr < 0.4f) return
         if (!onScreen(s, v, r)) return
@@ -173,6 +173,7 @@ class SnakePainter {
     }
 
     private companion object {
+        const val LOOK_SCALE = 1.3f
         const val DISC_CACHE = 320
     }
 }
