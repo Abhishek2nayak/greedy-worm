@@ -1,0 +1,11 @@
+<resources>
+    <dimen name="logo_height">118dp</dimen>
+    <dimen name="play_width">300dp</dimen>
+    <dimen name="play_height">74dp</dimen>
+    <dimen name="play_text">34sp</dimen>
+    <dimen name="skins_width">200dp</dimen>
+    <dimen name="skins_height">52dp</dimen>
+    <dimen name="stack_gap">14dp</dimen>
+    <dimen name="tagline_text">16sp</dimen>
+    <dimen name="chip_text">15sp</dimen>
+</resources>

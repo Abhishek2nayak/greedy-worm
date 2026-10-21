@@ -70,7 +70,7 @@ class Viewport {
         wx + pad >= left && wx - pad <= right && wy + pad >= top && wy - pad <= bottom
 
     private companion object {
-        const val BASE_SPAN = 860f
+        const val BASE_SPAN = 720f
         const val UI_HEIGHT = 720f
     }
 }
