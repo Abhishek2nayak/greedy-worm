@@ -99,6 +99,11 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         peakMass = maxOf(best, keptMass)
     }
 
+    fun bump(away: Float) {
+        heading = away
+        aim = away
+    }
+
     fun perish() {
         alive = false
         wantsSprint = false

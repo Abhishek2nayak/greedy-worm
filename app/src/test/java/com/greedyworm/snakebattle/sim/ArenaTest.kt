@@ -77,6 +77,31 @@ class ArenaTest {
     }
 
     @Test
+    fun headOnContactBouncesInsteadOfKilling() {
+        val a = quietArena()
+        val bot = a.snakes.first { !it.isPlayer }
+        val p = a.player
+        p.spawn(Tune.CENTER - 150f, Tune.CENTER, 0f, 300f)
+        bot.spawn(Tune.CENTER + 150f, Tune.CENTER, Mathx.PI, 300f)
+        p.guard = 0f
+        bot.guard = 0f
+        bot.respawnIn = 1e6f
+        bot.pilot = null
+        var bumped = false
+        repeat(120) {
+            if (!bumped) {
+                p.aim = 0f
+                bot.aim = Mathx.PI
+            }
+            a.step(Tune.STEP)
+            if (p.heading != 0f) bumped = true
+        }
+        assertTrue(bumped)
+        assertTrue(p.alive)
+        assertTrue(bot.alive)
+    }
+
+    @Test
     fun theEdgeIsFatal() {
         val a = quietArena()
         val p = a.player

@@ -100,7 +100,7 @@ class Overlay(res: Resources) {
     fun draw(c: Canvas, a: Arena, v: Viewport, pad: SteerPad, stock: IntArray, countdown: Float) {
         val u = v.ui
         edgeWarning(c, a, v)
-        scoreCard(c, a, u)
+        scoreCard(c, a, v, u)
         topFive(c, a, v, u)
         minimap(c, a, v, u)
         perkRow(c, a, v, u)
@@ -119,10 +119,10 @@ class Overlay(res: Resources) {
         c.drawRoundRect(rect, 18f * u, 18f * u, stroke)
     }
 
-    private fun scoreCard(c: Canvas, a: Arena, u: Float) {
+    private fun scoreCard(c: Canvas, a: Arena, v: Viewport, u: Float) {
         val p = a.player
-        val l = insetLeft + 18f * u
-        val t = 16f * u
+        val l = v.screenW / 2 - 110f * u
+        val t = 12f * u
         card(c, l, t, l + 220f * u, t + 84f * u, u)
         text.typeface = medium
         text.textAlign = Paint.Align.LEFT
@@ -136,8 +136,17 @@ class Overlay(res: Resources) {
 
         val chipY = t + 96f * u
         val rankText = "#${a.playerRank} of ${a.ranking.size}"
-        val w1 = chip(c, l, chipY, rankText, null, u)
-        chip(c, l + w1 + 8f * u, chipY, p.coins.toString(), coinArt, u)
+        val coinText = p.coins.toString()
+        val total = chipWidth(rankText, null, u) + 8f * u + chipWidth(coinText, coinArt, u)
+        val start = v.screenW / 2 - total / 2
+        val w1 = chip(c, start, chipY, rankText, null, u)
+        chip(c, start + w1 + 8f * u, chipY, coinText, coinArt, u)
+    }
+
+    private fun chipWidth(label: String, icon: Bitmap?, u: Float): Float {
+        text.typeface = medium
+        text.textSize = 15f * u
+        return text.measureText(label) + (if (icon != null) 24f * u else 0f) + 26f * u
     }
 
     private fun chip(c: Canvas, l: Float, t: Float, label: String, icon: Bitmap?, u: Float): Float {
@@ -165,9 +174,9 @@ class Overlay(res: Resources) {
 
     private fun topFive(c: Canvas, a: Arena, v: Viewport, u: Float) {
         val w = 230f * u
-        val l = v.screenW / 2 - w / 2
-        val r = l + w
-        val t = 12f * u
+        val r = v.screenW - insetRight - 18f * u
+        val l = r - w
+        val t = 16f * u
         val rows = min(5, a.ranking.size)
         val inTop = a.playerRank <= 5
         val h = (44f + rows * 25f + (if (inTop) 0f else 30f)) * u
@@ -220,7 +229,7 @@ class Overlay(res: Resources) {
 
     private fun minimap(c: Canvas, a: Arena, v: Viewport, u: Float) {
         val r = 74f * u
-        val cx = v.screenW - insetRight - 22f * u - r
+        val cx = insetLeft + 22f * u + r
         val cy = 18f * u + r
         fill.color = 0xB31C1033.toInt()
         c.drawCircle(cx, cy, r, fill)
@@ -418,7 +427,7 @@ class Overlay(res: Resources) {
         const val NOTE_SECONDS = 2.6f
         const val BANNER_SECONDS = 1.8f
         const val STREAK_WINDOW = 5f
-        const val NOTES_TOP = 250f
+        const val NOTES_TOP = 180f
         const val BANNER_AT = 0.45f
 
         fun grouped(v: Float): String {

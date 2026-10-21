@@ -161,22 +161,25 @@ class Arena(seed: Long) {
                 continue
             }
             var by: Snake? = null
+            var bumpFrom = -1
             val hx = s.hx
             val hy = s.hy
             bodies.forEachNear(hx, hy, s.radius + bodies.widest) { k ->
-                if (by == null) {
-                    val o = bodies.owner[k]!!
-                    if (o !== s) {
-                        val lim = (s.radius + bodies.pr[k]) * Tune.HIT_FACTOR
-                        if (Mathx.d2(hx, hy, bodies.px[k], bodies.py[k]) < lim * lim) {
-                            if (bodies.part[k] == 0) {
-                                s.aim = Mathx.heading(bodies.px[k], bodies.py[k], hx, hy)
-                            } else {
-                                by = o
-                            }
+                val o = bodies.owner[k]!!
+                if (o !== s) {
+                    val lim = (s.radius + bodies.pr[k]) * Tune.HIT_FACTOR
+                    if (Mathx.d2(hx, hy, bodies.px[k], bodies.py[k]) < lim * lim) {
+                        if (bodies.part[k] < Tune.NECK) {
+                            if (bumpFrom < 0 || bodies.part[k] < bodies.part[bumpFrom]) bumpFrom = k
+                        } else if (by == null) {
+                            by = o
                         }
                     }
                 }
+            }
+            if (bumpFrom >= 0) {
+                s.bump(Mathx.heading(bodies.px[bumpFrom], bodies.py[bumpFrom], hx, hy))
+                continue
             }
             if (by != null) {
                 doomed.add(s)

@@ -20,6 +20,7 @@ object Tune {
     const val SPRINT_SPEED = 470f
     const val SPRINT_MIN_MASS = 30f
     const val TURN_BASE = 5.4f
+    const val NECK = 4
     const val HIT_FACTOR = 0.6f
     const val EAT_REACH = 2.5f
     const val BOT_EAT_REACH = 1.6f
