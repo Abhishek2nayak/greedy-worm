@@ -102,10 +102,10 @@ class PelletPainter(res: Resources) {
     }
 
     private fun sizeOf(kind: Morsel, worth: Float): Float = when (kind) {
-        Morsel.FOOD -> 28f + 6f * ln(worth + 1f)
-        Morsel.DROP -> min(64f, 30f + 7f * ln(worth + 1f))
-        Morsel.COIN -> 44f
-        Morsel.FLASK -> 66f
+        Morsel.FOOD -> 38f + 7f * ln(worth + 1f)
+        Morsel.DROP -> min(78f, 40f + 8f * ln(worth + 1f))
+        Morsel.COIN -> 54f
+        Morsel.FLASK -> 80f
     }
 
     private fun halo(c: Canvas, v: Viewport, x: Float, y: Float, size: Float, phase: Float) {

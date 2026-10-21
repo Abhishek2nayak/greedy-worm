@@ -53,7 +53,7 @@ class Arena(seed: Long) {
         snakes.add(player)
         crowdTarget = Tune.BOTS_LOW + rng.nextInt(Tune.BOTS_HIGH - Tune.BOTS_LOW + 1)
         repeat(crowdTarget) { spawnBot(newBot(), firstWave = true) }
-        val spot = safeSpot(0f)
+        val spot = safeSpot(0f, Tune.PLAYER_ROOM)
         player.spawn(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, 10f)
 
         while (pantry.count(Morsel.FOOD) < Tune.FOOD_TARGET) scatterCluster(ignoreHeads = true)
@@ -73,8 +73,7 @@ class Arena(seed: Long) {
             if (!s.alive) continue
             s.pilot?.steer(this, s, dt)
             if (holdPlayer && s.isPlayer) continue
-            val burned = s.advance(dt)
-            if (burned > 0f) drip(s, burned)
+            s.advance(dt)
         }
 
         bodies.rebuild(snakes)
@@ -94,7 +93,7 @@ class Arena(seed: Long) {
 
     fun revivePlayer() {
         val keep = player.mass * Tune.REVIVE_KEEP
-        val spot = safeSpot(0f)
+        val spot = safeSpot(0f, Tune.PLAYER_ROOM)
         player.revive(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, keep)
         killerName = null
         refreshRanking()
@@ -119,7 +118,7 @@ class Arena(seed: Long) {
         s.spawn(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, mass)
     }
 
-    private fun safeSpot(awayFromPlayer: Float): FloatArray {
+    private fun safeSpot(awayFromPlayer: Float, room: Float = 0f): FloatArray {
         val out = FloatArray(2)
         repeat(24) {
             val a = rng.nextFloat() * Mathx.TAU
@@ -132,6 +131,7 @@ class Arena(seed: Long) {
             for (s in snakes) {
                 if (!s.alive) continue
                 if (Mathx.d2(x, y, s.hx, s.hy) < 500f * 500f) { ok = false; break }
+                if (room > 0f && bodyWithin(s, x, y, room)) { ok = false; break }
             }
             if (ok && awayFromPlayer > 0f && player.alive &&
                 Mathx.d2(x, y, player.hx, player.hy) < awayFromPlayer * awayFromPlayer) ok = false
@@ -140,13 +140,14 @@ class Arena(seed: Long) {
         return out
     }
 
-    private fun drip(s: Snake, burned: Float) {
-        s.dripClock += burned
-        if (s.dripClock < 2.5f) return
-        val tail = s.length - 1
-        pantry.add(s.bx[tail], s.by[tail], Morsel.DROP, rng.nextInt(FOOD_ART), s.dripClock * 0.8f,
-            clock, 20f, rng.nextFloat() * Mathx.TAU)
-        s.dripClock = 0f
+    private fun bodyWithin(s: Snake, x: Float, y: Float, room: Float): Boolean {
+        val lim = room * room
+        var i = 0
+        while (i < s.length) {
+            if (Mathx.d2(x, y, s.bx[i], s.by[i]) < lim) return true
+            i += 4
+        }
+        return false
     }
 
     private fun findCrashes() {

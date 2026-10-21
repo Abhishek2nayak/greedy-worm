@@ -172,9 +172,10 @@ class Pilot(private val rng: Random) {
     private fun startChase(arena: Arena, me: Snake): Boolean {
         val p = arena.player
         if (!p.alive || p.guarded || arena.chasers >= Tune.CHASERS_MAX) return false
+        if (p.aliveFor < Tune.CHASE_GRACE) return false
         if (me.mass < p.mass * 0.3f) return false
         if (Mathx.d2(me.hx, me.hy, p.hx, p.hy) > 1300f * 1300f) return false
-        if (rng.nextFloat() > temper * 0.25f) return false
+        if (rng.nextFloat() > temper * 0.12f) return false
         mode = Mode.CHASE
         arena.chasers++
         chaseLeft = 6f + rng.nextFloat() * 8f

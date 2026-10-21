@@ -45,7 +45,6 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
 
     var pilot: Pilot? = null
     var respawnIn = 0f
-    var dripClock = 0f
     var sprintGlow = 0f
         private set
     var pulse = 0f
@@ -81,7 +80,6 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         morsels = 0
         aliveFor = 0f
         peakMass = mass
-        dripClock = 0f
         sprintGlow = 0f
         layTrail()
         rebuildBody()

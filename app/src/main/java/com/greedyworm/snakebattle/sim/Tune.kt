@@ -19,7 +19,6 @@ object Tune {
     const val CRUISE_SPEED = 215f
     const val SPRINT_SPEED = 470f
     const val SPRINT_MIN_MASS = 30f
-    const val SPRINT_DRIP_INTERVAL = 0.22f
     const val TURN_BASE = 5.4f
     const val HIT_FACTOR = 0.7f
     const val EAT_REACH = 1.7f
@@ -45,7 +44,9 @@ object Tune {
     const val BOT_RESPAWN_MIN = 2f
     const val BOT_RESPAWN_SPREAD = 4f
     const val CROWD_REROLL = 30f
-    const val CHASERS_MAX = 3
+    const val CHASERS_MAX = 2
+    const val CHASE_GRACE = 20f
+    const val PLAYER_ROOM = 900f
 
     const val MEGA_FLASK_EVERY = 120f
     const val MEGA_FLASK_NEAR = 1200f

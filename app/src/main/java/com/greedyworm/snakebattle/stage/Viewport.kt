@@ -33,7 +33,7 @@ class Viewport {
 
     private fun wanted(s: Snake): Float {
         var v = BASE_SPAN * (1f + 0.5f * ln(1f + s.mass / 600f))
-        if (s.has(Perk.EAGLE_EYE)) v *= 1.35f
+        if (s.has(Perk.EAGLE_EYE)) v *= 1.18f
         if (!s.alive) v *= 1.3f
         return v
     }
@@ -70,7 +70,7 @@ class Viewport {
         wx + pad >= left && wx - pad <= right && wy + pad >= top && wy - pad <= bottom
 
     private companion object {
-        const val BASE_SPAN = 470f
+        const val BASE_SPAN = 540f
         const val UI_HEIGHT = 720f
     }
 }
