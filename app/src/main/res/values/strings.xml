@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">Greedy Worm: Snake Battle</string>
+    <string name="tagline">Slither. Snack. Survive.</string>
+    <string name="nickname_hint">Pick a name</string>
+    <string name="play">PLAY</string>
+    <string name="skins">Skins</string>
+    <string name="skins_hint">Choose your look</string>
+    <string name="sound_on">Sound: On</string>
+    <string name="sound_off">Sound: Off</string>
+    <string name="default_name">Wormy</string>
+    <string name="done">Done</string>
+
+    <string name="stat_longest">Longest</string>
+    <string name="stat_takedowns">Takedowns</string>
+    <string name="stat_rounds">Rounds</string>
+
+    <string name="round_over">Round over</string>
+    <string name="new_best">New personal best!</string>
+    <string name="rank_badge">#%1$d</string>
+    <string name="rank_of">of %1$d</string>
+    <string name="label_coins">Coins</string>
+    <string name="label_takedowns">Takedowns</string>
+    <string name="label_time">Time alive</string>
+    <string name="label_snacks">Snacks</string>
+    <string name="play_again">Play again</string>
+    <string name="home">Home</string>
+
+    <string name="paused">Taking a break</string>
+    <string name="resume">Keep going</string>
+    <string name="leave">Leave round</string>
+
+    <string name="revive_title">Revive?</string>
+    <string name="revive_info">Come back with %1$s length.\nYou have %2$d coins.</string>
+    <string name="revive_cost">Revive · %1$d coins</string>
+    <string name="skip">Skip</string>
+
+    <string name="caught_by">Caught by %1$s</string>
+    <string name="hit_edge">Crashed into the edge</string>
+</resources>

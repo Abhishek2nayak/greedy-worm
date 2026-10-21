@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ink">
+
+    <com.greedyworm.snakebattle.stage.ArenaSurface
+        android:id="@+id/arena"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/reviveCard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B30A0614"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="380dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/card_glass"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="22dp">
+
+            <TextView
+                style="@style/ChipText"
+                android:fontFamily="sans-serif-black"
+                android:text="@string/revive_title"
+                android:textColor="@color/sun"
+                android:textSize="28sp" />
+
+            <TextView
+                android:id="@+id/reviveTimer"
+                style="@style/ChipText"
+                android:fontFamily="sans-serif-black"
+                android:textColor="@color/text_main"
+                android:textSize="48sp" />
+
+            <TextView
+                android:id="@+id/reviveInfo"
+                style="@style/ChipText"
+                android:gravity="center"
+                android:textColor="@color/text_soft" />
+
+            <Button
+                android:id="@+id/reviveButton"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/pill_sun"
+                android:textColor="@color/ink" />
+
+            <TextView
+                android:id="@+id/skipButton"
+                style="@style/ChipText"
+                android:layout_height="40dp"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="@string/skip"
+                android:textColor="@color/text_soft" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/summaryCard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B30A0614"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="480dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/card_glass"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                style="@style/ChipText"
+                android:fontFamily="sans-serif-black"
+                android:text="@string/round_over"
+                android:textColor="@color/text_soft"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:background="@drawable/rank_disc"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/rankValue"
+                        style="@style/ChipText"
+                        android:fontFamily="sans-serif-black"
+                        android:textColor="@color/ink"
+                        android:textSize="28sp" />
+
+                    <TextView
+                        android:id="@+id/fieldValue"
+                        style="@style/ChipText"
+                        android:textColor="@color/ink"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="18dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/lengthValue"
+                        style="@style/ChipText"
+                        android:fontFamily="sans-serif-black"
+                        android:textColor="@color/sun"
+                        android:textSize="40sp" />
+
+                    <TextView
+                        android:id="@+id/bestBadge"
+                        style="@style/ChipText"
+                        android:fontFamily="sans-serif-black"
+                        android:text="@string/new_best"
+                        android:textColor="@color/mint"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/causeValue"
+                        style="@style/ChipText"
+                        android:textColor="@color/text_soft"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <LinearLayout style="@style/SummaryTile">
+                    <TextView android:id="@+id/coinsValue" style="@style/SummaryValue" />
+                    <TextView style="@style/SummaryLabel" android:text="@string/label_coins" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/SummaryTile">
+                    <TextView android:id="@+id/takedownsValue" style="@style/SummaryValue" />
+                    <TextView style="@style/SummaryLabel" android:text="@string/label_takedowns" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/SummaryTile">
+                    <TextView android:id="@+id/timeValue" style="@style/SummaryValue" />
+                    <TextView style="@style/SummaryLabel" android:text="@string/label_time" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/SummaryTile">
+                    <TextView android:id="@+id/snacksValue" style="@style/SummaryValue" />
+                    <TextView style="@style/SummaryLabel" android:text="@string/label_snacks" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/homeButton"
+                    style="@style/PillButton"
+                    android:layout_width="0dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/pill_berry"
+                    android:text="@string/home" />
+
+                <Button
+                    android:id="@+id/againButton"
+                    style="@style/PillButton"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/pill_sun"
+                    android:text="@string/play_again"
+                    android:textColor="@color/ink" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/pauseCard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#990A0614"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="320dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/card_glass"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="22dp">
+
+            <TextView
+                style="@style/ChipText"
+                android:fontFamily="sans-serif-black"
+                android:text="@string/paused"
+                android:textColor="@color/sun"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/pauseLength"
+                style="@style/ChipText"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_soft" />
+
+            <Button
+                android:id="@+id/resumeButton"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/pill_sun"
+                android:text="@string/resume"
+                android:textColor="@color/ink" />
+
+            <Button
+                android:id="@+id/leaveButton"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/pill_berry"
+                android:text="@string/leave" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

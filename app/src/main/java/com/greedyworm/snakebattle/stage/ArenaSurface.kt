@@ -1,0 +1,371 @@
+package com.greedyworm.snakebattle.stage
+
+import android.content.Context
+import android.graphics.Canvas
+import android.os.Build
+import android.util.AttributeSet
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.greedyworm.snakebattle.audio.Sfx
+import com.greedyworm.snakebattle.paint.FloorPainter
+import com.greedyworm.snakebattle.paint.Overlay
+import com.greedyworm.snakebattle.paint.PelletPainter
+import com.greedyworm.snakebattle.paint.SnakePainter
+import com.greedyworm.snakebattle.sim.Arena
+import com.greedyworm.snakebattle.sim.Beat
+import com.greedyworm.snakebattle.sim.Morsel
+import com.greedyworm.snakebattle.sim.Perk
+import com.greedyworm.snakebattle.sim.Tune
+
+data class RunSummary(
+    val length: Int,
+    val isBest: Boolean,
+    val rank: Int,
+    val field: Int,
+    val takedowns: Int,
+    val coins: Int,
+    val snacks: Int,
+    val seconds: Int,
+    val caughtBy: String?
+)
+
+class ArenaSurface @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : SurfaceView(context, attrs), SurfaceHolder.Callback, Runnable {
+
+    fun interface Host {
+        fun onRoundOver(summary: RunSummary)
+    }
+
+    var host: Host? = null
+
+    private val view = Viewport()
+    private val floor = FloorPainter(resources)
+    private val snakes = SnakePainter()
+    private val pellets = PelletPainter(resources)
+    private val overlay = Overlay(resources)
+    private val pad = SteerPad()
+
+    private var sfx: Sfx? = null
+    @Volatile private var arena: Arena? = null
+    @Volatile private var running = false
+    @Volatile var paused = false
+    @Volatile private var wantStart = false
+    @Volatile private var wantRevive = false
+    private var loop: Thread? = null
+
+    private var nickname = "Wormy"
+    private var lookId = 0
+    private var best = 0
+    private val stock = IntArray(3)
+    private var quality = 1
+    private var frameMs = 16.6f
+    private var countdown = 0f
+    private var afterFall = 0f
+    private var reported = false
+
+    init {
+        holder.addCallback(this)
+        isFocusable = true
+        isHapticFeedbackEnabled = true
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            val cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            overlay.insetLeft = cut.left.toFloat()
+            overlay.insetRight = cut.right.toFloat()
+            insets
+        }
+    }
+
+    fun setup(name: String, look: Int, bestLength: Int, sound: Boolean) {
+        nickname = name
+        lookId = look
+        best = bestLength
+        if (sfx == null) sfx = Sfx(context)
+        sfx?.enabled = sound
+    }
+
+    fun beginRound() {
+        wantStart = true
+        paused = false
+    }
+
+    fun revive() {
+        wantRevive = true
+        paused = false
+    }
+
+    fun playSummaryCue() = sfx?.play(Sfx.Cue.SUMMARY, 0.8f)
+
+    val liveLength: Int get() = arena?.player?.mass?.toInt() ?: 0
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        view.resize(w, h)
+        pad.setScale(view.ui)
+    }
+
+    override fun surfaceCreated(h: SurfaceHolder) = startLoop()
+
+    override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hh: Int) {
+        view.resize(w, hh)
+        pad.setScale(view.ui)
+    }
+
+    override fun surfaceDestroyed(h: SurfaceHolder) = stopLoop()
+
+    fun resumeLoop() {
+        if (holder.surface.isValid) startLoop()
+    }
+
+    fun pauseLoop() {
+        paused = true
+        stopLoop()
+    }
+
+    fun release() {
+        stopLoop()
+        sfx?.release()
+        sfx = null
+        floor.release()
+        snakes.release()
+        pellets.release()
+    }
+
+    private fun startLoop() {
+        if (running) return
+        running = true
+        loop = Thread(this, "greedy-loop").also { it.start() }
+    }
+
+    private fun stopLoop() {
+        running = false
+        loop?.let {
+            try {
+                it.join(800)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+        loop = null
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (paused) return false
+        val m = e.actionMasked
+        if (m == MotionEvent.ACTION_DOWN || m == MotionEvent.ACTION_POINTER_DOWN) {
+            val i = e.actionIndex
+            val b = overlay.buttonAt(e.getX(i), e.getY(i))
+            if (b >= 0) {
+                usePerk(b)
+                return true
+            }
+        }
+        if (m == MotionEvent.ACTION_UP) performClick()
+        pad.handle(e)
+        return true
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+
+    private fun usePerk(i: Int) {
+        val a = arena ?: return
+        if (stock[i] <= 0 || !a.player.alive || countdown > 0f) return
+        stock[i]--
+        val perk = overlay.shelf[i]
+        a.player.perks[perk.ordinal] = perk.seconds
+        sfx?.play(Sfx.Cue.TAP, 0.6f)
+    }
+
+    override fun run() {
+        var last = System.nanoTime()
+        var acc = 0f
+        while (running) {
+            val now = System.nanoTime()
+            var dt = (now - last) / 1_000_000_000f
+            last = now
+            if (dt > 0.25f) dt = 0.25f
+            frameMs += (dt * 1000f - frameMs) * 0.08f
+            if (frameMs > 21f && quality < 3) quality++ else if (frameMs < 13f && quality > 1) quality--
+
+            if (wantStart) {
+                wantStart = false
+                wantRevive = false
+                blank()
+                startRound()
+                last = System.nanoTime()
+                acc = 0f
+                continue
+            }
+            if (wantRevive) {
+                wantRevive = false
+                reviveRound()
+            }
+
+            if (!paused) {
+                acc += dt
+                var n = 0
+                while (acc >= Tune.STEP && n < 5) {
+                    tick(Tune.STEP)
+                    acc -= Tune.STEP
+                    n++
+                }
+                if (acc > Tune.STEP * 5) acc = 0f
+            } else {
+                acc = 0f
+            }
+
+            if (!holder.surface.isValid) continue
+            val c = try { lock() } catch (e: RuntimeException) { null } ?: continue
+            try {
+                render(c)
+            } finally {
+                try { holder.unlockCanvasAndPost(c) } catch (e: IllegalStateException) { }
+            }
+        }
+    }
+
+    private fun startRound() {
+        arena = null
+        val a = Arena(System.nanoTime())
+        a.start(nickname, lookId)
+        pellets.clear()
+        overlay.reset()
+        pad.reset()
+        stock.fill(2)
+        countdown = COUNTDOWN
+        afterFall = 0f
+        reported = false
+        view.reset(a.player)
+        arena = a
+    }
+
+    private fun reviveRound() {
+        val a = arena ?: return
+        a.revivePlayer()
+        pad.reset()
+        afterFall = 0f
+        reported = false
+        view.reset(a.player)
+        sfx?.play(Sfx.Cue.ARRIVE, 0.6f)
+    }
+
+    private fun tick(dt: Float) {
+        val a = arena ?: return
+        val p = a.player
+        if (countdown > 0f) {
+            countdown -= dt
+            view.update(p, dt)
+            return
+        }
+        if (p.alive) {
+            if (pad.hasAngle) p.aim = pad.angle
+            p.wantsSprint = pad.sprinting
+        }
+        a.step(dt)
+        react(a)
+        pellets.tick(dt)
+        overlay.tick(dt)
+        view.update(p, dt)
+
+        if (!p.alive) {
+            afterFall += dt
+            if (!reported && afterFall > FALL_HOLD) {
+                reported = true
+                report(a)
+            }
+        }
+    }
+
+    private fun react(a: Arena) {
+        val me = a.player.id
+        for (h in a.feed) {
+            when (h.beat) {
+                Beat.ATE -> {
+                    if (view.visible(h.x, h.y, 200f)) pellets.launch(h.x, h.y, h.who, h.morsel, h.art, h.amount)
+                    if (h.who == me && (h.morsel == Morsel.FOOD || h.morsel == Morsel.DROP)) sfx?.munch(0.35f)
+                }
+                Beat.COIN -> sfx?.play(Sfx.Cue.COIN, 0.6f)
+                Beat.PERK -> {
+                    val perk = h.perk ?: continue
+                    if (perk == Perk.FEAST10) {
+                        sfx?.play(Sfx.Cue.MEGA, 0.85f)
+                        overlay.note("x10 FEAST! Everything counts ten times")
+                    }
+                }
+                Beat.PLAYER_KILL -> {
+                    sfx?.play(Sfx.Cue.TAKEDOWN, 0.8f)
+                    overlay.takedown(h.label)
+                    buzz()
+                }
+                Beat.PLAYER_FELL -> {
+                    sfx?.play(Sfx.Cue.FALL, 0.85f)
+                    buzz()
+                }
+                Beat.MEGA_FLASK -> overlay.note("x10 Feast spotted nearby! Check the map")
+                Beat.FELL -> Unit
+            }
+        }
+    }
+
+    private fun buzz() {
+        post { performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+    }
+
+    private fun report(a: Arena) {
+        val p = a.player
+        val length = p.mass.toInt()
+        val summary = RunSummary(
+            length = length,
+            isBest = length > best,
+            rank = a.playerRank,
+            field = a.ranking.size + 1,
+            takedowns = p.kills,
+            coins = p.coins,
+            snacks = p.morsels,
+            seconds = p.aliveFor.toInt(),
+            caughtBy = a.killerName
+        )
+        post { host?.onRoundOver(summary) }
+    }
+
+    private fun lock(): Canvas? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) holder.lockHardwareCanvas() else holder.lockCanvas()
+
+    private fun blank() {
+        if (!holder.surface.isValid) return
+        val c = try { lock() } catch (e: RuntimeException) { null } ?: return
+        try {
+            c.drawColor(BLANK)
+        } finally {
+            try { holder.unlockCanvasAndPost(c) } catch (e: IllegalStateException) { }
+        }
+    }
+
+    private fun render(c: Canvas) {
+        val a = arena
+        if (a == null) {
+            c.drawColor(BLANK)
+            return
+        }
+        view.frame()
+        floor.draw(c, view)
+        pellets.draw(c, a, view)
+        val lead = a.leader()
+        for (s in a.snakes) {
+            if (!s.isPlayer) snakes.draw(c, s, view, quality, showName = s === lead || s.mass > 2000f)
+        }
+        snakes.draw(c, a.player, view, quality, showName = false)
+        overlay.draw(c, a, view, pad, stock, countdown)
+    }
+
+    private companion object {
+        const val BLANK = 0xFF1C1033.toInt()
+        const val COUNTDOWN = 3.5f
+        const val FALL_HOLD = 0.8f
+    }
+}

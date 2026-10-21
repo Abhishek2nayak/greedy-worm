@@ -1,0 +1,74 @@
+package com.greedyworm.snakebattle.sim
+
+import kotlin.math.ln
+import kotlin.math.sqrt
+
+object Tune {
+    const val STEP = 1f / 60f
+
+    const val ARENA_RADIUS = 10_000f
+    const val CENTER = ARENA_RADIUS
+    const val ARENA_SIZE = ARENA_RADIUS * 2f
+
+    const val BASE_RADIUS = 13f
+    const val MAX_GIRTH = 3.4f
+    const val MIN_SEGMENTS = 8
+    const val MAX_SEGMENTS = 320
+    const val TRAIL_CAPACITY = 2048
+
+    const val CRUISE_SPEED = 215f
+    const val SPRINT_SPEED = 470f
+    const val SPRINT_MIN_MASS = 30f
+    const val SPRINT_DRIP_INTERVAL = 0.22f
+    const val TURN_BASE = 5.4f
+    const val HIT_FACTOR = 0.82f
+    const val EAT_REACH = 1.7f
+
+    const val SPAWN_GUARD = 2.5f
+    const val DROP_SHARE = 0.7f
+    const val DROP_LIFE_MIN = 30f
+    const val DROP_LIFE_SPREAD = 15f
+    const val PELLET_GROW_IN = 0.5f
+    const val PELLET_EDIBLE_AFTER = 0.35f
+
+    const val FOOD_TARGET = 5200
+    const val COIN_TARGET = 70
+    const val FLASK_TARGET = 36
+    const val CLUSTER_MIN = 6
+    const val CLUSTER_SPREAD = 9
+    const val CLUSTER_RADIUS = 95f
+    const val CLUSTER_CLEARANCE = 700f
+    const val CLUSTERS_PER_STEP = 2
+
+    const val BOTS_LOW = 85
+    const val BOTS_HIGH = 100
+    const val BOT_RESPAWN_MIN = 2f
+    const val BOT_RESPAWN_SPREAD = 4f
+    const val CROWD_REROLL = 30f
+    const val CHASERS_MAX = 3
+
+    const val MEGA_FLASK_EVERY = 120f
+    const val MEGA_FLASK_NEAR = 1200f
+    const val MEGA_FLASK_FAR = 2500f
+
+    const val REVIVE_COST = 300
+    const val REVIVE_KEEP = 0.4f
+    const val RANK_REFRESH = 0.5f
+
+    const val MAGNET_PULL_RANGE = 6f
+    const val MAGNET_PULL_SPEED = 420f
+    const val MAGNET_REACH = 2.5f
+    const val TURBO_FACTOR = 1.35f
+    const val AGILITY_FACTOR = 1.6f
+
+    fun girth(mass: Float): Float = minOf(MAX_GIRTH, 1f + 0.5f * ln(1f + mass / 350f))
+
+    fun segmentsFor(mass: Float): Int =
+        (MIN_SEGMENTS + (sqrt(mass) * 1.45f).toInt()).coerceIn(MIN_SEGMENTS, MAX_SEGMENTS)
+
+    fun spacing(radius: Float): Float = radius * 0.6f
+
+    fun turnRate(girth: Float): Float = TURN_BASE / (0.55f + 0.45f * girth)
+
+    fun sprintBurn(mass: Float): Float = 3f + mass * 0.006f
+}

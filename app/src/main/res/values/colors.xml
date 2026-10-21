@@ -1,0 +1,11 @@
+<resources>
+    <color name="ink">#FF1C1033</color>
+    <color name="ink_soft">#CC1C1033</color>
+    <color name="sun">#FFFFC83D</color>
+    <color name="tangerine">#FFFF8A1F</color>
+    <color name="berry">#FFB54BFF</color>
+    <color name="mint">#FF38D9A9</color>
+    <color name="cream">#FFFFF4DC</color>
+    <color name="text_main">#FFFFFFFF</color>
+    <color name="text_soft">#B3FFFFFF</color>
+</resources>
