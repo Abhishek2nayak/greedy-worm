@@ -21,7 +21,7 @@ object Tune {
     const val SPRINT_MIN_MASS = 30f
     const val SPRINT_DRIP_INTERVAL = 0.22f
     const val TURN_BASE = 5.4f
-    const val HIT_FACTOR = 0.82f
+    const val HIT_FACTOR = 0.7f
     const val EAT_REACH = 1.7f
 
     const val SPAWN_GUARD = 2.5f

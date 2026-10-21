@@ -32,7 +32,7 @@ class Pilot(private val rng: Random) {
     }
 
     fun rollPersonality() {
-        reflex = 0.85f + rng.nextFloat() * 0.13f
+        reflex = 0.9f + rng.nextFloat() * 0.09f
         sight = 160f + rng.nextFloat() * 140f
         greed = rng.nextFloat()
         temper = rng.nextFloat()
@@ -71,7 +71,8 @@ class Pilot(private val rng: Random) {
             seekFood(arena, me) -> Unit
             else -> roam(me)
         }
-        me.aim = Mathx.heading(me.hx, me.hy, goalX, goalY)
+        val want = Mathx.heading(me.hx, me.hy, goalX, goalY)
+        if (!rayHits(arena, me, want, reachOf(me) * 0.8f, 2)) me.aim = want
     }
 
     private fun avoidRim(me: Snake): Boolean {
@@ -244,6 +245,6 @@ class Pilot(private val rng: Random) {
         val ESCAPES = floatArrayOf(0.5f, 0.9f, 1.4f, 2.0f, 2.6f)
         const val HEAD_ZONE = 4
         const val HEAD_LEAD = 45f
-        const val CHASE_FOCUS = 0.6f
+        const val CHASE_FOCUS = 0.75f
     }
 }

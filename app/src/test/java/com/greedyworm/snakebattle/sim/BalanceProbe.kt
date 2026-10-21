@@ -21,6 +21,6 @@ class BalanceProbe {
         }
         val perMinute = falls / minutes
         println("BALANCE bot deaths per minute = $perMinute")
-        assertTrue("deaths/min $perMinute", perMinute in 8..45)
+        assertTrue("deaths/min $perMinute", perMinute in 5..30)
     }
 }
