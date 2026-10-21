@@ -138,6 +138,20 @@ class ArenaTest {
     }
 
     @Test
+    fun foodTouchingTheHeadIsEaten() {
+        val a = quietArena()
+        val p = a.player
+        p.spawn(Tune.CENTER, Tune.CENTER, 0f, 10f)
+        p.guard = 1e6f
+        val touching = p.radius * 1.08f + 22f
+        val i = a.pantry.add(p.hx, p.hy + touching, Morsel.FOOD, 0, 1f, a.clock - 1f, 0f, 0f)
+        val before = p.mass
+        a.step(Tune.STEP)
+        assertFalse(a.pantry.live[i])
+        assertTrue(p.mass > before)
+    }
+
+    @Test
     fun megaFlaskAppearsNearThePlayerEveryTwoMinutes() {
         val a = quietArena()
         val p = a.player

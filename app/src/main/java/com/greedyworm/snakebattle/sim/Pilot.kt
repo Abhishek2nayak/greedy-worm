@@ -33,7 +33,7 @@ class Pilot(private val rng: Random) {
 
     fun rollPersonality() {
         reflex = 0.9f + rng.nextFloat() * 0.09f
-        sight = 160f + rng.nextFloat() * 140f
+        sight = 210f + rng.nextFloat() * 180f
         greed = rng.nextFloat()
         temper = rng.nextFloat()
         nerve = rng.nextFloat()

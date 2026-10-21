@@ -165,9 +165,9 @@ class Overlay(res: Resources) {
 
     private fun topFive(c: Canvas, a: Arena, v: Viewport, u: Float) {
         val w = 230f * u
-        val r = v.screenW - insetRight - 18f * u
-        val l = r - w
-        val t = 16f * u
+        val l = v.screenW / 2 - w / 2
+        val r = l + w
+        val t = 12f * u
         val rows = min(5, a.ranking.size)
         val inTop = a.playerRank <= 5
         val h = (44f + rows * 25f + (if (inTop) 0f else 30f)) * u
@@ -220,8 +220,8 @@ class Overlay(res: Resources) {
 
     private fun minimap(c: Canvas, a: Arena, v: Viewport, u: Float) {
         val r = 74f * u
-        val cx = insetLeft + 22f * u + r
-        val cy = v.screenH - 22f * u - r
+        val cx = v.screenW - insetRight - 22f * u - r
+        val cy = 18f * u + r
         fill.color = 0xB31C1033.toInt()
         c.drawCircle(cx, cy, r, fill)
         stroke.color = 0x66FF6B5A
@@ -319,7 +319,7 @@ class Overlay(res: Resources) {
     }
 
     private fun notesAndBanner(c: Canvas, v: Viewport, u: Float) {
-        var y = 40f * u
+        var y = NOTES_TOP * u
         for (i in notes.indices) {
             val t = noteTime[i]
             if (t <= 0f || notes[i].isEmpty()) continue
@@ -348,10 +348,10 @@ class Overlay(res: Resources) {
             text.textAlign = Paint.Align.CENTER
             text.color = 0xFF5A1E00.toInt()
             text.alpha = alpha
-            c.drawText(banner, v.screenW / 2 + 3f * u, v.screenH * 0.3f + 4f * u, text)
+            c.drawText(banner, v.screenW / 2 + 3f * u, v.screenH * BANNER_AT + 4f * u, text)
             text.color = SUN
             text.alpha = alpha
-            c.drawText(banner, v.screenW / 2, v.screenH * 0.3f, text)
+            c.drawText(banner, v.screenW / 2, v.screenH * BANNER_AT, text)
             text.alpha = 255
         }
     }
@@ -418,6 +418,8 @@ class Overlay(res: Resources) {
         const val NOTE_SECONDS = 2.6f
         const val BANNER_SECONDS = 1.8f
         const val STREAK_WINDOW = 5f
+        const val NOTES_TOP = 250f
+        const val BANNER_AT = 0.45f
 
         fun grouped(v: Float): String {
             val n = v.toLong().coerceAtLeast(0)

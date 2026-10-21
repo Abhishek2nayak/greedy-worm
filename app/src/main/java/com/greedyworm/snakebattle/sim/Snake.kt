@@ -61,7 +61,7 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
             return v
         }
 
-    val eatReach: Float get() = radius * Tune.EAT_REACH * (if (has(Perk.MAGNET)) Tune.MAGNET_REACH else 1f)
+    val eatReach: Float get() = radius * (if (isPlayer) Tune.EAT_REACH else Tune.BOT_EAT_REACH) * (if (has(Perk.MAGNET)) Tune.MAGNET_REACH else 1f)
 
     fun spawn(x: Float, y: Float, dir: Float, startMass: Float) {
         alive = true

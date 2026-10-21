@@ -10,7 +10,7 @@ object Tune {
     const val CENTER = ARENA_RADIUS
     const val ARENA_SIZE = ARENA_RADIUS * 2f
 
-    const val BASE_RADIUS = 13f
+    const val BASE_RADIUS = 17f
     const val MAX_GIRTH = 3.4f
     const val MIN_SEGMENTS = 8
     const val MAX_SEGMENTS = 320
@@ -20,8 +20,9 @@ object Tune {
     const val SPRINT_SPEED = 470f
     const val SPRINT_MIN_MASS = 30f
     const val TURN_BASE = 5.4f
-    const val HIT_FACTOR = 0.7f
-    const val EAT_REACH = 1.7f
+    const val HIT_FACTOR = 0.6f
+    const val EAT_REACH = 2.5f
+    const val BOT_EAT_REACH = 1.6f
 
     const val SPAWN_GUARD = 2.5f
     const val DROP_SHARE = 0.7f
@@ -58,7 +59,7 @@ object Tune {
 
     const val MAGNET_PULL_RANGE = 6f
     const val MAGNET_PULL_SPEED = 420f
-    const val MAGNET_REACH = 2.5f
+    const val MAGNET_REACH = 1.8f
     const val TURBO_FACTOR = 1.35f
     const val AGILITY_FACTOR = 1.6f
 
