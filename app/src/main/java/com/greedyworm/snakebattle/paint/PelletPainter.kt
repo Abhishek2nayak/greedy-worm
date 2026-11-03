@@ -9,6 +9,7 @@ import com.greedyworm.snakebattle.R
 import com.greedyworm.snakebattle.sim.Arena
 import com.greedyworm.snakebattle.sim.Morsel
 import com.greedyworm.snakebattle.sim.Perk
+import com.greedyworm.snakebattle.sim.Treat
 import com.greedyworm.snakebattle.sim.Tune
 import com.greedyworm.snakebattle.stage.Viewport
 import kotlin.math.ln
@@ -19,7 +20,8 @@ import kotlin.math.sin
 class PelletPainter(res: Resources) {
 
     private val foods: Array<Bitmap?> = Array(Art.FOODS.size) { Art.load(res, Art.FOODS[it]) }
-    private val flasks: Array<Bitmap?> = Array(Perk.ALL.size) { Art.load(res, Art.flaskId(Perk.ALL[it])) }
+    private val flasks: Array<Bitmap?> = Array(Perk.ALL.size) { Art.flask(res, Perk.ALL[it]) }
+    private val treats: Array<Bitmap?> = Array(Treat.ALL.size) { Art.treat(res, Treat.ALL[it]) }
     private val coin: Bitmap? = Art.load(res, R.drawable.coin)
     private val glow: Bitmap? = Art.load(res, R.drawable.drop_glow)
 
@@ -82,6 +84,7 @@ class PelletPainter(res: Resources) {
                     val bob = sin(now * 2.2f + pantry.wobble[i])
                     if (kind == Morsel.DROP) halo(c, v, x, y, sizeOf(kind, pantry.worth[i]) * 1.5f * grow, now + pantry.wobble[i])
                     if (kind == Morsel.FLASK && pantry.art[i] == Perk.FEAST10.ordinal) halo(c, v, x, y, 250f * grow, now * 2f)
+                    if (kind == Morsel.TREAT) halo(c, v, x, y, sizeOf(kind, 0f) * 1.6f * grow, now + pantry.wobble[i])
                     item(c, v, kind, pantry.art[i], pantry.worth[i], x, y + bob * 3f, grow, bob * 6f, 255)
                 }
             }
@@ -106,6 +109,7 @@ class PelletPainter(res: Resources) {
         Morsel.DROP -> min(84f, 50f + 8f * ln(worth + 1f))
         Morsel.COIN -> 72f
         Morsel.FLASK -> 88f
+        Morsel.TREAT -> 78f
     }
 
     private fun halo(c: Canvas, v: Viewport, x: Float, y: Float, size: Float, phase: Float) {
@@ -124,6 +128,7 @@ class PelletPainter(res: Resources) {
             Morsel.FOOD, Morsel.DROP -> foods.getOrNull(art)
             Morsel.COIN -> coin
             Morsel.FLASK -> flasks.getOrNull(art)
+            Morsel.TREAT -> treats.getOrNull(art)
         }
         val half = sizeOf(kind, worth) * 0.5f / Art.ITEM_FILL * grow * v.scale
         if (half < 0.8f) return
@@ -154,6 +159,7 @@ class PelletPainter(res: Resources) {
     fun release() {
         for (b in foods) b?.recycle()
         for (b in flasks) b?.recycle()
+        for (b in treats) b?.recycle()
         coin?.recycle()
         glow?.recycle()
     }

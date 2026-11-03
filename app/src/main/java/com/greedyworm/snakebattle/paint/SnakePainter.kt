@@ -1,26 +1,27 @@
 package com.greedyworm.snakebattle.paint
 
-import android.graphics.Bitmap
+import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import com.greedyworm.snakebattle.sim.Look
+import com.greedyworm.snakebattle.sim.Perk
 import com.greedyworm.snakebattle.sim.Snake
+import com.greedyworm.snakebattle.sim.Tune
 import com.greedyworm.snakebattle.stage.Viewport
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-class SnakePainter {
+class SnakePainter(res: Resources) {
 
-    private val discPx = 64
-    private val discs = HashMap<Int, Bitmap>()
-    private val blit = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val rect = RectF()
+    private val art = SnakeArt()
+    private val sprites = SkinSprites(res)
+    private val xs = FloatArray(Tune.MAX_SEGMENTS + 1)
+    private val ys = FloatArray(Tune.MAX_SEGMENTS + 1)
+    private val rs = FloatArray(Tune.MAX_SEGMENTS + 1)
+    private val idx = IntArray(Tune.MAX_SEGMENTS + 1)
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val tag = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -30,24 +31,22 @@ class SnakePainter {
         setShadowLayer(3f, 0f, 1f, 0xAA000000.toInt())
     }
 
-    private fun disc(color: Int): Bitmap = discs[color] ?: makeDisc(color)
-
-    private fun makeDisc(color: Int): Bitmap {
-        if (discs.size >= DISC_CACHE) discs.clear()
-        val b = Bitmap.createBitmap(discPx, discPx, Bitmap.Config.ARGB_8888)
-        val c = Canvas(b)
-        val r = discPx * 0.5f
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.shader = RadialGradient(
-            r * 0.72f, r * 0.62f, r * 1.15f,
-            intArrayOf(Look.mix(color, 0xFFFFFFFF.toInt(), 0.35f), color, Look.mix(color, 0xFF000000.toInt(), 0.35f)),
-            floatArrayOf(0f, 0.5f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        c.drawCircle(r, r, r - 0.5f, p)
-        discs[color] = b
-        return b
+    private class Ghost {
+        var age = GHOST_LIFE
+        var look = Look.byId(0)
+        var total = 0
+        var n = 0
+        var heading = 0f
+        var seed = 0
+        var stride = 1
+        val wx = FloatArray(GHOST_POINTS)
+        val wy = FloatArray(GHOST_POINTS)
+        val wr = FloatArray(GHOST_POINTS)
+        val part = IntArray(GHOST_POINTS)
     }
+
+    private val ghosts = Array(8) { Ghost() }
+    private var nextGhost = 0
 
     fun draw(c: Canvas, s: Snake, v: Viewport, quality: Int, showName: Boolean) {
         if (!s.alive || s.length < 2) return
@@ -56,47 +55,100 @@ class SnakePainter {
         if (sr < 0.4f) return
         if (!onScreen(s, v, r)) return
 
-        val gapPx = s.radius * 0.6f * v.scale
+        val gapPx = Tune.spacing(r) * v.scale
         var stride = 1
-        while (gapPx * stride < 1.6f) stride++
-        stride *= quality
+        while (gapPx * stride < MIN_SAMPLE_PX) stride++
+        stride = min(stride * quality, max(stride, 3))
 
-        fill.color = 0x40000000
-        var i = s.length - 1
-        i -= i % stride
-        while (i >= 0) {
-            val x = s.bx[i]
-            val y = s.by[i]
-            if (v.visible(x, y, r * 1.4f)) {
-                c.drawCircle(v.sx(x) + sr * 0.18f, v.sy(y) + sr * 0.3f, sr * 1.02f, fill)
-            }
-            i -= stride * 2
+        var n = 0
+        var i = 0
+        while (i < s.length) {
+            put(n++, i, s, v)
+            i += stride
         }
+        if (idx[n - 1] != s.length - 1) put(n++, s.length - 1, s, v)
 
-        if (s.sprintGlow > 0.02f) {
-            fill.color = Look.mix(s.look.colorAt(0, s.length), 0xFFFFFFFF.toInt(), 0.5f)
-            fill.alpha = (90f * s.sprintGlow).toInt()
-            var k = 0
-            val step = max(1, s.length / 30)
-            while (k < s.length) {
-                if (v.visible(s.bx[k], s.by[k], r * 1.6f)) c.drawCircle(v.sx(s.bx[k]), v.sy(s.by[k]), sr * 1.45f, fill)
-                k += step
-            }
-            fill.alpha = 255
-        }
-
-        i = s.length - 1
-        i -= i % stride
-        while (i >= 1) {
-            segment(c, s, v, i, r)
-            i -= stride
-        }
-        segment(c, s, v, 0, r * 1.08f)
-        face(c, s, v, r)
+        paint(c, s.look, s.length, n, stride, s.sprintGlow, s.heading, s.aim, s.aliveFor, s.id)
         if (s.guarded) bubble(c, s, v, r)
         if (showName && sr > 5f) {
             tag.textSize = max(22f, sr * 0.9f)
             c.drawText(s.name, v.sx(s.hx), v.sy(s.hy) - sr * 2.1f, tag)
+        }
+    }
+
+    private fun paint(c: Canvas, look: Look, total: Int, n: Int, stride: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int) {
+        val set = if (rs[0] >= SPRITE_MIN_PX) sprites.get(look) else null
+        if (set == null) {
+            art.body(c, look, total, n, xs, ys, rs, idx, glow)
+            art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
+            return
+        }
+        art.underlay(c, look, total, n, xs, ys, rs, glow)
+        sprites.body(c, set, n, stride, xs, ys, rs, idx)
+        sprites.head(c, set, xs[0], ys[0], rs[0], heading)
+    }
+
+    fun preload(looks: Iterable<Look>) = sprites.preload(looks)
+
+    fun release() = sprites.release()
+
+    private fun put(k: Int, i: Int, s: Snake, v: Viewport) {
+        xs[k] = v.sx(s.bx[i])
+        ys[k] = v.sy(s.by[i])
+        rs[k] = s.radiusAt(i) * v.scale
+        idx[k] = i
+    }
+
+    fun fallen(s: Snake) {
+        if (s.length < 2) return
+        val g = ghosts[nextGhost]
+        nextGhost = (nextGhost + 1) % ghosts.size
+        g.age = 0f
+        g.look = s.look
+        g.total = s.length
+        g.heading = s.heading
+        g.seed = s.id
+        val stride = max(1, (s.length + GHOST_POINTS - 2) / (GHOST_POINTS - 1))
+        g.stride = stride
+        var n = 0
+        var i = 0
+        while (i < s.length && n < GHOST_POINTS - 1) {
+            g.wx[n] = s.bx[i]; g.wy[n] = s.by[i]; g.wr[n] = s.radiusAt(i); g.part[n] = i
+            n++
+            i += stride
+        }
+        val last = s.length - 1
+        if (g.part[n - 1] != last) {
+            g.wx[n] = s.bx[last]; g.wy[n] = s.by[last]; g.wr[n] = s.radiusAt(last); g.part[n] = last
+            n++
+        }
+        g.n = n
+    }
+
+    fun tick(dt: Float) {
+        for (g in ghosts) if (g.age < GHOST_LIFE) g.age += dt
+    }
+
+    fun clearGhosts() {
+        for (g in ghosts) g.age = GHOST_LIFE
+    }
+
+    // A fallen snake swells and fades over half a second while its food scatters, instead of vanishing.
+    fun drawGhosts(c: Canvas, v: Viewport) {
+        for (g in ghosts) {
+            if (g.age >= GHOST_LIFE || g.n < 2) continue
+            var seen = false
+            for (k in 0 until g.n) if (v.visible(g.wx[k], g.wy[k], g.wr[k] * 2f)) { seen = true; break }
+            if (!seen) continue
+            val t = g.age / GHOST_LIFE
+            val swell = 1f + 0.35f * t
+            val alpha = ((1f - t) * (1f - t) * 230f).toInt()
+            for (k in 0 until g.n) {
+                xs[k] = v.sx(g.wx[k]); ys[k] = v.sy(g.wy[k]); rs[k] = g.wr[k] * v.scale * swell; idx[k] = g.part[k]
+            }
+            c.saveLayerAlpha(0f, 0f, v.screenW, v.screenH, alpha)
+            paint(c, g.look, g.total, g.n, g.stride, 0f, g.heading, g.heading, 0.5f, g.seed)
+            c.restore()
         }
     }
 
@@ -118,61 +170,28 @@ class SnakePainter {
         return !(x1 + pad < v.left || x0 - pad > v.right || y1 + pad < v.top || y0 - pad > v.bottom)
     }
 
-    private fun segment(c: Canvas, s: Snake, v: Viewport, i: Int, r: Float) {
-        val x = s.bx[i]
-        val y = s.by[i]
-        if (!v.visible(x, y, r)) return
-        val beat = 1f + 0.035f * sin(s.pulse - i * 0.45f)
-        val sr = r * beat * v.scale
-        val px = v.sx(x)
-        val py = v.sy(y)
-        rect.set(px - sr, py - sr, px + sr, py + sr)
-        c.drawBitmap(disc(s.look.colorAt(i, s.length)), null, rect, blit)
-    }
-
-    private fun face(c: Canvas, s: Snake, v: Viewport, r: Float) {
-        val sr = r * v.scale
-        if (sr < 2.5f) return
-        val hx = v.sx(s.hx)
-        val hy = v.sy(s.hy)
-        val fx = cos(s.heading)
-        val fy = sin(s.heading)
-        val gx = cos(s.aim)
-        val gy = sin(s.aim)
-        val eye = sr * 0.38f
-        for (side in intArrayOf(-1, 1)) {
-            val ex = hx + fx * sr * 0.38f - fy * sr * 0.46f * side
-            val ey = hy + fy * sr * 0.38f + fx * sr * 0.46f * side
-            fill.color = 0xFFFFFFFF.toInt()
-            c.drawCircle(ex, ey, eye, fill)
-            fill.color = 0xFF14101F.toInt()
-            c.drawCircle(ex + gx * eye * 0.4f, ey + gy * eye * 0.4f, eye * 0.55f, fill)
-            if (eye > 4f) {
-                fill.color = 0xFFFFFFFF.toInt()
-                c.drawCircle(ex + gx * eye * 0.25f - eye * 0.12f, ey + gy * eye * 0.25f - eye * 0.18f, eye * 0.18f, fill)
-            }
-        }
-    }
-
     private fun bubble(c: Canvas, s: Snake, v: Viewport, r: Float) {
         val sr = r * v.scale * 2.1f
-        val a = (min(1f, s.guard * 1.5f) * 160f).toInt()
-        fill.color = 0x2280E8FF
+        val left = s.shieldLeft
+        val shielded = s.has(Perk.SHIELD)
+        var a = (min(1f, left * 1.5f) * (if (shielded) 210f else 160f)).toInt()
+        if (shielded && left < 1.5f && sin(s.aliveFor * 22f) < 0f) a /= 3
+        val cx = v.sx(s.hx)
+        val cy = v.sy(s.hy)
+        fill.color = if (shielded) 0x4F4FE3FF else 0x2280E8FF
         fill.alpha = a / 4
-        c.drawCircle(v.sx(s.hx), v.sy(s.hy), sr, fill)
+        c.drawCircle(cx, cy, sr, fill)
         fill.alpha = 255
-        ring.color = 0xFF9BEBFF.toInt()
+        ring.color = if (shielded) Perk.SHIELD.tint else 0xFF9BEBFF.toInt()
         ring.alpha = a
-        ring.strokeWidth = max(2f, sr * 0.07f)
-        c.drawCircle(v.sx(s.hx), v.sy(s.hy), sr, ring)
-    }
-
-    fun release() {
-        for (b in discs.values) if (!b.isRecycled) b.recycle()
-        discs.clear()
+        ring.strokeWidth = max(2f, sr * (if (shielded) 0.1f else 0.07f))
+        c.drawCircle(cx, cy, sr, ring)
     }
 
     private companion object {
-        const val DISC_CACHE = 320
+        const val MIN_SAMPLE_PX = 2.5f
+        const val SPRITE_MIN_PX = 3f
+        const val GHOST_POINTS = 64
+        const val GHOST_LIFE = 0.5f
     }
 }

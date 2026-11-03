@@ -3,8 +3,19 @@
     <string name="tagline">Slither. Snack. Survive.</string>
     <string name="nickname_hint">Pick a name</string>
     <string name="play">PLAY</string>
-    <string name="skins">Skins</string>
-    <string name="skins_hint">Choose your look</string>
+    <string name="skins">Skin Shop</string>
+    <string name="play_label">▶︎  PLAY</string>
+    <string name="skins_label">👕  Skins</string>
+    <string name="settings">Settings</string>
+    <string name="edit_name">Edit name</string>
+    <string name="skins_hint">Collect coins in matches to unlock new snakes</string>
+    <string name="skin_free">Free</string>
+    <string name="skin_owned">Owned</string>
+    <string name="skin_equipped">Equipped</string>
+    <string name="skin_equip">Equip</string>
+    <string name="skin_buy">Unlock · %1$d</string>
+    <string name="skin_need">Need %1$d coins</string>
+    <string name="skin_unlocked">%1$s unlocked!</string>
     <string name="sound_on">Sound: On</string>
     <string name="sound_off">Sound: Off</string>
     <string name="default_name">Wormy</string>
@@ -32,6 +43,8 @@
     <string name="revive_title">Revive?</string>
     <string name="revive_info">Come back with %1$s length.\nYou have %2$d coins.</string>
     <string name="revive_cost">Revive · %1$d coins</string>
+    <string name="revive_ad">Watch ad · Free revive</string>
+    <string name="privacy">Privacy</string>
     <string name="skip">Skip</string>
 
     <string name="caught_by">Caught by %1$s</string>

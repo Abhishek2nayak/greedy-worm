@@ -1,6 +1,7 @@
 package com.greedyworm.snakebattle.ui
 
 import android.content.Context
+import com.greedyworm.snakebattle.sim.Look
 
 class Profile(context: Context) {
 
@@ -11,8 +12,24 @@ class Profile(context: Context) {
         set(v) = sp.edit().putString("nickname", v.trim().take(16)).apply()
 
     var lookId: Int
-        get() = sp.getInt("look", 0)
+        get() {
+            val look = Look.byId(sp.getInt("look", 0))
+            return if (owns(look)) look.id else 0
+        }
         set(v) = sp.edit().putInt("look", v).apply()
+
+    private val owned: Set<Int>
+        get() = (sp.getString("owned_looks", "") ?: "").split(',').mapNotNull { it.toIntOrNull() }.toSet()
+
+    fun owns(look: Look): Boolean = look.price == 0 || look.id in owned
+
+    fun buy(look: Look): Boolean {
+        if (owns(look)) return true
+        if (coins < look.price) return false
+        coins -= look.price
+        sp.edit().putString("owned_looks", (owned + look.id).joinToString(",")).apply()
+        return true
+    }
 
     var soundOn: Boolean
         get() = sp.getBoolean("sound", true)

@@ -1,251 +1,333 @@
 package com.greedyworm.snakebattle.sim
 
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
+// A heading is chosen once per target and held until the bot eats something; between targets it is only bent by
+// pushes from nearby bodies and the rim. Bots see bodies through lagging boxes, so they don't always see in time.
 class Pilot(private val rng: Random) {
 
-    enum class Mode { ROAM, FEED, CHASE }
+    enum class Kind { COMMON, GLUTTON, BULLY }
 
-    var reflex = 0f
+    var kind = Kind.COMMON
         private set
-    var sight = 0f
+    var hunting = false
         private set
-    private var greed = 0f
-    private var temper = 0f
-    private var nerve = 0f
-    private var thinkEvery = 0f
+    private var huntLeft = 0f
 
-    var mode = Mode.ROAM
-        private set
-    private var clock = 0f
-    private var dodgeLeft = 0f
-    private var chaseLeft = 0f
-    private var roamLeft = 0f
-    private var goalX = Tune.CENTER
-    private var goalY = Tune.CENTER
+    // Reach for sprinting at the player, avoid margin, a hunter's avoid push. Each death raises one of them.
+    private val trait = FloatArray(3)
+    private val traitMax = FloatArray(3)
+    private var traitCursor = 0
+
+    private var needTarget = true
+    private var wandering = false
+    private var chasing = false
+    private var restLeft = 0f
+    private var wanderX = Tune.CENTER
+    private var wanderY = Tune.CENTER
+    private var sprintLeft = 0f
+    private var goalPellet = -1
+    private var goalX = 0f
+    private var goalY = 0f
+    private var recheckLeft = 0f
+
+    private var forceX = 0f
+    private var forceY = 0f
+    private var forceOn = false
 
     init {
         rollPersonality()
     }
 
     fun rollPersonality() {
-        reflex = 0.9f + rng.nextFloat() * 0.09f
-        sight = 210f + rng.nextFloat() * 180f
-        greed = rng.nextFloat()
-        temper = rng.nextFloat()
-        nerve = rng.nextFloat()
-        thinkEvery = 0.08f + rng.nextFloat() * 0.08f
-        clock = rng.nextFloat() * thinkEvery
-        mode = Mode.ROAM
-        dodgeLeft = 0f
-        chaseLeft = 0f
-        roamLeft = 0f
+        val u = rng.nextFloat()
+        kind = if (u < 0.6f) Kind.COMMON else if (u < 0.85f) Kind.GLUTTON else Kind.BULLY
+        when (kind) {
+            Kind.COMMON -> roll(100f, 300f, 100f, 150f, 35f, 60f)
+            Kind.GLUTTON -> roll(100f, 300f, 80f, 120f, 35f, 60f)
+            Kind.BULLY -> roll(150f, 300f, 100f, 150f, 45f, 60f)
+        }
+        traitCursor = 0
+        respawn()
+    }
+
+    private fun roll(a0: Float, a1: Float, b0: Float, b1: Float, c0: Float, c1: Float) {
+        trait[0] = a0 + rng.nextFloat() * (a1 - a0)
+        trait[1] = b0 + rng.nextFloat() * (b1 - b0)
+        trait[2] = c0 + rng.nextFloat() * (c1 - c0)
+        traitMax[0] = a1
+        traitMax[1] = b1
+        traitMax[2] = c1
+    }
+
+    // A fresh life: targeting starts over, the traits carry on.
+    fun respawn() {
+        needTarget = true
+        wandering = false
+        chasing = false
+        restLeft = 0f
+        sprintLeft = 0f
+        goalPellet = -1
+        recheckLeft = 0f
+        forceOn = false
+        forceX = 0f
+        forceY = 0f
     }
 
     fun drop(arena: Arena) {
-        if (mode == Mode.CHASE) arena.chasers--
-        mode = Mode.ROAM
+        stopHunting(arena)
+        val k = traitCursor
+        trait[k] = minOf(traitMax[k], trait[k] + 1f + rng.nextFloat() * (TRAIT_STEP[k] - 1f))
+        traitCursor = (k + 1) % 3
+    }
+
+    fun hunt(arena: Arena, seconds: Float) {
+        if (!hunting) {
+            hunting = true
+            arena.chasers++
+        }
+        huntLeft = seconds
+    }
+
+    private fun stopHunting(arena: Arena) {
+        if (!hunting) return
+        hunting = false
+        arena.chasers--
+    }
+
+    fun ate() {
+        needTarget = true
+    }
+
+    fun rushTo(me: Snake, x: Float, y: Float) {
+        aimAt(me, x, y, -1)
     }
 
     fun steer(arena: Arena, me: Snake, dt: Float) {
-        if (dodgeLeft > 0f) dodgeLeft -= dt
-        if (chaseLeft > 0f) chaseLeft -= dt
-        if (roamLeft > 0f) roamLeft -= dt
-        if (emergency(arena, me)) return
-        clock -= dt
-        if (clock > 0f) return
-        clock = thinkEvery
-
-        if (avoidRim(me)) return
-        if (avoidBodies(arena, me)) return
-        if (dodgeLeft > 0f) return
-
-        me.wantsSprint = false
-        when {
-            keepChasing(arena, me) -> return
-            startChase(arena, me) -> return
-            seekLoot(arena, me) -> Unit
-            seekFood(arena, me) -> Unit
-            else -> roam(me)
+        if (hunting) {
+            huntLeft -= dt
+            if (huntLeft <= 0f) stopHunting(arena)
         }
-        val want = Mathx.heading(me.hx, me.hy, goalX, goalY)
-        if (!rayHits(arena, me, want, reachOf(me) * 0.8f, 2)) me.aim = want
-    }
-
-    private fun avoidRim(me: Snake): Boolean {
-        val d = Mathx.dist(me.hx, me.hy, Tune.CENTER, Tune.CENTER)
-        if (d < Tune.ARENA_RADIUS - sight * 1.3f - me.radius) return false
-        if (rng.nextFloat() > 0.97f) return false
-        me.aim = Mathx.heading(me.hx, me.hy, Tune.CENTER, Tune.CENTER) + (rng.nextFloat() - 0.5f) * 0.8f
-        me.wantsSprint = false
-        pickRoamGoal()
-        if (mode == Mode.FEED) mode = Mode.ROAM
-        return true
-    }
-
-    private fun alertness(): Float = if (mode == Mode.CHASE) reflex * CHASE_FOCUS else reflex
-
-    private fun reachOf(me: Snake): Float = (sight + me.radius * 2.5f) * (if (me.sprinting) 1.4f else 1f)
-
-    private fun emergency(arena: Arena, me: Snake): Boolean {
-        val near = me.radius * 3f + me.speed * 0.25f
-        if (!rayHits(arena, me, me.heading, near, 1)) return false
-        if (dodgeLeft > 0f && !rayHits(arena, me, me.aim, near, 1)) return false
-        if (rng.nextFloat() > alertness()) return false
-        return avoidBodies(arena, me, force = true)
-    }
-
-    private fun avoidBodies(arena: Arena, me: Snake, force: Boolean = false): Boolean {
-        val reach = reachOf(me)
-        var blocked = false
-        for (off in WHISKERS) {
-            if (rayHits(arena, me, me.heading + off, reach, 3)) {
-                blocked = true
-                break
-            }
+        recheckLeft -= dt
+        if (recheckLeft <= 0f) {
+            recheckLeft = Tune.BOT_RECHECK
+            val p = arena.pantry
+            val g = goalPellet
+            if (g >= 0 && (!p.live[g] || p.x[g] != goalX || p.y[g] != goalY)) needTarget = true
         }
-        if (!force && (!blocked || rng.nextFloat() > alertness())) return false
-
-        val toGoal = Mathx.wrap(Mathx.heading(me.hx, me.hy, goalX, goalY) - me.heading)
-        val side = if (toGoal >= 0f) 1f else -1f
-        var chosen = me.heading + Mathx.PI
-        for (turn in ESCAPES) {
-            val a = me.heading + turn * side
-            if (!rayHits(arena, me, a, reach * 0.8f, 2)) {
-                chosen = a
-                break
-            }
-            val b = me.heading - turn * side
-            if (!rayHits(arena, me, b, reach * 0.8f, 2)) {
-                chosen = b
-                break
-            }
+        if (needTarget) {
+            pickTarget(arena, me)
+            needTarget = false
         }
-        me.aim = chosen
-        dodgeLeft = 0.35f
-        me.wantsSprint = nerve > 0.6f && me.mass > 80f && rng.nextFloat() < nerve * 0.5f
-        return true
+
+        var alert = alert(arena, me)
+        if (hunting) {
+            if (!moveToPlayer(arena, me)) needTarget = true
+            alert = true
+        } else if (!wandering) {
+            restLeft -= dt
+            if (restLeft <= 0f) {
+                wandering = true
+                val a = rng.nextFloat() * Mathx.TAU
+                val r = sqrt(rng.nextFloat()) * Tune.ARENA_RADIUS * Tune.BOT_WANDER_SPAN
+                wanderX = Tune.CENTER + cos(a) * r
+                wanderY = Tune.CENTER + sin(a) * r
+                aimAt(me, wanderX, wanderY, -1)
+            }
+        } else if (Mathx.d2(me.hx, me.hy, wanderX, wanderY) <= Tune.BOT_WANDER_ARRIVE * Tune.BOT_WANDER_ARRIVE) {
+            wandering = false
+            restLeft = Tune.BOT_WANDER_REST + rng.nextFloat() * Tune.BOT_WANDER_REST_SPREAD
+        }
+
+        if (alert) bounceBodies(arena, me)
+        sprint(arena, me, dt)
+        bounceRim(me)
+        applyForce(me, dt)
     }
 
-    private fun rayHits(arena: Arena, me: Snake, angle: Float, length: Float, samples: Int): Boolean {
-        val cx = cos(angle)
-        val cy = sin(angle)
-        val bodies = arena.bodies
-        val probe = me.radius * 1.25f + 14f
-        for (s in 1..samples) {
-            val f = s.toFloat() / samples
-            val px = me.hx + cx * length * f
-            val py = me.hy + cy * length * f
-            var hit = false
-            bodies.forEachNear(px, py, probe + bodies.widest) { k ->
-                if (!hit && bodies.owner[k] !== me) {
-                    val lead = if (bodies.part[k] < HEAD_ZONE) HEAD_LEAD else 0f
-                    val r = bodies.pr[k] + probe + lead
-                    if (Mathx.d2(px, py, bodies.px[k], bodies.py[k]) < r * r) hit = true
-                }
-            }
-            if (hit) return true
-            if (Mathx.dist(px, py, Tune.CENTER, Tune.CENTER) > Tune.ARENA_RADIUS - me.radius) return true
-        }
-        return false
-    }
-
-    private fun keepChasing(arena: Arena, me: Snake): Boolean {
-        if (mode != Mode.CHASE) return false
+    // Close to the player, or a low slot, every step; everyone else one step in four.
+    private fun alert(arena: Arena, me: Snake): Boolean {
+        if (me.id <= Tune.BOT_ALWAYS_ALERT) return true
+        if (me.id % Tune.BOT_CADENCE == arena.tick % Tune.BOT_CADENCE) return true
         val p = arena.player
-        val d = Mathx.dist(me.hx, me.hy, p.hx, p.hy)
-        if (!p.alive || p.guarded || chaseLeft <= 0f || d > 1800f) {
-            drop(arena)
-            return false
+        return p.alive && Mathx.d2(me.hx, me.hy, p.hx, p.hy) < Tune.BOT_FOCUS_RANGE * Tune.BOT_FOCUS_RANGE
+    }
+
+    private fun aimAt(me: Snake, x: Float, y: Float, pellet: Int) {
+        me.aim = Mathx.heading(me.hx, me.hy, x, y)
+        goalPellet = pellet
+        goalX = x
+        goalY = y
+    }
+
+    private fun pickTarget(arena: Arena, me: Snake) {
+        if (seek(arena, me, Tune.BOT_DROP_SEEK, LOOK_DROPS)) return
+        if (seek(arena, me, Tune.BOT_LOOT_SEEK, LOOK_LOOT)) return
+        var reach = me.radius * Tune.BOT_FOOD_SEEK
+        if (kind == Kind.GLUTTON) reach *= Tune.GLUTTON_SEEK
+        if (me.has(Perk.MAGNET) || me.has(Perk.FEAST5) || me.has(Perk.FEAST10)) reach *= Tune.PERK_SEEK
+        if (seek(arena, me, reach, LOOK_FOOD)) return
+        if (wandering) {
+            aimAt(me, wanderX, wanderY, -1)
+            return
         }
-        val lead = 200f + d * 0.3f
-        goalX = p.hx + cos(p.heading) * lead
-        goalY = p.hy + sin(p.heading) * lead
-        me.aim = Mathx.heading(me.hx, me.hy, goalX, goalY)
-        me.wantsSprint = d < 550f && me.mass > 120f
-        return true
+        val i = randomFood(arena.pantry)
+        if (i >= 0) aimAt(me, arena.pantry.x[i], arena.pantry.y[i], i) else farSide(me)
     }
 
-    private fun startChase(arena: Arena, me: Snake): Boolean {
-        val p = arena.player
-        if (!p.alive || p.guarded || arena.chasers >= Tune.CHASERS_MAX) return false
-        if (p.aliveFor < Tune.CHASE_GRACE) return false
-        if (me.mass < p.mass * 0.3f) return false
-        if (Mathx.d2(me.hx, me.hy, p.hx, p.hy) > 1300f * 1300f) return false
-        if (rng.nextFloat() > temper * 0.12f) return false
-        mode = Mode.CHASE
-        arena.chasers++
-        chaseLeft = 6f + rng.nextFloat() * 8f
-        return keepChasing(arena, me)
-    }
-
-    private fun seekLoot(arena: Arena, me: Snake): Boolean {
+    private fun seek(arena: Arena, me: Snake, range: Float, look: Int): Boolean {
         val pantry = arena.pantry
-        val range = 400f + greed * 400f
-        var best = -1f
-        var bxp = 0f
-        var byp = 0f
-        pantry.forEachNear(me.hx, me.hy, range) { i ->
-            if (pantry.live[i] && pantry.kind(i) != Morsel.FOOD) {
-                val d = sqrt(Mathx.d2(me.hx, me.hy, pantry.x[i], pantry.y[i]))
-                if (d < range) {
-                    val score = (pantry.worth[i] + 2f) / (d + 60f)
-                    if (score > best) {
-                        best = score
-                        bxp = pantry.x[i]
-                        byp = pantry.y[i]
-                    }
-                }
-            }
-        }
-        if (best < 0f) return false
-        mode = Mode.FEED
-        goalX = bxp
-        goalY = byp
-        return true
-    }
-
-    private fun seekFood(arena: Arena, me: Snake): Boolean {
-        val pantry = arena.pantry
-        val range = 420f
         var bestD = range * range
-        var found = false
+        var best = -1
         pantry.forEachNear(me.hx, me.hy, range) { i ->
-            if (pantry.live[i]) {
+            if (pantry.live[i] && wanted(pantry.kind(i), look)) {
                 val d = Mathx.d2(me.hx, me.hy, pantry.x[i], pantry.y[i])
-                if (d < bestD && d > me.radius * me.radius) {
+                if (d < bestD) {
                     bestD = d
-                    goalX = pantry.x[i]
-                    goalY = pantry.y[i]
-                    found = true
+                    best = i
                 }
             }
         }
-        if (found) mode = Mode.FEED
-        return found
+        if (best < 0) return false
+        aimAt(me, pantry.x[best], pantry.y[best], best)
+        return true
     }
 
-    private fun roam(me: Snake) {
-        if (mode != Mode.ROAM || roamLeft <= 0f || Mathx.d2(me.hx, me.hy, goalX, goalY) < 120f * 120f) pickRoamGoal()
-        mode = Mode.ROAM
+    private fun wanted(k: Morsel, look: Int): Boolean = when (look) {
+        LOOK_DROPS -> k == Morsel.DROP
+        LOOK_LOOT -> k == Morsel.COIN || k == Morsel.FLASK || k == Morsel.TREAT
+        else -> k == Morsel.FOOD
     }
 
-    private fun pickRoamGoal() {
-        val a = rng.nextFloat() * Mathx.TAU
-        val r = sqrt(rng.nextFloat()) * Tune.ARENA_RADIUS * 0.8f
-        goalX = Tune.CENTER + cos(a) * r
-        goalY = Tune.CENTER + sin(a) * r
-        roamLeft = 8f + rng.nextFloat() * 7f
+    private fun randomFood(pantry: Pantry): Int {
+        repeat(8) {
+            val i = rng.nextInt(pantry.capacity)
+            if (pantry.live[i] && pantry.kind(i) == Morsel.FOOD) return i
+        }
+        return -1
+    }
+
+    // Somewhere across the arena from where the bot is now.
+    private fun farSide(me: Snake) {
+        val a = Mathx.heading(Tune.CENTER, Tune.CENTER, me.hx, me.hy) + Mathx.PI + (rng.nextFloat() - 0.5f) * 1.2f
+        val r = Tune.ARENA_RADIUS * (0.3f + rng.nextFloat() * 0.5f)
+        aimAt(me, Tune.CENTER + cos(a) * r, Tune.CENTER + sin(a) * r, -1)
+    }
+
+    // Head for where the player is going, until close enough to fight; a shielded player isn't chased.
+    private fun moveToPlayer(arena: Arena, me: Snake): Boolean {
+        chasing = false
+        val p = arena.player
+        if (!p.alive || p.guarded) return false
+        val d = Mathx.dist(me.hx, me.hy, p.hx, p.hy)
+        if (d <= Tune.HUNT_CLOSE) return false
+        chasing = true
+        val lead = min(Tune.HUNT_LEAD + d * Tune.HUNT_LEAD_SCALE, Tune.HUNT_LEAD_MAX)
+        aimAt(me, p.hx + cos(p.heading) * lead, p.hy + sin(p.heading) * lead, -1)
+        return true
+    }
+
+    private fun sprint(arena: Arena, me: Snake, dt: Float) {
+        val can = canSprint(arena, me)
+        if (sprintLeft > 0f) {
+            var t = sprintLeft - dt
+            if (!can) t = min(t, Tune.BOT_SPRINT_CUT)
+            sprintLeft = t
+            me.wantsSprint = t > 0f
+        } else {
+            me.wantsSprint = false
+            if (can) sprintLeft = if (kind == Kind.BULLY) 1.5f + rng.nextFloat() else 1f + rng.nextFloat()
+        }
+    }
+
+    private fun canSprint(arena: Arena, me: Snake): Boolean {
+        if (me.mass <= Tune.BOT_SPRINT_MASS) return false
+        if (chasing) return true
+        val p = arena.player
+        val heavy = if (kind == Kind.BULLY) Tune.BOT_SPRINT_NEAR_MASS * 0.5f else Tune.BOT_SPRINT_NEAR_MASS
+        if (!p.alive || p.mass <= heavy) return false
+        val reach = trait[0]
+        if (Mathx.d2(me.hx, me.hy, p.hx, p.hy) >= reach * reach) return false
+        // Cut across the player's body ahead, not into it.
+        val ax = me.hx + cos(me.heading) * reach
+        val ay = me.hy + sin(me.heading) * reach
+        var best = Float.MAX_VALUE
+        var i = 0
+        while (i < p.length) {
+            val d = Mathx.d2(ax, ay, p.bx[i], p.by[i])
+            if (d < best) best = d
+            i += 2
+        }
+        val far = reach * 2f
+        return best < far * far && best > reach * reach
+    }
+
+    // Only bodies whose box overlaps this bot's own box along X (widened by part of the margin) are considered,
+    // so a body met side-on is often noticed too late.
+    private fun bounceBodies(arena: Arena, me: Snake) {
+        val hx = me.hx
+        val hy = me.hy
+        val margin = me.radius + trait[1]
+        val k = if (hunting) trait[2] else Tune.BOT_PUSH
+        for (o in arena.snakes) {
+            if (o === me || !o.alive || o.guarded) continue
+            val r = margin + o.radius
+            val pad = r * Tune.BOT_BLIND_PAD
+            if (o.boxMaxX < me.boxMinX - pad || o.boxMinX > me.boxMaxX + pad) continue
+            if (o.boxMaxX < hx - r || o.boxMinX > hx + r || o.boxMaxY < hy - r || o.boxMinY > hy + r) continue
+            var best = Float.MAX_VALUE
+            var bxp = 0f
+            var byp = 0f
+            for (i in 0 until o.length) {
+                val d = Mathx.d2(hx, hy, o.bx[i], o.by[i])
+                if (d < best) {
+                    best = d
+                    bxp = o.bx[i]
+                    byp = o.by[i]
+                }
+            }
+            val r2 = r * r
+            if (best < r2 && best > 0f) {
+                val d = sqrt(best)
+                val s = (1f - best / r2) * k
+                forceX += (hx - bxp) / d * s
+                forceY += (hy - byp) / d * s
+                forceOn = true
+            }
+        }
+    }
+
+    // The margin grows with speed so a sprinting bot still has room to turn.
+    private fun bounceRim(me: Snake) {
+        val dx = me.hx - Tune.CENTER
+        val dy = me.hy - Tune.CENTER
+        val d = sqrt(dx * dx + dy * dy)
+        val margin = Tune.BOT_RIM_MARGIN * me.speed / Tune.CRUISE_SPEED
+        if (d < Tune.ARENA_RADIUS - margin || d < 1f) return
+        forceX -= dx / d * Tune.BOT_RIM_PUSH
+        forceY -= dy / d * Tune.BOT_RIM_PUSH
+        forceOn = true
+    }
+
+    private fun applyForce(me: Snake, dt: Float) {
+        if (!forceOn) return
+        forceOn = false
+        val agile = if (me.has(Perk.AGILITY)) Tune.AGILITY_FACTOR else 1f
+        val turn = Tune.turnRate(me.girth) * agile
+        me.aim = atan2(sin(me.heading) + forceY * turn * dt, cos(me.heading) + forceX * turn * dt)
+        forceX = 0f
+        forceY = 0f
     }
 
     private companion object {
-        val WHISKERS = floatArrayOf(0f, -0.35f, 0.35f, -0.75f, 0.75f)
-        val ESCAPES = floatArrayOf(0.5f, 0.9f, 1.4f, 2.0f, 2.6f)
-        const val HEAD_ZONE = 4
-        const val HEAD_LEAD = 45f
-        const val CHASE_FOCUS = 0.75f
+        val TRAIT_STEP = floatArrayOf(10f, 5f, 5f)
+        const val LOOK_DROPS = 0
+        const val LOOK_LOOT = 1
+        const val LOOK_FOOD = 2
     }
 }

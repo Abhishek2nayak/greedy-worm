@@ -13,12 +13,14 @@ import androidx.core.view.WindowInsetsCompat
 import com.greedyworm.snakebattle.audio.Sfx
 import com.greedyworm.snakebattle.paint.FloorPainter
 import com.greedyworm.snakebattle.paint.Overlay
+import com.greedyworm.snakebattle.paint.Popups
 import com.greedyworm.snakebattle.paint.PelletPainter
 import com.greedyworm.snakebattle.paint.SnakePainter
 import com.greedyworm.snakebattle.sim.Arena
 import com.greedyworm.snakebattle.sim.Beat
 import com.greedyworm.snakebattle.sim.Morsel
 import com.greedyworm.snakebattle.sim.Perk
+import com.greedyworm.snakebattle.sim.Treat
 import com.greedyworm.snakebattle.sim.Tune
 
 data class RunSummary(
@@ -46,9 +48,10 @@ class ArenaSurface @JvmOverloads constructor(
 
     private val view = Viewport()
     private val floor = FloorPainter(resources)
-    private val snakes = SnakePainter()
+    private val snakes = SnakePainter(resources)
     private val pellets = PelletPainter(resources)
     private val overlay = Overlay(resources)
+    private val popups = Popups()
     private val pad = SteerPad()
 
     private var sfx: Sfx? = null
@@ -234,7 +237,10 @@ class ArenaSurface @JvmOverloads constructor(
         val a = Arena(System.nanoTime())
         a.start(nickname, lookId)
         pellets.clear()
+        snakes.clearGhosts()
+        snakes.preload(a.snakes.map { it.look })
         overlay.reset()
+        popups.reset(a.player)
         pad.reset()
         stock.fill(2)
         countdown = COUNTDOWN
@@ -268,7 +274,9 @@ class ArenaSurface @JvmOverloads constructor(
         }
         a.step(dt)
         react(a)
+        popups.track(p, dt)
         pellets.tick(dt)
+        snakes.tick(dt)
         overlay.tick(dt)
         view.update(p, dt)
 
@@ -295,7 +303,15 @@ class ArenaSurface @JvmOverloads constructor(
                     if (perk == Perk.FEAST10) {
                         sfx?.play(Sfx.Cue.MEGA, 0.85f)
                         overlay.note("x10 FEAST! Everything counts ten times")
+                    } else if (perk == Perk.SHIELD) {
+                        sfx?.play(Sfx.Cue.ARRIVE, 0.7f)
+                        overlay.note("SHIELD UP! Untouchable for ${perk.seconds.toInt()}s")
                     }
+                }
+                Beat.TREAT -> {
+                    val t = Treat.ALL[h.art]
+                    sfx?.play(if (t.coins > 0) Sfx.Cue.COIN else Sfx.Cue.TAP, 0.7f)
+                    overlay.note(t.blurb)
                 }
                 Beat.PLAYER_KILL -> {
                     sfx?.play(Sfx.Cue.TAKEDOWN, 0.8f)
@@ -307,7 +323,10 @@ class ArenaSurface @JvmOverloads constructor(
                     buzz()
                 }
                 Beat.MEGA_FLASK -> overlay.note("x10 Feast spotted nearby! Check the map")
-                Beat.FELL -> Unit
+                Beat.FELL -> {
+                    val s = a.snakes.getOrNull(h.who)
+                    if (s != null && s.id == h.who && view.visible(h.x, h.y, 1500f)) snakes.fallen(s)
+                }
             }
         }
     }
@@ -355,11 +374,13 @@ class ArenaSurface @JvmOverloads constructor(
         view.frame()
         floor.draw(c, view)
         pellets.draw(c, a, view)
+        snakes.drawGhosts(c, view)
         val lead = a.leader()
         for (s in a.snakes) {
             if (!s.isPlayer) snakes.draw(c, s, view, quality, showName = s === lead || s.mass > 2000f)
         }
         snakes.draw(c, a.player, view, quality, showName = false)
+        popups.draw(c, a.player, view)
         overlay.draw(c, a, view, pad, stock, countdown)
     }
 

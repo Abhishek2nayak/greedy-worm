@@ -19,6 +19,8 @@ class Arena(seed: Long) {
     var clock = 0f
         private set
     var chasers = 0
+    var tick = 0
+        private set
     var playerRank = 1
         private set
     var killerName: String? = null
@@ -32,8 +34,13 @@ class Arena(seed: Long) {
     private var rankClock = 0f
     private var expiryClock = 0f
     private var megaClock = 0f
+    private var huntClock = 0f
     private val doomed = ArrayList<Snake>()
     private val doomedBy = ArrayList<Snake?>()
+    private val doomedAt = ArrayList<Int>()
+    private val doomedRam = ArrayList<Float>()
+    private val spared = ArrayList<Snake>()
+    private val called = ArrayList<Snake>()
 
     val playerGone: Boolean get() = !player.alive
 
@@ -44,6 +51,8 @@ class Arena(seed: Long) {
         feed.clear()
         clock = 0f
         chasers = 0
+        tick = 0
+        huntClock = 0f
         megaFlask = -1
         megaClock = 0f
         killerName = null
@@ -59,6 +68,7 @@ class Arena(seed: Long) {
         while (pantry.count(Morsel.FOOD) < Tune.FOOD_TARGET) scatterCluster(ignoreHeads = true)
         while (pantry.count(Morsel.COIN) < Tune.COIN_TARGET) placeCoin()
         while (pantry.count(Morsel.FLASK) < Tune.FLASK_TARGET) placeFlask(Perk.random(rng), 0f)
+        while (pantry.count(Morsel.TREAT) < Tune.TREAT_TARGET) placeTreat()
 
         if (warmup) repeat(WARMUP_STEPS) { step(Tune.STEP, holdPlayer = true) }
         feed.clear()
@@ -68,6 +78,8 @@ class Arena(seed: Long) {
     fun step(dt: Float, holdPlayer: Boolean = false) {
         feed.clear()
         clock += dt
+        tick++
+        recruitHunters(dt)
 
         for (s in snakes) {
             if (!s.alive) continue
@@ -109,12 +121,12 @@ class Arena(seed: Long) {
     }
 
     private fun spawnBot(s: Snake, firstWave: Boolean) {
-        val spot = safeSpot(if (firstWave) 0f else 900f)
+        val spot = safeSpot(if (firstWave) 0f else Tune.SPAWN_OUT_OF_SIGHT)
         val u = rng.nextFloat()
         val mass = if (firstWave) 10f + u * u * u * 12_000f else 10f + u * u * u * u * 3_000f
         s.name = Nicknames.make(rng)
         s.look = Look.wild(rng)
-        s.pilot?.rollPersonality()
+        s.pilot?.respawn()
         s.spawn(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, mass)
     }
 
@@ -153,45 +165,65 @@ class Arena(seed: Long) {
     private fun findCrashes() {
         doomed.clear()
         doomedBy.clear()
+        doomedAt.clear()
+        doomedRam.clear()
+        spared.clear()
         for (s in snakes) {
-            if (!s.alive || s.guarded) continue
-            if (Mathx.dist(s.hx, s.hy, Tune.CENTER, Tune.CENTER) + s.radius * 0.5f > Tune.ARENA_RADIUS) {
-                doomed.add(s)
-                doomedBy.add(null)
+            if (!s.alive) continue
+            val hx = s.noseX
+            val hy = s.noseY
+            val pastRim = Mathx.dist(hx, hy, Tune.CENTER, Tune.CENTER) + s.radius * 0.2f > Tune.ARENA_RADIUS
+            if (s.guarded) {
+                if (pastRim) s.pushInside(Tune.ARENA_RADIUS - s.radius * 0.6f)
                 continue
             }
-            var by: Snake? = null
-            var bumpFrom = -1
-            val hx = s.hx
-            val hy = s.hy
+            if (pastRim) {
+                doomed.add(s)
+                doomedBy.add(null)
+                doomedAt.add(-1)
+                doomedRam.add(0f)
+                continue
+            }
+            var nearest = -1
+            var nearestD2 = Float.MAX_VALUE
             bodies.forEachNear(hx, hy, s.radius + bodies.widest) { k ->
-                val o = bodies.owner[k]!!
-                if (o !== s) {
+                if (bodies.owner[k] !== s) {
                     val lim = (s.radius + bodies.pr[k]) * Tune.HIT_FACTOR
-                    if (Mathx.d2(hx, hy, bodies.px[k], bodies.py[k]) < lim * lim) {
-                        if (bodies.part[k] < Tune.NECK) {
-                            if (bumpFrom < 0 || bodies.part[k] < bodies.part[bumpFrom]) bumpFrom = k
-                        } else if (by == null) {
-                            by = o
-                        }
+                    val d2 = Mathx.d2(hx, hy, bodies.px[k], bodies.py[k])
+                    if (d2 < lim * lim && d2 < nearestD2) {
+                        nearest = k
+                        nearestD2 = d2
                     }
                 }
             }
-            if (bumpFrom >= 0) {
-                s.bump(Mathx.heading(bodies.px[bumpFrom], bodies.py[bumpFrom], hx, hy))
-                continue
-            }
-            if (by != null) {
-                doomed.add(s)
-                doomedBy.add(by)
-            }
+            if (nearest < 0) continue
+            doomed.add(s)
+            doomedBy.add(bodies.owner[nearest])
+            doomedAt.add(bodies.part[nearest])
+            val d = sqrt(nearestD2).coerceAtLeast(1e-3f)
+            doomedRam.add(((bodies.px[nearest] - hx) * cos(s.heading) + (bodies.py[nearest] - hy) * sin(s.heading)) / d)
         }
+        for (i in doomed.indices) {
+            val s = doomed[i]
+            val by = doomedBy[i] ?: continue
+            val j = doomed.indexOf(by)
+            if (j >= 0 && doomedBy[j] === s && keeps(s, i, by, j)) spared.add(s)
+        }
+    }
+
+    // Both heads hit each other this step. At fault, in order: whoever struck further down the other's body,
+    // whoever was driving more squarely into the contact, the lighter worm.
+    private fun keeps(a: Snake, i: Int, b: Snake, j: Int): Boolean = when {
+        doomedAt[i] != doomedAt[j] -> doomedAt[i] < doomedAt[j]
+        doomedRam[i] != doomedRam[j] -> doomedRam[i] < doomedRam[j]
+        a.mass != b.mass -> a.mass > b.mass
+        else -> a.id < b.id
     }
 
     private fun settleCrashes() {
         for (i in doomed.indices) {
             val s = doomed[i]
-            if (!s.alive) continue
+            if (!s.alive || s in spared) continue
             kill(s, doomedBy[i])
         }
     }
@@ -232,6 +264,8 @@ class Arena(seed: Long) {
             val h = feed.post(Beat.PLAYER_FELL, s.id)
             h.label = by?.name ?: ""
         }
+        callToCorpse(s)
+        if (by != null && by.isPlayer && !s.isPlayer) revenge(s)
         s.perish()
         s.pilot?.drop(this)
         if (!s.isPlayer) s.respawnIn = Tune.BOT_RESPAWN_MIN + rng.nextFloat() * Tune.BOT_RESPAWN_SPREAD
@@ -253,9 +287,19 @@ class Arena(seed: Long) {
                 }
             }
         }
+        // Eat along the whole head, not just around its centre: a long-snouted skin reaches as far as its snout.
         val reach = s.eatReach
-        pantry.forEachNear(hx, hy, reach) { i ->
-            if (pantry.edible(i, clock) && Mathx.d2(hx, hy, pantry.x[i], pantry.y[i]) < reach * reach) consume(s, i)
+        val snout = s.look.snout * s.radius
+        val fx = cos(s.heading)
+        val fy = sin(s.heading)
+        pantry.forEachNear(hx + fx * snout * 0.5f, hy + fy * snout * 0.5f, reach + snout * 0.5f) { i ->
+            if (!pantry.edible(i, clock)) return@forEachNear
+            val px = pantry.x[i] - hx
+            val py = pantry.y[i] - hy
+            val along = if (snout > 0f) Mathx.clamp(px * fx + py * fy, 0f, snout) else 0f
+            val dx = px - fx * along
+            val dy = py - fy * along
+            if (dx * dx + dy * dy < reach * reach) consume(s, i)
         }
     }
 
@@ -267,6 +311,7 @@ class Arena(seed: Long) {
                 if (s.has(Perk.FEAST10)) factor = Perk.FEAST10.feastFactor
                 else if (s.has(Perk.FEAST5)) factor = Perk.FEAST5.feastFactor
                 s.mass += pantry.worth[i] * factor
+                s.eaten += pantry.worth[i] * factor
                 s.morsels++
             }
             Morsel.COIN -> {
@@ -279,6 +324,18 @@ class Arena(seed: Long) {
                 if (s.isPlayer) feed.post(Beat.PERK, s.id).perk = perk
                 if (i == megaFlask) megaFlask = -1
             }
+            Morsel.TREAT -> {
+                val t = Treat.ALL[pantry.art[i]]
+                var factor = 1f
+                if (s.has(Perk.FEAST10)) factor = Perk.FEAST10.feastFactor
+                else if (s.has(Perk.FEAST5)) factor = Perk.FEAST5.feastFactor
+                s.mass += t.worth * factor
+                s.eaten += t.worth * factor
+                s.morsels++
+                s.coins += t.coins
+                t.perk?.let { s.perks[it.ordinal] = maxOf(s.perks[it.ordinal], t.perkSeconds) }
+                if (s.isPlayer) feed.post(Beat.TREAT, s.id).art = t.ordinal
+            }
         }
         val h = feed.post(Beat.ATE, s.id)
         h.x = pantry.x[i]
@@ -287,6 +344,65 @@ class Arena(seed: Long) {
         h.art = pantry.art[i]
         h.amount = pantry.worth[i]
         pantry.remove(i)
+        s.pilot?.ate()
+    }
+
+    // The nearest bot hunts first, bullies counted as half as far; the player gets a grace period after joining.
+    private fun recruitHunters(dt: Float) {
+        huntClock -= dt
+        if (huntClock > 0f) return
+        huntClock = Tune.HUNT_RECRUIT_EVERY
+        val p = player
+        if (!p.alive || p.aliveFor < Tune.CHASE_GRACE) return
+        while (chasers < Tune.CHASERS_MAX) {
+            val s = nearestBot(p.hx, p.hy, Float.MAX_VALUE, allowGluttons = true) ?: return
+            s.pilot!!.hunt(this, Float.MAX_VALUE)
+        }
+    }
+
+    // A bot near one the player just killed takes up the chase for a while, one over the usual hunter count.
+    private fun revenge(dead: Snake) {
+        if (chasers >= Tune.CHASERS_MAX + Tune.REVENGE_EXTRA) return
+        val s = nearestBot(dead.hx, dead.hy, Tune.REVENGE_RANGE, allowGluttons = false, skip = dead) ?: return
+        s.pilot!!.hunt(this, Tune.REVENGE_SECONDS)
+    }
+
+    private fun nearestBot(x: Float, y: Float, range: Float, allowGluttons: Boolean, skip: Snake? = null): Snake? {
+        var best: Snake? = null
+        var bestScore = range * range
+        for (s in snakes) {
+            val pilot = s.pilot ?: continue
+            if (!s.alive || s === skip || pilot.hunting) continue
+            if (!allowGluttons && pilot.kind == Pilot.Kind.GLUTTON) continue
+            var score = Mathx.d2(x, y, s.hx, s.hy)
+            if (score > range * range) continue
+            if (pilot.kind == Pilot.Kind.BULLY) score *= 0.25f
+            if (score < bestScore) {
+                bestScore = score
+                best = s
+            }
+        }
+        return best
+    }
+
+    // Worms whose boxes touch a square around the fallen head are sorted by distance and the nearest few (the
+    // fallen one among them) turn toward it.
+    private fun callToCorpse(dead: Snake) {
+        val hx = dead.hx
+        val hy = dead.hy
+        val half = Tune.CORPSE_CALL
+        called.clear()
+        for (o in snakes) {
+            if (!o.alive) continue
+            if (o.boxMaxX < hx - half || o.boxMinX > hx + half || o.boxMaxY < hy - half || o.boxMinY > hy + half) continue
+            called.add(o)
+        }
+        called.sortBy { Mathx.d2(it.hx, it.hy, hx, hy) }
+        for (i in 0 until minOf(Tune.CORPSE_CALLED, called.size)) {
+            val o = called[i]
+            if (o === dead) continue
+            o.pilot?.rushTo(o, hx, hy)
+        }
     }
 
     private fun upkeep(dt: Float, holdPlayer: Boolean) {
@@ -305,6 +421,7 @@ class Arena(seed: Long) {
         if (pantry.count(Morsel.COIN) < Tune.COIN_TARGET) placeCoin()
         val flasks = pantry.count(Morsel.FLASK) - (if (megaFlask >= 0) 1 else 0)
         if (flasks < Tune.FLASK_TARGET) placeFlask(Perk.random(rng), 0f)
+        if (pantry.count(Morsel.TREAT) < Tune.TREAT_TARGET) placeTreat()
 
         if (!holdPlayer && player.alive) {
             megaClock += dt
@@ -341,7 +458,7 @@ class Arena(seed: Long) {
     private fun scatterCluster(ignoreHeads: Boolean) {
         var cx = Tune.CENTER
         var cy = Tune.CENTER
-        for (attempt in 0 until 4) {
+        for (attempt in 0 until 8) {
             val a = rng.nextFloat() * Mathx.TAU
             val r = sqrt(rng.nextFloat()) * Tune.ARENA_RADIUS * 0.95f
             cx = Tune.CENTER + cos(a) * r
@@ -362,7 +479,8 @@ class Arena(seed: Long) {
     private fun clearOfHeads(x: Float, y: Float): Boolean {
         val lim = Tune.CLUSTER_CLEARANCE * Tune.CLUSTER_CLEARANCE
         for (s in snakes) if (s.alive && Mathx.d2(x, y, s.hx, s.hy) < lim) return false
-        return true
+        val sight = Tune.FOOD_OUT_OF_SIGHT
+        return !player.alive || Mathx.d2(x, y, player.hx, player.hy) >= sight * sight
     }
 
     private fun randomInside(scale: Float): FloatArray {
@@ -374,6 +492,12 @@ class Arena(seed: Long) {
     private fun placeCoin() {
         val p = randomInside(0.92f)
         pantry.add(p[0], p[1], Morsel.COIN, 0, 0f, clock, 0f, rng.nextFloat() * Mathx.TAU)
+    }
+
+    private fun placeTreat() {
+        val t = Treat.random(rng)
+        val p = randomInside(0.92f)
+        pantry.add(p[0], p[1], Morsel.TREAT, t.ordinal, t.worth, clock, 0f, rng.nextFloat() * Mathx.TAU)
     }
 
     private fun placeFlask(perk: Perk, life: Float, x: Float = Float.NaN, y: Float = Float.NaN): Int {

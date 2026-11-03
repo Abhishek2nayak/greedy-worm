@@ -54,6 +54,100 @@ class ArenaTest {
     }
 
     @Test
+    fun suddenGrowthNeverBunchesTheTail() {
+        val s = Snake(1, "g", Look.byId(0), false)
+        s.spawn(Tune.CENTER, Tune.CENTER, 0f, 10f)
+        s.mass = 5000f
+        repeat(300) {
+            s.advance(Tune.STEP)
+            val gap = Tune.spacing(s.radius)
+            for (i in 1 until s.length) {
+                val d = Mathx.dist(s.bx[i], s.by[i], s.bx[i - 1], s.by[i - 1])
+                assertTrue("segment $i of ${s.length} at $d", d > gap * 0.5f)
+            }
+        }
+    }
+
+    @Test
+    fun wormsKeepTheirWidthToTheTail() {
+        val s = Snake(1, "t", Look.byId(0), false)
+        s.spawn(Tune.CENTER, Tune.CENTER, 0f, 800f)
+        assertEquals(s.radius, s.radiusAt(0), 1e-3f)
+        assertEquals(s.radius, s.radiusAt(s.length / 2), 1e-3f)
+        assertEquals(s.radius, s.radiusAt(s.length - 1), 1e-3f)
+    }
+
+    @Test
+    fun aShieldSurvivesRunningIntoABody() {
+        val a = quietArena()
+        val bot = a.snakes.first { !it.isPlayer }
+        bot.spawn(Tune.CENTER, Tune.CENTER, Mathx.PI / 2, 600f)
+        bot.guard = 0f
+        bot.respawnIn = 1e6f
+        bot.pilot = null
+        val p = a.player
+        p.spawn(Tune.CENTER - 300f, Tune.CENTER - 40f, 0f, 10f)
+        p.guard = 0f
+        p.perks[Perk.SHIELD.ordinal] = 10f
+        repeat(240) {
+            p.aim = 0f
+            bot.aim = Mathx.PI / 2
+            a.step(Tune.STEP)
+        }
+        assertTrue(p.alive)
+        assertTrue(bot.alive)
+    }
+
+    @Test
+    fun aShieldGlancesOffTheEdge() {
+        val a = quietArena()
+        val p = a.player
+        p.spawn(Tune.CENTER + Tune.ARENA_RADIUS - 150f, Tune.CENTER, 0f, 10f)
+        p.guard = 0f
+        p.perks[Perk.SHIELD.ordinal] = 10f
+        repeat(120) {
+            p.aim = 0f
+            a.step(Tune.STEP)
+            assertTrue(Mathx.dist(p.hx, p.hy, Tune.CENTER, Tune.CENTER) < Tune.ARENA_RADIUS)
+        }
+        assertTrue(p.alive)
+    }
+
+    @Test
+    fun treatsFeedAndGrantTheirPower() {
+        val a = quietArena()
+        val p = a.player
+        p.spawn(Tune.CENTER, Tune.CENTER, 0f, 100f)
+        p.guard = 1e6f
+        val before = p.mass
+        a.pantry.add(p.hx + 5f, p.hy, Morsel.TREAT, Treat.FISH.ordinal, Treat.FISH.worth, a.clock - 1f, 0f, 0f)
+        a.step(Tune.STEP)
+        assertEquals(before + Treat.FISH.worth, p.mass, 0.5f)
+        assertTrue(p.has(Perk.AGILITY))
+        var told = false
+        for (h in a.feed) if (h.beat == Beat.TREAT) told = true
+        assertTrue(told)
+    }
+
+    @Test
+    fun goldenEggsPayCoins() {
+        val a = quietArena()
+        val p = a.player
+        p.spawn(Tune.CENTER, Tune.CENTER, 0f, 100f)
+        p.guard = 1e6f
+        a.pantry.add(p.hx + 5f, p.hy, Morsel.TREAT, Treat.EGG.ordinal, Treat.EGG.worth, a.clock - 1f, 0f, 0f)
+        a.step(Tune.STEP)
+        assertEquals(Treat.EGG.coins, p.coins)
+    }
+
+    @Test
+    fun theArenaIsStockedWithPowerUpsAndTreats() {
+        val a = quietArena()
+        assertTrue(a.pantry.count(Morsel.FLASK) >= Tune.FLASK_TARGET)
+        assertEquals(Tune.TREAT_TARGET, a.pantry.count(Morsel.TREAT))
+    }
+
+    @Test
     fun runningIntoAnotherBodyIsFatal() {
         val a = quietArena()
         val bot = a.snakes.first { !it.isPlayer }
@@ -77,28 +171,84 @@ class ArenaTest {
     }
 
     @Test
-    fun headOnContactBouncesInsteadOfKilling() {
+    fun aHeadOnCrashKillsOnlyTheLighterWorm() {
         val a = quietArena()
         val bot = a.snakes.first { !it.isPlayer }
         val p = a.player
         p.spawn(Tune.CENTER - 150f, Tune.CENTER, 0f, 300f)
-        bot.spawn(Tune.CENTER + 150f, Tune.CENTER, Mathx.PI, 300f)
+        bot.spawn(Tune.CENTER + 150f, Tune.CENTER, Mathx.PI, 900f)
         p.guard = 0f
         bot.guard = 0f
         bot.respawnIn = 1e6f
         bot.pilot = null
-        var bumped = false
         repeat(120) {
-            if (!bumped) {
-                p.aim = 0f
-                bot.aim = Mathx.PI
-            }
+            p.aim = 0f
+            bot.aim = Mathx.PI
             a.step(Tune.STEP)
-            if (p.heading != 0f) bumped = true
         }
-        assertTrue(bumped)
-        assertTrue(p.alive)
+        assertFalse(p.alive)
         assertTrue(bot.alive)
+        assertEquals(bot.name, a.killerName)
+    }
+
+    @Test
+    fun cuttingAcrossInFrontKillsTheChaser() {
+        val a = quietArena()
+        val bot = a.snakes.first { !it.isPlayer }
+        val p = a.player
+        p.spawn(Tune.CENTER - 120f, Tune.CENTER, 0f, 300f)
+        bot.spawn(Tune.CENTER, Tune.CENTER - 60f, Mathx.PI / 2, 300f)
+        p.guard = 0f
+        bot.guard = 0f
+        bot.respawnIn = 1e6f
+        bot.pilot = null
+        repeat(180) {
+            if (p.alive) p.aim = 0f
+            bot.aim = Mathx.PI / 2
+            a.step(Tune.STEP)
+        }
+        assertFalse(p.alive)
+        assertTrue(bot.alive)
+        assertEquals(bot.name, a.killerName)
+    }
+
+    @Test
+    fun crossingPathsAlwaysEndsInADeath() {
+        for (lead in listOf(30f, 45f, 60f, 90f, 130f, 180f)) {
+            val a = quietArena()
+            val bot = a.snakes.first { !it.isPlayer }
+            val p = a.player
+            p.spawn(Tune.CENTER - 200f, Tune.CENTER, 0f, 300f)
+            bot.spawn(Tune.CENTER, Tune.CENTER - 200f + lead, Mathx.PI / 2, 300f)
+            p.guard = 0f
+            bot.guard = 0f
+            bot.respawnIn = 1e6f
+            bot.pilot = null
+            repeat(240) {
+                p.aim = 0f
+                bot.aim = Mathx.PI / 2
+                a.step(Tune.STEP)
+            }
+            assertFalse("lead $lead", p.alive)
+        }
+    }
+
+    @Test
+    fun aHeadVisiblyInsideABodyDies() {
+        val a = quietArena()
+        val bot = a.snakes.first { !it.isPlayer }
+        val p = a.player
+        bot.spawn(Tune.CENTER, Tune.CENTER, Mathx.PI / 2, 300f)
+        bot.guard = 0f
+        bot.respawnIn = 1e6f
+        bot.pilot = null
+        val k = bot.length / 2
+        val inside = (p.radius + bot.radius) * 0.7f
+        p.spawn(bot.bx[k] - inside, bot.by[k], Mathx.PI, 300f)
+        p.guard = 0f
+        a.step(Tune.STEP)
+        assertFalse(p.alive)
+        assertEquals(bot.name, a.killerName)
     }
 
     @Test
@@ -174,6 +324,24 @@ class ArenaTest {
         a.step(Tune.STEP)
         assertFalse(a.pantry.live[i])
         assertTrue(p.mass > before)
+    }
+
+    @Test
+    fun aLongSnoutEatsAlongItsWholeLength() {
+        for (look in listOf(Look.byId(0), Look.byId(10))) {
+            val a = quietArena()
+            val p = a.player
+            p.look = look
+            p.spawn(Tune.CENTER, Tune.CENTER, 0f, 10f)
+            p.guard = 1e6f
+            val r = p.radius
+            val beside = a.pantry.add(p.hx + r * 2.2f, p.hy + p.eatReach * 0.9f, Morsel.FOOD, 0, 1f, a.clock - 1f, 0f, 0f)
+            val behind = a.pantry.add(p.hx - p.eatReach * 1.1f, p.hy, Morsel.FOOD, 0, 1f, a.clock - 1f, 0f, 0f)
+            p.aim = 0f
+            a.step(Tune.STEP)
+            assertEquals("snout ${look.snout}", look.snout == 0f, a.pantry.live[beside])
+            assertTrue(a.pantry.live[behind])
+        }
     }
 
     @Test

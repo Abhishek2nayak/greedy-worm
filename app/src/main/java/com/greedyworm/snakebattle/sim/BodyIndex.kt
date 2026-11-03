@@ -32,7 +32,7 @@ class BodyIndex {
         for (s in snakes) {
             if (!s.alive) continue
             if (s.radius > widest) widest = s.radius
-            for (k in 0 until s.length) insert(s, k, s.bx[k], s.by[k], s.radius)
+            for (k in 0 until s.length) insert(s, k, s.bx[k], s.by[k], s.radiusAt(k))
         }
     }
 

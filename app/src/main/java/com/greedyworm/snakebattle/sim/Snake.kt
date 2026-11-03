@@ -1,5 +1,6 @@
 package com.greedyworm.snakebattle.sim
 
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -28,6 +29,18 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
     var length = 0
         private set
 
+    // Whole-body box padded by the radius, refreshed only every few steps so it lags the body. Bots decide whom
+    // to steer clear of from it.
+    var boxMinX = 0f
+        private set
+    var boxMaxX = 0f
+        private set
+    var boxMinY = 0f
+        private set
+    var boxMaxY = 0f
+        private set
+    private var boxTick = 0
+
     private val tx = FloatArray(Tune.TRAIL_CAPACITY)
     private val ty = FloatArray(Tune.TRAIL_CAPACITY)
     private var newest = 0
@@ -35,11 +48,21 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
 
     val perks = FloatArray(Perk.ALL.size)
     var guard = 0f
-    val guarded: Boolean get() = guard > 0f
+    val guarded: Boolean get() = guard > 0f || has(Perk.SHIELD)
+    val shieldLeft: Float get() = maxOf(guard, perks[Perk.SHIELD.ordinal])
+
+    val noseX: Float get() = hx + cos(heading) * radius * Tune.SNOUT
+    val noseY: Float get() = hy + sin(heading) * radius * Tune.SNOUT
+
+    // Worms are the same width from head to tail.
+    @Suppress("UNUSED_PARAMETER")
+    fun radiusAt(i: Int): Float = radius
 
     var kills = 0
     var coins = 0
     var morsels = 0
+    var eaten = 0f
+    var spent = 0f
     var aliveFor = 0f
     var peakMass = 0f
 
@@ -78,11 +101,15 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         kills = 0
         coins = 0
         morsels = 0
+        eaten = 0f
+        spent = 0f
         aliveFor = 0f
         peakMass = mass
         sprintGlow = 0f
         layTrail()
         rebuildBody()
+        rebuildBox()
+        boxTick = 1
     }
 
     fun revive(x: Float, y: Float, dir: Float, keptMass: Float) {
@@ -99,14 +126,30 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         peakMass = maxOf(best, keptMass)
     }
 
-    fun bump(away: Float) {
-        heading = away
-        aim = away
-    }
-
     fun perish() {
         alive = false
         wantsSprint = false
+    }
+
+    // Shielded heads can't die on the rim, so they glance off it instead of leaving the arena.
+    fun pushInside(limit: Float) {
+        val dx = hx - Tune.CENTER
+        val dy = hy - Tune.CENTER
+        val d = sqrt(dx * dx + dy * dy)
+        if (d <= limit || d < 1e-3f) return
+        val nx = dx / d
+        val ny = dy / d
+        hx = Tune.CENTER + nx * limit
+        hy = Tune.CENTER + ny * limit
+        var vx = cos(heading)
+        var vy = sin(heading)
+        val out = vx * nx + vy * ny
+        if (out > 0f) {
+            vx -= 2f * out * nx
+            vy -= 2f * out * ny
+            heading = atan2(vy, vx)
+            aim = heading
+        }
     }
 
     fun advance(dt: Float): Float {
@@ -125,6 +168,7 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         if (sprinting) {
             burned = minOf(mass - Tune.SPRINT_MIN_MASS * 0.5f, Tune.sprintBurn(mass) * dt).coerceAtLeast(0f)
             mass -= burned
+            spent += burned
         }
         sprintGlow = Mathx.approach(sprintGlow, if (sprinting) 1f else 0f, dt * 4f)
         pulse = (pulse + dt * (if (sprinting) 9f else 4f)) % Mathx.TAU
@@ -136,8 +180,28 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         val step = Tune.spacing(radius) * 0.5f
         if (Mathx.d2(hx, hy, tx[newest], ty[newest]) >= step * step) push(hx, hy)
         rebuildBody()
+        if (boxTick == 0) rebuildBox()
+        boxTick = (boxTick + 1) % Tune.BOX_EVERY
         if (mass > peakMass) peakMass = mass
         return burned
+    }
+
+    private fun rebuildBox() {
+        var x0 = bx[0]
+        var x1 = x0
+        var y0 = by[0]
+        var y1 = y0
+        for (i in 1 until length) {
+            val px = bx[i]
+            val py = by[i]
+            if (px < x0) x0 = px else if (px > x1) x1 = px
+            if (py < y0) y0 = py else if (py > y1) y1 = py
+        }
+        val r = radius
+        boxMinX = x0 - r
+        boxMaxX = x1 + r
+        boxMinY = y0 - r
+        boxMaxY = y1 + r
     }
 
     private fun layTrail() {
@@ -170,11 +234,17 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         var ax = hx
         var ay = hy
         var used = 0
+        var backX = -cos(heading)
+        var backY = -sin(heading)
         while (used < stored && placed < length) {
             val slot = (newest - used + Tune.TRAIL_CAPACITY) % Tune.TRAIL_CAPACITY
             val qx = tx[slot]
             val qy = ty[slot]
             var run = sqrt(Mathx.d2(ax, ay, qx, qy))
+            if (run > 1e-3f) {
+                backX = (qx - ax) / run
+                backY = (qy - ay) / run
+            }
             while (run >= need && placed < length) {
                 val t = need / run
                 ax += (qx - ax) * t
@@ -192,17 +262,14 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
             }
             used++
         }
-        if (placed >= length) {
-            stored = minOf(stored, used + TRAIL_SLACK)
-        }
+        // Grew faster than the head has travelled: lay the new tail straight back rather than stacking it on one point.
         while (placed < length) {
+            ax += backX * need
+            ay += backY * need
             bx[placed] = ax
             by[placed] = ay
             placed++
+            need = gap
         }
-    }
-
-    private companion object {
-        const val TRAIL_SLACK = 24
     }
 }

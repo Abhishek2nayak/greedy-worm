@@ -1,13 +1,14 @@
 package com.greedyworm.snakebattle.sim
 
 enum class Perk(val title: String, val seconds: Float, val tint: Int, val roll: Int) {
-    MAGNET("Magnet", 12f, 0xFFE8463C.toInt(), 5),
-    FEAST5("x5 Feast", 8f, 0xFFF2B630.toInt(), 3),
-    TURBO("Turbo", 6f, 0xFF4CC3F0.toInt(), 4),
-    EAGLE_EYE("Eagle Eye", 15f, 0xFF7CD14A.toInt(), 4),
-    RADAR("Radar", 20f, 0xFFB277E8.toInt(), 3),
-    AGILITY("Agility", 9f, 0xFFFF8A3D.toInt(), 4),
-    FEAST10("x10 Feast", 6f, 0xFFE040FB.toInt(), 0);
+    MAGNET("Magnet", 12f, 0xFFE8463C.toInt(), 6),
+    FEAST5("x5 Feast", 8f, 0xFFF2B630.toInt(), 5),
+    TURBO("Turbo", 6f, 0xFF4CC3F0.toInt(), 6),
+    EAGLE_EYE("Eagle Eye", 15f, 0xFF7CD14A.toInt(), 3),
+    RADAR("Radar", 20f, 0xFFB277E8.toInt(), 2),
+    AGILITY("Agility", 9f, 0xFFFF8A3D.toInt(), 3),
+    FEAST10("x10 Feast", 6f, 0xFFE040FB.toInt(), 0),
+    SHIELD("Shield", 6f, 0xFF4FE3FF.toInt(), 4);
 
     val feastFactor: Float
         get() = when (this) {

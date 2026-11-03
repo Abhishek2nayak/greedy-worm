@@ -1,11 +1,17 @@
 <resources>
-    <dimen name="logo_height">118dp</dimen>
-    <dimen name="play_width">300dp</dimen>
-    <dimen name="play_height">74dp</dimen>
-    <dimen name="play_text">34sp</dimen>
-    <dimen name="skins_width">200dp</dimen>
-    <dimen name="skins_height">52dp</dimen>
-    <dimen name="stack_gap">14dp</dimen>
+    <dimen name="logo_height">170dp</dimen>
+    <dimen name="logo_lift">30dp</dimen>
+    <dimen name="play_width">320dp</dimen>
+    <dimen name="play_height">96dp</dimen>
+    <dimen name="play_text">42sp</dimen>
+    <dimen name="skins_width">240dp</dimen>
+    <dimen name="skins_height">66dp</dimen>
+    <dimen name="skins_text">26sp</dimen>
+    <dimen name="stack_gap">16dp</dimen>
     <dimen name="tagline_text">16sp</dimen>
     <dimen name="chip_text">15sp</dimen>
+    <dimen name="side_gap">56dp</dimen>
+    <dimen name="avatar_size">72dp</dimen>
+    <dimen name="stat_icon">38dp</dimen>
+    <dimen name="stat_value">22sp</dimen>
 </resources>

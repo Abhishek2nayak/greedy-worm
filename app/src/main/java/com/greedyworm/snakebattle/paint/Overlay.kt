@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import com.greedyworm.snakebattle.R
+import com.greedyworm.snakebattle.Score
 import com.greedyworm.snakebattle.sim.Arena
 import com.greedyworm.snakebattle.sim.Mathx
 import com.greedyworm.snakebattle.sim.Perk
@@ -24,7 +25,7 @@ class Overlay(res: Resources) {
 
     val shelf = arrayOf(Perk.MAGNET, Perk.TURBO, Perk.EAGLE_EYE)
 
-    private val badges: Array<Bitmap?> = Array(Perk.ALL.size) { Art.load(res, Art.badgeId(Perk.ALL[it])) }
+    private val badges: Array<Bitmap?> = Array(Perk.ALL.size) { Art.badge(res, Perk.ALL[it]) }
     private val coinArt = Art.load(res, R.drawable.coin)
     private val ringArt = Art.load(res, R.drawable.ui_ring)
     private val knobArt = Art.load(res, R.drawable.ui_dot)
@@ -132,7 +133,7 @@ class Overlay(res: Resources) {
         text.typeface = heavy
         text.textSize = 34f * u
         text.color = SUN
-        c.drawText(grouped(p.mass), l + 16f * u, t + 66f * u, text)
+        c.drawText(Score.full(p.mass), l + 16f * u, t + 66f * u, text)
 
         val chipY = t + 96f * u
         val rankText = "#${a.playerRank} of ${a.ranking.size}"
@@ -210,7 +211,7 @@ class Overlay(res: Resources) {
         val shown = if (name.length > 14) name.take(13) + "…" else name
         c.drawText(shown, l + 44f * u, y, text)
         text.textAlign = Paint.Align.RIGHT
-        c.drawText(short(mass), r - 16f * u, y, text)
+        c.drawText(Score.short(mass), r - 16f * u, y, text)
     }
 
     private fun crown(c: Canvas, x: Float, y: Float, s: Float) {
@@ -429,23 +430,5 @@ class Overlay(res: Resources) {
         const val STREAK_WINDOW = 5f
         const val NOTES_TOP = 180f
         const val BANNER_AT = 0.45f
-
-        fun grouped(v: Float): String {
-            val n = v.toLong().coerceAtLeast(0)
-            val s = n.toString()
-            val sb = StringBuilder()
-            for (i in s.indices) {
-                if (i > 0 && (s.length - i) % 3 == 0) sb.append(',')
-                sb.append(s[i])
-            }
-            return sb.toString()
-        }
-
-        fun short(v: Float): String = when {
-            v >= 1_000_000f -> "%.1fM".format(v / 1_000_000f)
-            v >= 10_000f -> "%.0fk".format(v / 1_000f)
-            v >= 1_000f -> "%.1fk".format(v / 1_000f)
-            else -> v.toInt().toString()
-        }
     }
 }

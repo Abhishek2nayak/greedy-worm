@@ -20,8 +20,8 @@ object Tune {
     const val SPRINT_SPEED = 470f
     const val SPRINT_MIN_MASS = 30f
     const val TURN_BASE = 5.4f
-    const val NECK = 4
-    const val HIT_FACTOR = 0.6f
+    const val HIT_FACTOR = 0.9f
+    const val SNOUT = 0.3f
     const val EAT_REACH = 2.5f
     const val BOT_EAT_REACH = 1.6f
 
@@ -32,14 +32,15 @@ object Tune {
     const val PELLET_GROW_IN = 0.5f
     const val PELLET_EDIBLE_AFTER = 0.35f
 
-    const val FOOD_TARGET = 5200
-    const val COIN_TARGET = 70
-    const val FLASK_TARGET = 36
-    const val CLUSTER_MIN = 6
-    const val CLUSTER_SPREAD = 9
-    const val CLUSTER_RADIUS = 95f
+    const val FOOD_TARGET = 11_000
+    const val COIN_TARGET = 180
+    const val FLASK_TARGET = 130
+    const val TREAT_TARGET = 90
+    const val CLUSTER_MIN = 2
+    const val CLUSTER_SPREAD = 3
+    const val CLUSTER_RADIUS = 150f
     const val CLUSTER_CLEARANCE = 700f
-    const val CLUSTERS_PER_STEP = 2
+    const val CLUSTERS_PER_STEP = 6
 
     const val BOTS_LOW = 85
     const val BOTS_HIGH = 100
@@ -49,6 +50,40 @@ object Tune {
     const val CHASERS_MAX = 2
     const val CHASE_GRACE = 20f
     const val PLAYER_ROOM = 900f
+    const val SPAWN_OUT_OF_SIGHT = 1800f
+    const val FOOD_OUT_OF_SIGHT = 750f
+
+    const val BOX_EVERY = 5
+    const val BOT_DROP_SEEK = 800f
+    const val BOT_LOOT_SEEK = 400f
+    const val BOT_FOOD_SEEK = 6f
+    const val GLUTTON_SEEK = 1.5f
+    const val PERK_SEEK = 2f
+    const val BOT_RECHECK = 0.5f
+    const val BOT_WANDER_SPAN = 0.9f
+    const val BOT_WANDER_ARRIVE = 60f
+    const val BOT_WANDER_REST = 60f
+    const val BOT_WANDER_REST_SPREAD = 30f
+    const val BOT_PUSH = 70f
+    const val BOT_BLIND_PAD = 0.5f
+    const val BOT_RIM_MARGIN = 150f
+    const val BOT_RIM_PUSH = 30f
+    const val BOT_FOCUS_RANGE = 1500f
+    const val BOT_CADENCE = 4
+    const val BOT_ALWAYS_ALERT = 5
+    const val BOT_SPRINT_MASS = 300f
+    const val BOT_SPRINT_NEAR_MASS = 2000f
+    const val BOT_SPRINT_CUT = 0.3f
+    const val HUNT_CLOSE = 500f
+    const val HUNT_LEAD = 150f
+    const val HUNT_LEAD_SCALE = 0.3f
+    const val HUNT_LEAD_MAX = 600f
+    const val HUNT_RECRUIT_EVERY = 1f
+    const val CORPSE_CALL = 1000f
+    const val CORPSE_CALLED = 3
+    const val REVENGE_RANGE = 1500f
+    const val REVENGE_SECONDS = 10f
+    const val REVENGE_EXTRA = 1
 
     const val MEGA_FLASK_EVERY = 120f
     const val MEGA_FLASK_NEAR = 1200f

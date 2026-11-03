@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.greedyworm.snakebattle.R
 import com.greedyworm.snakebattle.sim.Perk
+import com.greedyworm.snakebattle.sim.Treat
 
 object Art {
     const val ITEM_FILL = 0.88f
@@ -18,24 +19,34 @@ object Art {
         R.drawable.food_16, R.drawable.food_17
     )
 
-    fun flaskId(p: Perk): Int = when (p) {
-        Perk.MAGNET -> R.drawable.bottle_magnet
-        Perk.FEAST5 -> R.drawable.bottle_multiply
-        Perk.TURBO -> R.drawable.bottle_speedup
-        Perk.EAGLE_EYE -> R.drawable.bottle_zoom
-        Perk.RADAR -> R.drawable.bottle_radar
-        Perk.AGILITY -> R.drawable.bottle_turn
-        Perk.FEAST10 -> R.drawable.bottle_multiply10
+    fun flask(res: Resources, p: Perk): Bitmap? = when (p) {
+        Perk.MAGNET -> load(res, R.drawable.bottle_magnet)
+        Perk.FEAST5 -> load(res, R.drawable.bottle_multiply)
+        Perk.TURBO -> load(res, R.drawable.bottle_speedup)
+        Perk.EAGLE_EYE -> load(res, R.drawable.bottle_zoom)
+        Perk.RADAR -> load(res, R.drawable.bottle_radar)
+        Perk.AGILITY -> load(res, R.drawable.bottle_turn)
+        Perk.FEAST10 -> load(res, R.drawable.bottle_multiply10)
+        Perk.SHIELD -> load(res, R.drawable.bottle_shield)
     }
 
-    fun badgeId(p: Perk): Int = when (p) {
-        Perk.MAGNET -> R.drawable.icon_magnet
-        Perk.FEAST5 -> R.drawable.icon_x5
-        Perk.TURBO -> R.drawable.icon_speed
-        Perk.EAGLE_EYE -> R.drawable.icon_zoom
-        Perk.RADAR -> R.drawable.icon_radar
-        Perk.AGILITY -> R.drawable.icon_turn
-        Perk.FEAST10 -> R.drawable.bottle_multiply10
+    fun treat(res: Resources, t: Treat): Bitmap? = load(res, when (t) {
+        Treat.MEAT -> R.drawable.food_meat
+        Treat.FISH -> R.drawable.food_fish
+        Treat.CHILI -> R.drawable.food_chili
+        Treat.HONEY -> R.drawable.food_honey
+        Treat.EGG -> R.drawable.food_golden_egg
+    })
+
+    fun badge(res: Resources, p: Perk): Bitmap? = when (p) {
+        Perk.MAGNET -> load(res, R.drawable.icon_magnet)
+        Perk.FEAST5 -> load(res, R.drawable.icon_x5)
+        Perk.TURBO -> load(res, R.drawable.icon_speed)
+        Perk.EAGLE_EYE -> load(res, R.drawable.icon_zoom)
+        Perk.RADAR -> load(res, R.drawable.icon_radar)
+        Perk.AGILITY -> load(res, R.drawable.icon_turn)
+        Perk.FEAST10 -> load(res, R.drawable.bottle_multiply10)
+        Perk.SHIELD -> load(res, R.drawable.icon_shield)
     }
 
     fun load(res: Resources, id: Int): Bitmap? = try {

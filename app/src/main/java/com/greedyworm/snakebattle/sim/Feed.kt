@@ -1,6 +1,6 @@
 package com.greedyworm.snakebattle.sim
 
-enum class Beat { ATE, COIN, PERK, PLAYER_KILL, PLAYER_FELL, FELL, MEGA_FLASK }
+enum class Beat { ATE, COIN, PERK, TREAT, PLAYER_KILL, PLAYER_FELL, FELL, MEGA_FLASK }
 
 class Happening {
     var beat = Beat.ATE

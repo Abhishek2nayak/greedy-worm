@@ -56,6 +56,14 @@
                 android:background="@drawable/pill_sun"
                 android:textColor="@color/ink" />
 
+            <Button
+                android:id="@+id/reviveAdButton"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/pill_green"
+                android:text="@string/revive_ad" />
+
             <TextView
                 android:id="@+id/skipButton"
                 style="@style/ChipText"

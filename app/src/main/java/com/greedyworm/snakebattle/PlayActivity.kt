@@ -36,11 +36,12 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         setupArena()
         ui.arena.beginRound()
 
-        ui.againButton.setOnClickListener { again() }
+        ui.againButton.setOnClickListener { Ads.current.roundBreak(this) { again() } }
         ui.homeButton.setOnClickListener { finish() }
         ui.resumeButton.setOnClickListener { hidePause() }
         ui.leaveButton.setOnClickListener { finish() }
         ui.reviveButton.setOnClickListener { revive() }
+        ui.reviveAdButton.setOnClickListener { reviveForAd() }
         ui.skipButton.setOnClickListener { showSummary() }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -64,13 +65,16 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         last = summary
         profile.coins = profile.coins + (summary.coins - banked)
         banked = summary.coins
-        if (!revived && summary.length > 0 && profile.coins >= Tune.REVIVE_COST) offerRevive(summary) else showSummary()
+        val canRevive = profile.coins >= Tune.REVIVE_COST || Ads.current.rewardReady
+        if (!revived && summary.length > 0 && canRevive) offerRevive(summary) else showSummary()
     }
 
     private fun offerRevive(s: RunSummary) {
-        val keep = (s.length * Tune.REVIVE_KEEP).toInt()
-        ui.reviveInfo.text = getString(R.string.revive_info, groupDigits(keep), profile.coins)
+        val keep = s.length * Tune.REVIVE_KEEP
+        ui.reviveInfo.text = getString(R.string.revive_info, Score.full(keep), profile.coins)
         ui.reviveButton.text = getString(R.string.revive_cost, Tune.REVIVE_COST)
+        ui.reviveButton.visibility = if (profile.coins >= Tune.REVIVE_COST) View.VISIBLE else View.GONE
+        ui.reviveAdButton.visibility = if (Ads.current.rewardReady) View.VISIBLE else View.GONE
         ui.reviveCard.visibility = View.VISIBLE
         timer?.cancel()
         timer = object : CountDownTimer(REVIVE_SECONDS * 1000L, 100L) {
@@ -91,6 +95,21 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
             return
         }
         profile.coins = profile.coins - Tune.REVIVE_COST
+        comeBack()
+    }
+
+    private fun reviveForAd() {
+        timer?.cancel()
+        var back = false
+        Ads.current.showReward(this, rewarded = {
+            back = true
+            comeBack()
+        }, closed = {
+            if (!back) showSummary()
+        })
+    }
+
+    private fun comeBack() {
         revived = true
         ui.reviveCard.visibility = View.GONE
         ui.arena.revive()
@@ -106,7 +125,7 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
 
         ui.rankValue.text = getString(R.string.rank_badge, s.rank)
         ui.fieldValue.text = getString(R.string.rank_of, s.field)
-        ui.lengthValue.text = groupDigits(s.length)
+        ui.lengthValue.text = Score.full(s.length.toFloat())
         ui.bestBadge.visibility = if (s.isBest) View.VISIBLE else View.GONE
         ui.causeValue.text = s.caughtBy?.let { getString(R.string.caught_by, it) } ?: getString(R.string.hit_edge)
         ui.coinsValue.text = s.coins.toString()
@@ -128,7 +147,7 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
 
     private fun showPause() {
         if (ui.summaryCard.visibility == View.VISIBLE || ui.reviveCard.visibility == View.VISIBLE) return
-        ui.pauseLength.text = groupDigits(ui.arena.liveLength)
+        ui.pauseLength.text = Score.full(ui.arena.liveLength.toFloat())
         ui.pauseCard.visibility = View.VISIBLE
         ui.arena.paused = true
     }
