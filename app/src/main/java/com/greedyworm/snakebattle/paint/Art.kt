@@ -16,7 +16,7 @@ object Art {
         R.drawable.food_04, R.drawable.food_05, R.drawable.food_06, R.drawable.food_07,
         R.drawable.food_08, R.drawable.food_09, R.drawable.food_10, R.drawable.food_11,
         R.drawable.food_12, R.drawable.food_13, R.drawable.food_14, R.drawable.food_15,
-        R.drawable.food_16, R.drawable.food_17
+        R.drawable.food_16, R.drawable.food_17, R.drawable.food_jelly_bean, R.drawable.food_gummy_bear
     )
 
     fun flask(res: Resources, p: Perk): Bitmap? = when (p) {
@@ -36,6 +36,16 @@ object Art {
         Treat.CHILI -> R.drawable.food_chili
         Treat.HONEY -> R.drawable.food_honey
         Treat.EGG -> R.drawable.food_golden_egg
+        Treat.SAMOSA -> R.drawable.food_samosa
+        Treat.LOLLIPOP -> R.drawable.food_lollipop
+        Treat.KULFI -> R.drawable.food_kulfi
+        Treat.MYSTERY -> R.drawable.food_mystery_box
+        Treat.JALEBI -> R.drawable.food_jalebi
+        Treat.MUSHROOM -> R.drawable.food_mushroom
+        Treat.MAGNET -> R.drawable.food_magnet
+        Treat.STAR_FRUIT -> R.drawable.food_star_fruit
+        Treat.MANGO -> R.drawable.food_mango
+        Treat.CHILI_BOMB -> R.drawable.food_chili_bomb
     })
 
     fun badge(res: Resources, p: Perk): Bitmap? = when (p) {

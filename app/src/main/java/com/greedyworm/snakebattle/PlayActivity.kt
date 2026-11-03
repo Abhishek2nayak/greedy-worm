@@ -31,6 +31,7 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         music = Music(this, R.raw.music_loop2, 0.35f)
         goFullscreen(ui.root)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        matchScreenToSimulation()
 
         ui.arena.host = this
         setupArena()
@@ -186,6 +187,20 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         ui.arena.release()
         music.release()
         super.onDestroy()
+    }
+
+    // The game draws one frame per 60 Hz simulation step. On a 90 or 120 Hz screen those frames land unevenly on the
+    // refresh and the snakes judder, so while playing the screen is switched to its 60 Hz mode where it has one.
+    @Suppress("DEPRECATION")
+    private fun matchScreenToSimulation() {
+        val d = windowManager.defaultDisplay
+        val now = d.mode
+        val want = 1f / Tune.STEP
+        val mode = d.supportedModes.firstOrNull {
+            kotlin.math.abs(it.refreshRate - want) < 1f &&
+                it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight
+        } ?: return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = mode.modeId }
     }
 
     private companion object {

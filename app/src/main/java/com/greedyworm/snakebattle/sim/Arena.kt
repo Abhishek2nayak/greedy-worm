@@ -334,7 +334,14 @@ class Arena(seed: Long) {
                 s.morsels++
                 s.coins += t.coins
                 t.perk?.let { s.perks[it.ordinal] = maxOf(s.perks[it.ordinal], t.perkSeconds) }
-                if (s.isPlayer) feed.post(Beat.TREAT, s.id).art = t.ordinal
+                val surprise = if (t == Treat.MYSTERY) Perk.random(rng) else null
+                surprise?.let { s.perks[it.ordinal] = maxOf(s.perks[it.ordinal], it.seconds) }
+                if (t == Treat.CHILI_BOMB) burst(pantry.x[i], pantry.y[i], s.radius)
+                if (s.isPlayer) {
+                    val h = feed.post(Beat.TREAT, s.id)
+                    h.art = t.ordinal
+                    h.perk = surprise
+                }
             }
         }
         val h = feed.post(Beat.ATE, s.id)
@@ -345,6 +352,20 @@ class Arena(seed: Long) {
         h.amount = pantry.worth[i]
         pantry.remove(i)
         s.pilot?.ate()
+    }
+
+    // A ring of short-lived food a few body widths out, so the eater has to sweep round to collect it.
+    private fun burst(x: Float, y: Float, radius: Float) {
+        val ring = maxOf(160f, radius * 4f)
+        for (k in 0 until BURST_PIECES) {
+            val a = k * Mathx.TAU / BURST_PIECES + rng.nextFloat() * 0.3f
+            val r = ring * (0.6f + rng.nextFloat() * 0.6f)
+            val px = x + cos(a) * r
+            val py = y + sin(a) * r
+            if (Mathx.dist(px, py, Tune.CENTER, Tune.CENTER) > Tune.ARENA_RADIUS - BURST_RIM) continue
+            pantry.add(px, py, Morsel.DROP, rng.nextInt(FOOD_ART), BURST_WORTH, clock,
+                Tune.DROP_LIFE_MIN, rng.nextFloat() * Mathx.TAU)
+        }
     }
 
     // The nearest bot hunts first, bullies counted as half as far; the player gets a grace period after joining.
@@ -547,7 +568,10 @@ class Arena(seed: Long) {
     }
 
     companion object {
-        const val FOOD_ART = 18
+        const val FOOD_ART = 20
+        const val BURST_PIECES = 24
+        const val BURST_WORTH = 6f
+        const val BURST_RIM = 60f
         private const val WARMUP_STEPS = 240
     }
 }

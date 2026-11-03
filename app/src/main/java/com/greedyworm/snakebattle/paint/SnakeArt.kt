@@ -25,46 +25,105 @@ class SnakeArt {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val oval = RectF()
+    private var sideX = 0f
+    private var sideY = 0f
 
     fun body(
         c: Canvas, look: Look, total: Int, n: Int,
         xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, glow: Float
     ) {
         if (n < 2) return
-        underlay(c, look, total, n, xs, ys, rs, glow)
-        if (!look.crest.snakeHead) {
-            beads(c, look, total, n, xs, ys, rs, idx)
-            return
+        underlay(c, look, total, n, xs, ys, rs, glow, idx)
+        // Worms and snakes alike are one continuous tube, so however coarsely a long body is sampled it never comes
+        // apart into separate balls. The tube is finished a short run at a time, tail first, so where the snake crosses
+        // itself the nearer-the-head part lies whole on top instead of the two crossings blending into one. Each run
+        // after the first starts with a flat cap exactly where the previous run ended, which hides the seam.
+        var hi = n - 1
+        while (hi >= 1) {
+            val lo = maxOf(1, hi - TUBE_RUN + 1)
+            tube(c, look, total, n, xs, ys, rs, idx, hi, lo, butt = hi < n - 1 && hi > lo)
+            hi = lo - 1
         }
-        for (k in n - 1 downTo 1) stroke(c, xs, ys, k, rs[k], Look.mix(colour(look, idx[k], total), 0xFF000000.toInt(), 0.55f))
-        for (k in n - 1 downTo 1) stroke(c, xs, ys, k, rs[k] * 0.9f, Look.mix(colour(look, idx[k], total), 0xFF000000.toInt(), 0.22f))
+        line.strokeCap = Paint.Cap.ROUND
+    }
+
+    // A worm's tube has a softer rim than a snake's and keeps its colours bright, like glossy candy.
+    private fun tube(
+        c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray,
+        hi: Int, lo: Int, butt: Boolean
+    ) {
+        val worm = !look.crest.snakeHead
+        val rim = if (worm) 0.4f else 0.55f
+        val edge = if (worm) 0.12f else 0.22f
+        pass(c, look, total, xs, ys, rs, idx, hi, lo, butt, 1f, 0f, rim)
+        pass(c, look, total, xs, ys, rs, idx, hi, lo, butt, 0.9f, 0f, edge)
         if (rs[0] < 3f) {
-            for (k in n - 1 downTo 1) stroke(c, xs, ys, k, rs[k] * 0.7f, colour(look, idx[k], total))
+            pass(c, look, total, xs, ys, rs, idx, hi, lo, butt, 0.7f, 0f, 0f)
             return
         }
         // A tube lit from the top left: each lighter, narrower pass is nudged toward the light.
-        for (k in n - 1 downTo 1) shifted(c, xs, ys, k, rs[k], 0.68f, 0.12f, colour(look, idx[k], total))
-        if (look.marks != Marks.NONE) marks(c, look, total, n, xs, ys, rs, idx)
-        for (k in n - 1 downTo 1) shifted(c, xs, ys, k, rs[k], 0.36f, 0.3f, Look.mix(colour(look, idx[k], total), 0xFFFFFFFF.toInt(), 0.28f))
-        for (k in n - 1 downTo 1) shifted(c, xs, ys, k, rs[k], 0.12f, 0.44f, Look.mix(colour(look, idx[k], total), 0xFFFFFFFF.toInt(), 0.62f))
+        pass(c, look, total, xs, ys, rs, idx, hi, lo, butt, 0.68f, 0.12f, 0f)
+        line.strokeCap = Paint.Cap.ROUND
+        // Scales are a snake's; on a worm they would read as scratches.
+        if (look.marks != Marks.NONE && !(worm && look.marks == Marks.SCALES)) marks(c, look, total, n, xs, ys, rs, idx, hi, lo)
+        gloss(c, xs, ys, rs, hi, lo, 0.36f, 0.3f, 0x47FFFFFF)
+        gloss(c, xs, ys, rs, hi, lo, 0.12f, 0.44f, 0x9EFFFFFF.toInt())
     }
 
-    // A worm is a row of round beads drawn tail first, so each one overlaps the one behind it and leaves a sliver of
-    // its rim showing. Every bead carries its own shine toward the top-left light.
-    private fun beads(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray) {
-        val detail = rs[0] >= 3f
-        for (k in n - 1 downTo 1) bead(c, colour(look, idx[k], total), xs[k], ys[k], rs[k], detail)
-        if (detail && look.marks != Marks.NONE && look.marks != Marks.SCALES) marks(c, look, total, n, xs, ys, rs, idx)
+    // The shine is one translucent white stroke along the whole run rather than a lighter shade of each segment's
+    // colour, so a stripe's edge is set once by the colour pass and stays crisp instead of stepping with every layer.
+    // Flat ends meet the next run's flat start without overlapping, which would show as a brighter spot.
+    private fun gloss(c: Canvas, xs: FloatArray, ys: FloatArray, rs: FloatArray, hi: Int, lo: Int, width: Float, shift: Float, color: Int) {
+        val r = rs[(hi + lo - 1) / 2]
+        trace(xs, ys, hi, lo, r * shift)
+        line.strokeCap = Paint.Cap.BUTT
+        line.color = color
+        line.strokeWidth = r * 2f * width
+        c.drawPath(path, line)
+        line.strokeCap = Paint.Cap.ROUND
     }
 
-    private fun bead(c: Canvas, base: Int, x: Float, y: Float, r: Float, detail: Boolean) {
-        fill.color = Look.mix(base, 0xFF000000.toInt(), 0.4f)
-        c.drawCircle(x, y, r, fill)
-        fill.color = base
-        c.drawCircle(x, y, r * 0.86f, fill)
-        if (!detail) return
-        fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.45f)
-        c.drawCircle(x + LIGHT_X * r * 0.36f, y + LIGHT_Y * r * 0.36f, r * 0.26f, fill)
+    private fun cap(flat: Boolean) {
+        line.strokeCap = if (flat) Paint.Cap.BUTT else Paint.Cap.ROUND
+    }
+
+    // Lays the run's centre line into [path], each sample nudged toward the light the way its segment is.
+    private fun trace(xs: FloatArray, ys: FloatArray, hi: Int, lo: Int, amount: Float) {
+        path.reset()
+        side(xs, ys, hi, amount)
+        path.moveTo(xs[hi] + sideX, ys[hi] + sideY)
+        for (k in hi - 1 downTo lo - 1) {
+            side(xs, ys, maxOf(k, lo), amount)
+            path.lineTo(xs[k] + sideX, ys[k] + sideY)
+        }
+    }
+
+    // One band of the tube's cross-section, each segment in its own colour darkened by [dark].
+    // Striped skins cut every segment off flat, so a stripe ends exactly at its segment instead of a round cap spilling
+    // half a body width into its neighbours and turning the stripes into a checkerboard. A continuous stroke underneath
+    // fills the small wedges flat ends leave on the outside of a bend.
+    private fun pass(
+        c: Canvas, look: Look, total: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray,
+        hi: Int, lo: Int, butt: Boolean, width: Float, shift: Float, dark: Float
+    ) {
+        if (look.pattern != Pattern.BANDS) {
+            for (k in hi downTo lo) { cap(k == hi && butt); shifted(c, xs, ys, k, rs[k], width, shift, shade(look, idx[k], total, dark)) }
+            return
+        }
+        val mid = (hi + lo - 1) / 2
+        val r = rs[mid]
+        trace(xs, ys, hi, lo, r * shift)
+        cap(butt)
+        line.color = shade(look, idx[mid], total, dark)
+        line.strokeWidth = r * 2f * width
+        c.drawPath(path, line)
+        cap(true)
+        for (k in hi downTo lo) shifted(c, xs, ys, k, rs[k], width, shift, shade(look, idx[k], total, dark))
+    }
+
+    private fun shade(look: Look, i: Int, total: Int, dark: Float): Int {
+        val base = colour(look, i, total)
+        return if (dark > 0f) Look.mix(base, 0xFF000000.toInt(), dark) else base
     }
 
     // Banded skins blend over the segment either side of each band edge instead of switching colour abruptly.
@@ -79,25 +138,53 @@ class SnakeArt {
     }
 
     private fun shifted(c: Canvas, xs: FloatArray, ys: FloatArray, k: Int, r: Float, width: Float, shift: Float, color: Int) {
-        val ox = LIGHT_X * r * shift
-        val oy = LIGHT_Y * r * shift
+        side(xs, ys, k, r * shift)
         line.color = color
         line.strokeWidth = r * 2f * width
-        c.drawLine(xs[k] + ox, ys[k] + oy, xs[k - 1] + ox, ys[k - 1] + oy, line)
+        c.drawLine(xs[k] + sideX, ys[k] + sideY, xs[k - 1] + sideX, ys[k - 1] + sideY, line)
     }
 
-    fun underlay(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, glow: Float) {
-        chunks(c, n, xs, ys, rs, 1.0f, 0x38000000, rs[0] * 0.16f, rs[0] * 0.28f)
-        if (glow > 0.02f) {
-            val g = Look.mix(look.colorAt(0, total), 0xFFFFFFFF.toInt(), 0.5f)
-            chunks(c, n, xs, ys, rs, 1.45f, ((90f * glow).toInt() shl 24) or (g and 0xFFFFFF), 0f, 0f)
+    // Nudges segment k (from sample k to k - 1) toward the light, but only across the body: a nudge along it would move
+    // each layer's stripe edges by a different amount and stair-step them. Leaves the offset in sideX, sideY.
+    private fun side(xs: FloatArray, ys: FloatArray, k: Int, amount: Float) {
+        val lx = LIGHT_X * amount
+        val ly = LIGHT_Y * amount
+        var tx = xs[k - 1] - xs[k]
+        var ty = ys[k - 1] - ys[k]
+        val d = sqrt(tx * tx + ty * ty)
+        if (d < 1e-3f) {
+            sideX = lx
+            sideY = ly
+            return
         }
+        tx /= d
+        ty /= d
+        val along = lx * tx + ly * ty
+        sideX = lx - along * tx
+        sideY = ly - along * ty
     }
 
-    private fun stroke(c: Canvas, xs: FloatArray, ys: FloatArray, k: Int, r: Float, color: Int) {
-        line.color = color
-        line.strokeWidth = r * 2f
-        c.drawLine(xs[k], ys[k], xs[k - 1], ys[k - 1], line)
+    // Every snake has a thin soft rim of light in its own colours, hugging the body; sprinting adds a wider, fainter halo.
+    fun underlay(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, glow: Float, idx: IntArray) {
+        if (glow > 0.02f) aura(c, look, total, n, xs, ys, rs, idx, 1.45f, 55f * glow)
+        aura(c, look, total, n, xs, ys, rs, idx, 1.16f, RIM)
+        chunks(c, n, xs, ys, rs, 1.0f, 0x38000000, rs[0] * 0.16f, rs[0] * 0.28f)
+    }
+
+    private fun aura(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, k: Float, alpha: Float) {
+        line.strokeCap = Paint.Cap.ROUND
+        var start = 0
+        while (start < n - 1) {
+            val end = minOf(n - 1, start + CHUNK)
+            val tint = Look.mix(look.colorAt(idx[(start + end) / 2], total), 0xFFFFFFFF.toInt(), 0.35f)
+            line.color = (alpha.toInt().coerceIn(0, 255) shl 24) or (tint and 0xFFFFFF)
+            path.reset()
+            path.moveTo(xs[start], ys[start])
+            for (j in start + 1..end) path.lineTo(xs[j], ys[j])
+            line.strokeWidth = rs[(start + end) / 2] * 2f * k
+            c.drawPath(path, line)
+            start = end
+        }
     }
 
     // Translucent passes go through a few paths, not one stroke per segment, so overlaps don't darken.
@@ -115,7 +202,7 @@ class SnakeArt {
         }
     }
 
-    private fun marks(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray) {
+    private fun marks(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, hi: Int, lo: Int) {
         val every = when (look.marks) {
             Marks.NONE -> return
             Marks.SCALES -> 2
@@ -125,7 +212,7 @@ class SnakeArt {
             Marks.SPINES -> 2
             Marks.STARS -> 3
         }
-        for (k in n - 2 downTo 1) {
+        for (k in minOf(hi, n - 2) downTo maxOf(lo, 1)) {
             if (idx[k] / every == idx[k + 1] / every) continue
             var dx = xs[k - 1] - xs[k + 1]
             var dy = ys[k - 1] - ys[k + 1]
@@ -241,17 +328,27 @@ class SnakeArt {
         }
         val worm = !look.crest.snakeHead
         if (!worm) tongue(c, r, time, seed)
+        // The same light as the body, turned into the head's frame so the highlight stays top left as it steers.
+        val lx = LIGHT_X * cos(heading) + LIGHT_Y * sin(heading)
+        val ly = LIGHT_Y * cos(heading) - LIGHT_X * sin(heading)
 
         if (worm) {
-            bead(c, base, 0f, 0f, r, true)
+            // A round cap shaded like a slice through the body tube, so head and body read as one glossy piece.
+            fill.color = Look.mix(base, 0xFF000000.toInt(), 0.4f)
+            c.drawCircle(0f, 0f, r, fill)
+            fill.color = Look.mix(base, 0xFF000000.toInt(), 0.12f)
+            c.drawCircle(0f, 0f, r * 0.9f, fill)
+            fill.color = base
+            c.drawCircle(lx * r * 0.12f, ly * r * 0.12f, r * 0.68f, fill)
+            fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.28f)
+            c.drawCircle(lx * r * 0.3f, ly * r * 0.3f, r * 0.36f, fill)
+            fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.62f)
+            c.drawCircle(lx * r * 0.44f, ly * r * 0.44f, r * 0.12f, fill)
             wormFace(c, base, r, aim - heading, time, seed, glow)
             c.restore()
             return
         }
         skull(r)
-        // The same light as the body, turned into the head's frame so the highlight stays top left as it steers.
-        val lx = LIGHT_X * cos(heading) + LIGHT_Y * sin(heading)
-        val ly = LIGHT_Y * cos(heading) - LIGHT_X * sin(heading)
         layer(c, Look.mix(base, 0xFF000000.toInt(), 0.55f), 1f, 0f, 0f, r, 0f)
         layer(c, Look.mix(base, 0xFF000000.toInt(), 0.22f), 0.9f, 0f, 0f, r, 0.9f)
         layer(c, base, 0.74f, lx * 0.12f, ly * 0.12f, r, 0.68f)
@@ -453,6 +550,9 @@ class SnakeArt {
         const val LIGHT_X = -0.6f
         const val LIGHT_Y = -0.8f
         const val CHUNK = 10
+        const val TUBE_RUN = 5
+        // Alpha of the rim of light every snake carries.
+        const val RIM = 70f
 
         fun hash(i: Int): Int {
             var h = i * 0x45d9f3b

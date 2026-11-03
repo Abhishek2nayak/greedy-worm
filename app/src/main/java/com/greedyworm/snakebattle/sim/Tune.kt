@@ -6,12 +6,12 @@ import kotlin.math.sqrt
 object Tune {
     const val STEP = 1f / 60f
 
-    const val ARENA_RADIUS = 10_000f
+    const val ARENA_RADIUS = 15_000f
     const val CENTER = ARENA_RADIUS
     const val ARENA_SIZE = ARENA_RADIUS * 2f
 
     const val BASE_RADIUS = 17f
-    const val MAX_GIRTH = 3.4f
+    const val MAX_GIRTH = 6.5f
     const val MIN_SEGMENTS = 8
     const val MAX_SEGMENTS = 320
     const val TRAIL_CAPACITY = 2048
@@ -32,18 +32,18 @@ object Tune {
     const val PELLET_GROW_IN = 0.5f
     const val PELLET_EDIBLE_AFTER = 0.35f
 
-    const val FOOD_TARGET = 11_000
-    const val COIN_TARGET = 180
-    const val FLASK_TARGET = 130
-    const val TREAT_TARGET = 90
+    const val FOOD_TARGET = 35_000
+    const val COIN_TARGET = 400
+    const val FLASK_TARGET = 290
+    const val TREAT_TARGET = 200
     const val CLUSTER_MIN = 2
     const val CLUSTER_SPREAD = 3
     const val CLUSTER_RADIUS = 150f
     const val CLUSTER_CLEARANCE = 700f
-    const val CLUSTERS_PER_STEP = 6
+    const val CLUSTERS_PER_STEP = 16
 
-    const val BOTS_LOW = 85
-    const val BOTS_HIGH = 100
+    const val BOTS_LOW = 150
+    const val BOTS_HIGH = 170
     const val BOT_RESPAWN_MIN = 2f
     const val BOT_RESPAWN_SPREAD = 4f
     const val CROWD_REROLL = 30f
@@ -99,14 +99,14 @@ object Tune {
     const val TURBO_FACTOR = 1.35f
     const val AGILITY_FACTOR = 1.6f
 
-    fun girth(mass: Float): Float = minOf(MAX_GIRTH, 1f + 0.5f * ln(1f + mass / 350f))
+    fun girth(mass: Float): Float = minOf(MAX_GIRTH, 1f + 0.85f * ln(1f + mass / 300f))
 
     fun segmentsFor(mass: Float): Int =
         (MIN_SEGMENTS + (sqrt(mass) * 1.45f).toInt()).coerceIn(MIN_SEGMENTS, MAX_SEGMENTS)
 
     fun spacing(radius: Float): Float = radius * 0.6f
 
-    fun turnRate(girth: Float): Float = TURN_BASE / (0.55f + 0.45f * girth)
+    fun turnRate(girth: Float): Float = TURN_BASE / (0.7f + 0.3f * girth)
 
     fun sprintBurn(mass: Float): Float = 3f + mass * 0.006f
 }

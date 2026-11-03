@@ -6,9 +6,11 @@ import android.os.Build
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.core.view.ViewCompat
+import java.util.concurrent.locks.LockSupport
 import androidx.core.view.WindowInsetsCompat
 import com.greedyworm.snakebattle.audio.Sfx
 import com.greedyworm.snakebattle.paint.FloorPainter
@@ -112,7 +114,14 @@ class ArenaSurface @JvmOverloads constructor(
         pad.setScale(view.ui)
     }
 
-    override fun surfaceCreated(h: SurfaceHolder) = startLoop()
+    // The simulation runs at a fixed 60 steps a second, so on a 90 or 120 Hz screen some frames would show no movement
+    // and the snakes would stutter. Asking for 60 Hz gives every frame exactly one step.
+    override fun surfaceCreated(h: SurfaceHolder) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            h.surface.setFrameRate(1f / Tune.STEP, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+        }
+        startLoop()
+    }
 
     override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hh: Int) {
         view.resize(w, hh)
@@ -186,14 +195,13 @@ class ArenaSurface @JvmOverloads constructor(
 
     override fun run() {
         var last = System.nanoTime()
+        var lastDraw = last
         var acc = 0f
         while (running) {
             val now = System.nanoTime()
             var dt = (now - last) / 1_000_000_000f
             last = now
             if (dt > 0.25f) dt = 0.25f
-            frameMs += (dt * 1000f - frameMs) * 0.08f
-            if (frameMs > 21f && quality < 3) quality++ else if (frameMs < 13f && quality > 1) quality--
 
             if (wantStart) {
                 wantStart = false
@@ -218,12 +226,23 @@ class ArenaSurface @JvmOverloads constructor(
                     n++
                 }
                 if (acc > Tune.STEP * 5) acc = 0f
+                // Nothing moved since the last frame: wait for the next step instead of drawing the same picture again,
+                // which on a fast screen shows up as stutter.
+                if (n == 0) {
+                    LockSupport.parkNanos(((Tune.STEP - acc) * 1_000_000_000f).toLong())
+                    continue
+                }
             } else {
                 acc = 0f
             }
 
             if (!holder.surface.isValid) continue
             val c = try { lock() } catch (e: RuntimeException) { null } ?: continue
+            val drawAt = System.nanoTime()
+            val gap = (drawAt - lastDraw) / 1_000_000f
+            lastDraw = drawAt
+            if (gap < 250f) frameMs += (gap - frameMs) * 0.08f
+            if (frameMs > 21f && quality < 3) quality++ else if (frameMs < 13f && quality > 1) quality--
             try {
                 render(c)
             } finally {
@@ -311,7 +330,8 @@ class ArenaSurface @JvmOverloads constructor(
                 Beat.TREAT -> {
                     val t = Treat.ALL[h.art]
                     sfx?.play(if (t.coins > 0) Sfx.Cue.COIN else Sfx.Cue.TAP, 0.7f)
-                    overlay.note(t.blurb)
+                    val surprise = h.perk
+                    overlay.note(if (surprise != null) "${t.blurb} ${surprise.title} for ${surprise.seconds.toInt()}s" else t.blurb)
                 }
                 Beat.PLAYER_KILL -> {
                     sfx?.play(Sfx.Cue.TAKEDOWN, 0.8f)

@@ -59,7 +59,26 @@ class Look(
             Look(10, "Fire Dragon", intArrayOf(0xFFE0281E.toInt(), 0xFFFF7A1A.toInt()), Pattern.FADE,
                 marks = Marks.SPINES, crest = Crest.DRAGON, accent = 0xFFFFD43B.toInt(), price = 2500, snout = 1.2f),
             Look(11, "Frost Dragon", intArrayOf(0xFF4DD0E1.toInt(), 0xFF1E5BD8.toInt()), Pattern.FADE,
-                marks = Marks.SPINES, crest = Crest.DRAGON, accent = 0xFFE0F7FF.toInt(), price = 2500)
+                marks = Marks.SPINES, crest = Crest.DRAGON, accent = 0xFFE0F7FF.toInt(), price = 2500),
+            // Striped worms: bold bands that blend softly at their edges along the glossy tube.
+            Look(12, "Candy Cane", intArrayOf(0xFFE8283C.toInt(), 0xFFFFF4F4.toInt()), Pattern.BANDS, 2,
+                marks = Marks.NONE, price = 300),
+            Look(13, "Tiranga", intArrayOf(0xFFFF9933.toInt(), 0xFFF7F7F2.toInt(), 0xFF138808.toInt()), Pattern.BANDS, 3,
+                marks = Marks.NONE, price = 500),
+            Look(14, "Bumblebee", intArrayOf(0xFFFFC61A.toInt(), 0xFF2A2A2A.toInt()), Pattern.BANDS, 3,
+                marks = Marks.NONE, price = 400),
+            Look(15, "Ocean Wave", intArrayOf(0xFFFF8A1F.toInt(), 0xFFF4F8FA.toInt(), 0xFF22C6E8.toInt()), Pattern.BANDS, 2,
+                marks = Marks.NONE, price = 500),
+            Look(16, "Zebra", intArrayOf(0xFFF2F2F2.toInt(), 0xFF222222.toInt()), Pattern.BANDS, 2,
+                marks = Marks.NONE, price = 600),
+            Look(17, "Watermelon", intArrayOf(
+                0xFFE8344A.toInt(), 0xFFE8344A.toInt(), 0xFFE8344A.toInt(), 0xFFE8344A.toInt(),
+                0xFF1E7B34.toInt(), 0xFF8BD45A.toInt()
+            ), Pattern.BANDS, 2, marks = Marks.SPOTS, accent = 0xFF1A1A1A.toInt(), price = 700),
+            Look(18, "Rainbow", intArrayOf(
+                0xFFE53935.toInt(), 0xFFFF8F1F.toInt(), 0xFFFFD43B.toInt(), 0xFF4CC94C.toInt(),
+                0xFF2EA8FF.toInt(), 0xFF5B5BE8.toInt(), 0xFFB04DE8.toInt()
+            ), Pattern.BANDS, 3, marks = Marks.NONE, price = 1000)
         )
 
         private val WILD = intArrayOf(

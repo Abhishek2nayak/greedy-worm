@@ -2,7 +2,7 @@ package com.greedyworm.snakebattle.sim
 
 enum class Morsel { FOOD, DROP, COIN, FLASK, TREAT }
 
-class Pantry(val capacity: Int = 40_000) {
+class Pantry(val capacity: Int = 60_000) {
 
     val x = FloatArray(capacity)
     val y = FloatArray(capacity)

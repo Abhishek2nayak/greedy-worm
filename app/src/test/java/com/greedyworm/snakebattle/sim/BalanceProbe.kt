@@ -4,24 +4,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BalanceProbe {
+    // One match is too chaotic to judge by, so this averages several.
     @Test
     fun botsDieAtAPlayableRate() {
-        val a = Arena(1L)
-        a.start("Probe", 0)
-        val p = a.player
-        p.guard = 1e9f
         var falls = 0
         val minutes = 3
-        repeat(60 * 60 * minutes) { f ->
-            if (f % 240 == 0) {
-                p.aim = Mathx.heading(p.hx, p.hy, Tune.CENTER, Tune.CENTER) + (a.rng.nextFloat() - 0.5f) * 2.5f
+        val seeds = 1L..3L
+        for (seed in seeds) {
+            val a = Arena(seed)
+            a.start("Probe", 0)
+            val p = a.player
+            p.guard = 1e9f
+            repeat(60 * 60 * minutes) { f ->
+                if (f % 240 == 0) {
+                    p.aim = Mathx.heading(p.hx, p.hy, Tune.CENTER, Tune.CENTER) + (a.rng.nextFloat() - 0.5f) * 2.5f
+                }
+                a.step(Tune.STEP)
+                for (h in a.feed) if (h.beat == Beat.FELL && h.who != p.id) falls++
             }
-            a.step(Tune.STEP)
-            for (h in a.feed) if (h.beat == Beat.FELL && h.who != p.id) falls++
         }
-        val perMinute = falls / minutes
+        val perMinute = falls / (minutes * seeds.count())
         println("BALANCE bot deaths per minute = $perMinute")
-        assertTrue("deaths/min $perMinute", perMinute in 5..30)
+        // About one death per bot every four minutes, across a crowd of 150-170.
+        assertTrue("deaths/min $perMinute", perMinute in 15..50)
     }
 
     // One match is too chaotic to judge density by, so this averages several.
@@ -54,7 +59,7 @@ class BalanceProbe {
         }
         val avg = seen / samples
         println("BALANCE food on screen = $avg, empty screens = ${empty * 100 / samples}%")
-        assertTrue("food on screen $avg", avg in 7..14)
+        assertTrue("food on screen $avg", avg in 12..20)
         assertTrue("empty screens $empty of $samples", empty * 20 <= samples)
     }
 }

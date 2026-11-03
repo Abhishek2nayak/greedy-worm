@@ -58,7 +58,9 @@ class SnakePainter(res: Resources) {
         val gapPx = Tune.spacing(r) * v.scale
         var stride = 1
         while (gapPx * stride < MIN_SAMPLE_PX) stride++
-        stride = min(stride * quality, max(stride, 3))
+        // A slow frame may thin the samples, but only to every other segment: any sparser and a worm's beads,
+        // 0.6 radii apart per segment, pull apart into a string of separate balls.
+        stride = min(stride * quality, max(stride, 2))
 
         var n = 0
         var i = 0
@@ -83,7 +85,7 @@ class SnakePainter(res: Resources) {
             art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
             return
         }
-        art.underlay(c, look, total, n, xs, ys, rs, glow)
+        art.underlay(c, look, total, n, xs, ys, rs, glow, idx)
         sprites.body(c, set, n, stride, xs, ys, rs, idx)
         sprites.head(c, set, xs[0], ys[0], rs[0], heading)
     }
