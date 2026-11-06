@@ -9,6 +9,7 @@ import com.greedyworm.snakebattle.R
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Tune
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -53,7 +54,7 @@ class SkinSprites(private val res: Resources) {
         return Set(spec, head, bodies, tail)
     }
 
-    fun body(c: Canvas, set: Set, n: Int, stride: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray) {
+    fun body(c: Canvas, set: Set, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray) {
         val spec = set.spec
         val last = n - 1
         val tail = set.tail
@@ -62,12 +63,26 @@ class SkinSprites(private val res: Resources) {
         place(c, tail, spec.tailCoreX * tail.width, tail.height * 0.5f, tailScale, away + PI, xs[last], ys[last])
 
         // Pieces sit about 1.2 radii apart, so each scale ball and its frills read separately instead of merging.
-        val skip = maxOf(1, (spec.pieceGap / (Tune.spacing(1f) * stride) + 0.5f).toInt())
-        for (k in last - 1 downTo 0) {
-            if (k != 0 && (idx[k] / stride) % skip != 0) continue
-            val ahead = if (k == 0) atan2(ys[0] - ys[1], xs[0] - xs[1]) else atan2(ys[k - 1] - ys[k], xs[k - 1] - xs[k])
-            val bmp = set.bodies[(idx[k] / (stride * skip)) % set.bodies.size]
-            place(c, bmp, bmp.width * 0.5f, bmp.height * 0.5f, rs[k] * 2f / (spec.bodyCore * bmp.width), ahead, xs[k], ys[k])
+        // They are pinned to fixed places along the body (every `gap` segments from the head) and slid between
+        // whichever points were sampled, so a crowded, slow frame that samples the body more coarsely still shows
+        // every piece instead of dropping some.
+        val gap = spec.pieceGap / Tune.spacing(1f)
+        var j = ceil(idx[last] / gap).toInt() - 1
+        for (k in last downTo 1) {
+            val a = idx[k]
+            val b = idx[k - 1]
+            val span = (a - b).toFloat()
+            if (span <= 0f) continue
+            val dx = xs[k - 1] - xs[k]
+            val dy = ys[k - 1] - ys[k]
+            val ahead = atan2(dy, dx)
+            while (j >= 0 && j * gap >= b) {
+                val t = (a - j * gap) / span
+                val r = rs[k] + (rs[k - 1] - rs[k]) * t
+                val bmp = set.bodies[j % set.bodies.size]
+                place(c, bmp, bmp.width * 0.5f, bmp.height * 0.5f, r * 2f / (spec.bodyCore * bmp.width), ahead, xs[k] + dx * t, ys[k] + dy * t)
+                j--
+            }
         }
     }
 

@@ -38,7 +38,6 @@ class SnakePainter(res: Resources) {
         var n = 0
         var heading = 0f
         var seed = 0
-        var stride = 1
         val wx = FloatArray(GHOST_POINTS)
         val wy = FloatArray(GHOST_POINTS)
         val wr = FloatArray(GHOST_POINTS)
@@ -70,7 +69,7 @@ class SnakePainter(res: Resources) {
         }
         if (idx[n - 1] != s.length - 1) put(n++, s.length - 1, s, v)
 
-        paint(c, s.look, s.length, n, stride, s.sprintGlow, s.heading, s.aim, s.aliveFor, s.id)
+        paint(c, s.look, s.length, n, s.sprintGlow, s.heading, s.aim, s.aliveFor, s.id)
         if (s.guarded) bubble(c, s, v, r)
         if (showName && sr > 5f) {
             tag.textSize = max(22f, sr * 0.9f)
@@ -78,15 +77,15 @@ class SnakePainter(res: Resources) {
         }
     }
 
-    private fun paint(c: Canvas, look: Look, total: Int, n: Int, stride: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int) {
+    private fun paint(c: Canvas, look: Look, total: Int, n: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int) {
         val set = if (rs[0] >= SPRITE_MIN_PX) sprites.get(look) else null
         if (set == null) {
-            art.body(c, look, total, n, xs, ys, rs, idx, glow)
+            art.body(c, look, total, n, xs, ys, rs, idx, glow, time)
             art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
             return
         }
         art.underlay(c, look, total, n, xs, ys, rs, glow, idx)
-        sprites.body(c, set, n, stride, xs, ys, rs, idx)
+        sprites.body(c, set, n, xs, ys, rs, idx)
         sprites.head(c, set, xs[0], ys[0], rs[0], heading)
     }
 
@@ -111,7 +110,6 @@ class SnakePainter(res: Resources) {
         g.heading = s.heading
         g.seed = s.id
         val stride = max(1, (s.length + GHOST_POINTS - 2) / (GHOST_POINTS - 1))
-        g.stride = stride
         var n = 0
         var i = 0
         while (i < s.length && n < GHOST_POINTS - 1) {
@@ -149,7 +147,7 @@ class SnakePainter(res: Resources) {
                 xs[k] = v.sx(g.wx[k]); ys[k] = v.sy(g.wy[k]); rs[k] = g.wr[k] * v.scale * swell; idx[k] = g.part[k]
             }
             c.saveLayerAlpha(0f, 0f, v.screenW, v.screenH, alpha)
-            paint(c, g.look, g.total, g.n, g.stride, 0f, g.heading, g.heading, 0.5f, g.seed)
+            paint(c, g.look, g.total, g.n, 0f, g.heading, g.heading, 0.5f, g.seed)
             c.restore()
         }
     }

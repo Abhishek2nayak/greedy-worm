@@ -30,14 +30,17 @@ class SnakeArt {
 
     fun body(
         c: Canvas, look: Look, total: Int, n: Int,
-        xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, glow: Float
+        xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, glow: Float, time: Float = 0f
     ) {
         if (n < 2) return
         underlay(c, look, total, n, xs, ys, rs, glow, idx)
-        // Worms and snakes alike are one continuous tube, so however coarsely a long body is sampled it never comes
-        // apart into separate balls. The tube is finished a short run at a time, tail first, so where the snake crosses
-        // itself the nearer-the-head part lies whole on top instead of the two crossings blending into one. Each run
-        // after the first starts with a flat cap exactly where the previous run ended, which hides the seam.
+        if (!look.crest.snakeHead) {
+            discs(c, look, total, n, xs, ys, rs, idx, time)
+            return
+        }
+        // A snake is one continuous tube, finished a short run at a time, tail first, so where it crosses itself the
+        // nearer-the-head part lies whole on top instead of the two crossings blending into one. Each run after the
+        // first starts with a flat cap exactly where the previous run ended, which hides the seam.
         var hi = n - 1
         while (hi >= 1) {
             val lo = maxOf(1, hi - TUBE_RUN + 1)
@@ -81,6 +84,53 @@ class SnakeArt {
         line.strokeWidth = r * 2f * width
         c.drawPath(path, line)
         line.strokeCap = Paint.Cap.ROUND
+    }
+
+    // A worm is a stack of round discs laid tail first along its path, each a fixed fraction of a radius past the last,
+    // so every disc hides most of the one behind and leaves a thin crescent of rim: rings that read as a worm.
+    // The spacing follows the body's own width rather than the simulation's segments, so however long the worm grows
+    // or however coarsely it is sampled, the discs never pull apart. Its markings go on as each part is finished, so
+    // a crossing never shows the lower part's markings over the upper part.
+    private fun discs(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, time: Float) {
+        val detail = rs[0] >= 3f
+        val marked = detail && look.marks != Marks.NONE && look.marks != Marks.SCALES
+        var left = 0f
+        for (k in n - 1 downTo 1) {
+            val dx = xs[k - 1] - xs[k]
+            val dy = ys[k - 1] - ys[k]
+            val len = sqrt(dx * dx + dy * dy)
+            if (len > 1e-3f) {
+                val step = maxOf(MIN_DISC_PX, rs[k] * DISC_STEP)
+                var d = if (k == n - 1) 0f else step - left
+                while (d <= len) {
+                    val t = d / len
+                    val seg = idx[k] + (idx[k - 1] - idx[k]) * t
+                    val r = (rs[k] + (rs[k - 1] - rs[k]) * t) * swell(seg, total, time)
+                    disc(c, colour(look, seg.toInt(), total), xs[k] + dx * t, ys[k] + dy * t, r, detail)
+                    d += step
+                }
+                left = len - (d - step)
+            }
+            if (marked) marks(c, look, total, n, xs, ys, rs, idx, k, k)
+        }
+    }
+
+    // A slow wave of fattening runs from head to tail, the way a crawling worm squeezes along, and the very tip of the
+    // tail is a little narrower.
+    private fun swell(seg: Float, total: Int, time: Float): Float {
+        val wave = 1f + SWELL * sin(seg * SWELL_K - time * SWELL_SPEED)
+        val tip = ((total - 1 - seg) / TAPER_SEGS).coerceIn(0f, 1f)
+        return wave * (TAPER_END + (1f - TAPER_END) * tip)
+    }
+
+    private fun disc(c: Canvas, base: Int, x: Float, y: Float, r: Float, detail: Boolean) {
+        fill.color = Look.mix(base, 0xFF000000.toInt(), 0.35f)
+        c.drawCircle(x, y, r, fill)
+        fill.color = base
+        c.drawCircle(x, y, r * 0.86f, fill)
+        if (!detail) return
+        fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.4f)
+        c.drawCircle(x + LIGHT_X * r * 0.36f, y + LIGHT_Y * r * 0.36f, r * 0.28f, fill)
     }
 
     private fun cap(flat: Boolean) {
@@ -333,17 +383,14 @@ class SnakeArt {
         val ly = LIGHT_Y * cos(heading) - LIGHT_X * sin(heading)
 
         if (worm) {
-            // A round cap shaded like a slice through the body tube, so head and body read as one glossy piece.
-            fill.color = Look.mix(base, 0xFF000000.toInt(), 0.4f)
-            c.drawCircle(0f, 0f, r, fill)
-            fill.color = Look.mix(base, 0xFF000000.toInt(), 0.12f)
-            c.drawCircle(0f, 0f, r * 0.9f, fill)
+            // The head is the front disc, breathing with the same wave as the body.
+            val hr = r * (1f + SWELL * sin(-time * SWELL_SPEED))
+            fill.color = Look.mix(base, 0xFF000000.toInt(), 0.35f)
+            c.drawCircle(0f, 0f, hr, fill)
             fill.color = base
-            c.drawCircle(lx * r * 0.12f, ly * r * 0.12f, r * 0.68f, fill)
-            fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.28f)
-            c.drawCircle(lx * r * 0.3f, ly * r * 0.3f, r * 0.36f, fill)
-            fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.62f)
-            c.drawCircle(lx * r * 0.44f, ly * r * 0.44f, r * 0.12f, fill)
+            c.drawCircle(0f, 0f, hr * 0.86f, fill)
+            fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.4f)
+            c.drawCircle(lx * hr * 0.36f, ly * hr * 0.36f, hr * 0.28f, fill)
             wormFace(c, base, r, aim - heading, time, seed, glow)
             c.restore()
             return
@@ -551,6 +598,16 @@ class SnakeArt {
         const val LIGHT_Y = -0.8f
         const val CHUNK = 10
         const val TUBE_RUN = 5
+        // Disc spacing as a share of the radius, and the closest discs may sit on screen.
+        const val DISC_STEP = 0.35f
+        const val MIN_DISC_PX = 1.5f
+        // The crawling wave: how much it fattens the body, how many radians per segment, and how fast it travels.
+        const val SWELL = 0.07f
+        const val SWELL_K = 0.55f
+        const val SWELL_SPEED = 6f
+        // Only the very tip of the tail narrows, to this share of the width over the last TAPER_SEGS segments.
+        const val TAPER_END = 0.8f
+        const val TAPER_SEGS = 2f
         // Alpha of the rim of light every snake carries.
         const val RIM = 70f
 
