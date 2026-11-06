@@ -19,8 +19,8 @@ android {
         applicationId = "com.greedyworm.snakebattle"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.1"
+        versionCode = 6
+        versionName = "1.2.2"
         // AdMob: release builds use the real IDs, debug builds Google's test IDs so taps never count.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-2076062853766957~9979413782"
         buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-2076062853766957/3222433747\"")
