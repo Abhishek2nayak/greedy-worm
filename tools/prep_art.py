@@ -27,6 +27,31 @@ ITEM_FILL = 0.88  # paint/Art.kt ITEM_FILL
 ICON_FILL = 0.94  # paint/Art.kt ICON_FILL
 
 
+# Generated art comes on a flat green (#00FF00) backdrop because the image tools can't export transparency. Pixels close
+# to the backdrop colour (sampled from the corners) become transparent, with a soft ramp so outlines keep their
+# anti-aliasing, and the green that bleeds into those edge pixels is pulled back out. Matching by distance to the
+# backdrop rather than by "greenness" keeps genuinely green art (a mint head, a green chili) opaque.
+KEY_CLEAR = 70.0
+KEY_SOLID = 120.0
+
+
+def keyed(im: Image.Image) -> Image.Image:
+    rgba = np.asarray(im.convert("RGBA"), dtype=np.float32)
+    h, w = rgba.shape[:2]
+    corners = np.array([rgba[2, 2], rgba[2, w - 3], rgba[h - 3, 2], rgba[h - 3, w - 3]])
+    bg = np.median(corners[:, :3], axis=0)
+    if corners[:, 3].min() < 250 or bg[1] < 180 or bg[1] - max(bg[0], bg[2]) < 120:
+        return im.convert("RGBA")  # already transparent, or not a green-screen image
+    rgb = rgba[..., :3]
+    dist = np.sqrt(((rgb - bg) ** 2).sum(axis=2))
+    alpha = np.clip((dist - KEY_CLEAR) / (KEY_SOLID - KEY_CLEAR), 0.0, 1.0)
+    edge = alpha < 1.0
+    rb = np.maximum(rgb[..., 0], rgb[..., 2])
+    rgb[..., 1] = np.where(edge, np.minimum(rgb[..., 1], rb), rgb[..., 1])
+    out = np.dstack([rgb, alpha * rgba[..., 3]]).round().astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
 def padded_square(im: Image.Image, fill: float, size: int) -> Image.Image:
     box = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     im = im.crop(box)
@@ -137,7 +162,7 @@ def seamless(im: Image.Image, size: int) -> Image.Image:
 
 
 def prepare(path: pathlib.Path) -> Image.Image:
-    im = Image.open(path).convert("RGBA")
+    im = keyed(Image.open(path))
     name = path.stem
     if name.startswith(("food_", "bottle_")):
         return padded_square(im, ITEM_FILL, 256)
@@ -160,7 +185,35 @@ def prepare(path: pathlib.Path) -> Image.Image:
     raise SystemExit(f"No rule for {path.name}")
 
 
+SKINS = ROOT / "art" / "skins"
+SKIN_PARTS = {"head": 512, "motif": 256, "edge": 256, "card": 600}
+
+
+# Sticker skins: art/skins/<key>/{head,motif,edge,card}.png -> drawable-nodpi/skin_<key>_<part>.webp, each cropped
+# to its art. The renderer measures the head's neck from the cropped canvas itself (paint/StickerArt.kt), so no
+# anchor numbers live here.
+def prep_skins() -> None:
+    for folder in sorted(p for p in SKINS.iterdir() if p.is_dir() and not p.name.startswith("_")):
+        for part, size in SKIN_PARTS.items():
+            src = folder / f"{part}.png"
+            if not src.exists():
+                continue
+            im = keyed(Image.open(src))
+            if part == "card":
+                im = to_width(im.convert("RGB"), size)
+            else:
+                im = cropped(im)
+                k = size / max(im.size)
+                im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+            out = OUT / f"skin_{folder.name}_{part}.webp"
+            im.save(out, "WEBP", quality=90, method=6)
+            print(f"{src.relative_to(ROOT)} -> {out.relative_to(ROOT)} {im.size} ({out.stat().st_size // 1024} KB)")
+
+
 def main() -> None:
+    if "--skins" in sys.argv:
+        prep_skins()
+        return
     files = sorted(SRC.glob("*.png"))
     if not files:
         sys.exit(f"Nothing to do in {SRC}")

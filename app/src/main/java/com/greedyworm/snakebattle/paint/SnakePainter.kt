@@ -3,12 +3,14 @@ package com.greedyworm.snakebattle.paint
 import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Perk
 import com.greedyworm.snakebattle.sim.Snake
 import com.greedyworm.snakebattle.sim.Tune
 import com.greedyworm.snakebattle.stage.Viewport
+import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -17,6 +19,8 @@ class SnakePainter(res: Resources) {
 
     private val art = SnakeArt()
     private val sprites = SkinSprites(res)
+    private val stickers = StickerArt(res)
+    private val vectors = VectorSkin()
     private val xs = FloatArray(Tune.MAX_SEGMENTS + 1)
     private val ys = FloatArray(Tune.MAX_SEGMENTS + 1)
     private val rs = FloatArray(Tune.MAX_SEGMENTS + 1)
@@ -30,6 +34,17 @@ class SnakePainter(res: Resources) {
         color = 0xE6FFFFFF.toInt()
         setShadowLayer(3f, 0f, 1f, 0xAA000000.toInt())
     }
+
+    private val crownPath = Path()
+    private val crownGold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFC83D.toInt() }
+    private val crownBand = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE89A1C.toInt() }
+    private val crownEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+        color = 0xFF3A2400.toInt()
+    }
+    private val crownGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x40FFD54F }
+    private val gem = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private class Ghost {
         var age = GHOST_LIFE
@@ -47,7 +62,7 @@ class SnakePainter(res: Resources) {
     private val ghosts = Array(8) { Ghost() }
     private var nextGhost = 0
 
-    fun draw(c: Canvas, s: Snake, v: Viewport, quality: Int, showName: Boolean) {
+    fun draw(c: Canvas, s: Snake, v: Viewport, quality: Int, showName: Boolean, crowned: Boolean = false) {
         if (!s.alive || s.length < 2) return
         val r = s.radius
         val sr = r * v.scale
@@ -75,9 +90,68 @@ class SnakePainter(res: Resources) {
             tag.textSize = max(22f, sr * 0.9f)
             c.drawText(s.name, v.sx(s.hx), v.sy(s.hy) - sr * 2.1f, tag)
         }
+        if (crowned) {
+            // Floats above the name (or the head, when no name is shown) and stays upright whichever way the worm turns.
+            val k = max(12f, sr * 0.95f)
+            val bob = sin(s.aliveFor * 3f) * k * 0.12f
+            val lift = if (showName && sr > 5f) sr * 2.1f + tag.textSize + k * 0.4f else sr * 1.9f
+            crown(c, v.sx(s.hx), v.sy(s.hy) - lift + bob, k)
+        }
+    }
+
+    private fun crown(c: Canvas, x: Float, y: Float, k: Float) {
+        c.drawCircle(x, y - k * 0.55f, k * 1.45f, crownGlow)
+        val p = crownPath
+        p.reset()
+        p.moveTo(x - k, y)
+        p.lineTo(x - k * 1.05f, y - k * 0.95f)
+        p.lineTo(x - k * 0.5f, y - k * 0.45f)
+        p.lineTo(x, y - k * 1.25f)
+        p.lineTo(x + k * 0.5f, y - k * 0.45f)
+        p.lineTo(x + k * 1.05f, y - k * 0.95f)
+        p.lineTo(x + k, y)
+        p.close()
+        crownEdge.strokeWidth = max(1.5f, k * 0.12f)
+        c.drawPath(p, crownGold)
+        c.drawRect(x - k, y - k * 0.24f, x + k, y, crownBand)
+        c.drawPath(p, crownEdge)
+        val tip = k * 0.15f
+        gem.color = 0xFFFFF4C2.toInt()
+        c.drawCircle(x - k * 1.05f, y - k * 0.95f, tip, gem)
+        c.drawCircle(x, y - k * 1.25f, tip, gem)
+        c.drawCircle(x + k * 1.05f, y - k * 0.95f, tip, gem)
+        gem.color = 0xFFE8283C.toInt()
+        c.drawCircle(x, y - k * 0.12f, k * 0.13f, gem)
+        gem.color = 0xFF2EA8FF.toInt()
+        c.drawCircle(x - k * 0.55f, y - k * 0.12f, k * 0.09f, gem)
+        c.drawCircle(x + k * 0.55f, y - k * 0.12f, k * 0.09f, gem)
     }
 
     private fun paint(c: Canvas, look: Look, total: Int, n: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int) {
+        val vec = look.vec
+        if (vec != null) {
+            val detail = rs[0] >= StickerArt.MIN_PX
+            if (detail) vectors.begin(c, look, vec, xs, ys, rs, idx, n, time)
+            art.body(c, look, total, n, xs, ys, rs, idx, glow, time, if (detail) vectors else null)
+            val head = vec.head
+            if (head != null && detail) {
+                vectors.head(c, look, vec, head, total, xs[0], ys[0], rs[0], heading, time, seed)
+            } else {
+                art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
+            }
+            return
+        }
+        val parts = look.parts
+        if (parts != null) {
+            val detail = rs[0] >= StickerArt.MIN_PX
+            if (detail) stickers.begin(c, parts, xs, ys, rs, idx, n)
+            art.body(c, look, total, n, xs, ys, rs, idx, glow, time, if (detail) stickers else null)
+            val mask = parts.mask
+            if (mask == null || !detail || !stickers.head(c, mask, xs[0], ys[0], rs[0], heading)) {
+                art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
+            }
+            return
+        }
         val set = if (rs[0] >= SPRITE_MIN_PX) sprites.get(look) else null
         if (set == null) {
             art.body(c, look, total, n, xs, ys, rs, idx, glow, time)
@@ -89,9 +163,29 @@ class SnakePainter(res: Resources) {
         sprites.head(c, set, xs[0], ys[0], rs[0], heading)
     }
 
-    fun preload(looks: Iterable<Look>) = sprites.preload(looks)
+    fun preload(looks: Iterable<Look>) {
+        sprites.preload(looks)
+        stickers.preload(looks)
+    }
 
-    fun release() = sprites.release()
+    fun release() {
+        sprites.release()
+        stickers.release()
+    }
+
+    // Draws a worm from screen points laid head first one segment apart, for previews outside a round.
+    fun preview(c: Canvas, look: Look, px: FloatArray, py: FloatArray, n: Int, r: Float, time: Float) {
+        val count = min(n, xs.size)
+        if (count < 2) return
+        for (k in 0 until count) {
+            xs[k] = px[k]
+            ys[k] = py[k]
+            rs[k] = r
+            idx[k] = k
+        }
+        val heading = atan2(py[0] - py[1], px[0] - px[1])
+        paint(c, look, count, count, 0f, heading, heading, time, PREVIEW_SEED)
+    }
 
     private fun put(k: Int, i: Int, s: Snake, v: Viewport) {
         xs[k] = v.sx(s.bx[i])
@@ -193,5 +287,6 @@ class SnakePainter(res: Resources) {
         const val SPRITE_MIN_PX = 3f
         const val GHOST_POINTS = 64
         const val GHOST_LIFE = 0.5f
+        const val PREVIEW_SEED = 7
     }
 }

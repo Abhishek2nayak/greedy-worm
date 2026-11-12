@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Level progress: a dark track with a cyan fill. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape><corners android:radius="999dp" /><solid android:color="#FF0E0A2E" /><stroke android:width="2dp" android:color="#FF3D3590" /></shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape><corners android:radius="999dp" /><gradient android:angle="270" android:startColor="#FF6FE3FF" android:endColor="#FF1E8BF0" /></shape>
+        </clip>
+    </item>
+</layer-list>

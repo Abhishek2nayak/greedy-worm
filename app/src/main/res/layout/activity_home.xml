@@ -1,28 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ink">
+    android:background="@color/ink"
+    android:clipChildren="false">
 
-    <ImageView
+    <com.greedyworm.snakebattle.ui.SpaceBackdrop
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop"
-        android:src="@drawable/menu_background" />
+        android:importantForAccessibility="no" />
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/home_shade" />
-
-    <!-- Top left: avatar and name -->
+    <!-- Top left: avatar, name, level and progress -->
     <LinearLayout
+        android:id="@+id/profileBlock"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
-        android:layout_marginStart="18dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -41,63 +37,135 @@
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginStart="-10dp"
-            android:background="@drawable/pill_glass"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="14dp">
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-12dp"
+            android:background="@drawable/pill_profile"
+            android:orientation="vertical"
+            android:paddingStart="22dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
 
-            <EditText
-                android:id="@+id/nameInput"
-                android:layout_width="150dp"
-                android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:fontFamily="sans-serif-black"
-                android:hint="@string/nickname_hint"
-                android:imeOptions="actionDone"
-                android:importantForAutofill="no"
-                android:inputType="textPersonName|textNoSuggestions"
-                android:maxLength="16"
-                android:singleLine="true"
-                android:textColor="@color/text_main"
-                android:textColorHint="@color/text_soft"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <ImageView
-                android:id="@+id/nameEdit"
-                android:layout_width="22dp"
+                <EditText
+                    android:id="@+id/nameInput"
+                    android:layout_width="140dp"
+                    android:layout_height="match_parent"
+                    android:background="@android:color/transparent"
+                    android:fontFamily="sans-serif-black"
+                    android:hint="@string/nickname_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textPersonName|textNoSuggestions"
+                    android:maxLength="16"
+                    android:padding="0dp"
+                    android:shadowColor="#CC1C1033"
+                    android:shadowDy="2"
+                    android:shadowRadius="1"
+                    android:singleLine="true"
+                    android:textColor="@color/text_main"
+                    android:textColorHint="@color/text_soft"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/nameEdit"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/edit_name"
+                    android:src="@drawable/ic_pencil" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
                 android:layout_height="22dp"
-                android:contentDescription="@string/edit_name"
-                android:src="@drawable/ic_pencil" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/levelBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:background="@drawable/badge_level"
+                    android:fontFamily="sans-serif-black"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:textColor="#FF5A1E00"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    tools:text="Lv.1" />
+
+                <FrameLayout
+                    android:layout_width="120dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp">
+
+                    <ProgressBar
+                        android:id="@+id/xpBar"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:max="1000"
+                        android:progressDrawable="@drawable/bar_xp" />
+
+                    <TextView
+                        android:id="@+id/xpText"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:fontFamily="sans-serif-black"
+                        android:gravity="center"
+                        android:shadowColor="#CC000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="1"
+                        android:textColor="@color/text_main"
+                        android:textSize="10sp"
+                        tools:text="0 / 1,000" />
+                </FrameLayout>
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Top centre: logo -->
+    <ImageView
+        android:id="@+id/logoImage"
+        android:layout_width="wrap_content"
+        android:layout_height="78dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="6dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/logo" />
+
     <!-- Top right: coins and settings -->
     <LinearLayout
+        android:id="@+id/walletBlock"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="18dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="14dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:background="@drawable/pill_glass"
+            android:layout_height="46dp"
+            android:background="@drawable/pill_profile"
             android:gravity="center_vertical"
-            android:minWidth="130dp"
+            android:minWidth="160dp"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingEnd="20dp">
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp">
 
             <ImageView
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/coin" />
 
@@ -105,19 +173,37 @@
                 android:id="@+id/coinsValue"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
                 android:fontFamily="sans-serif-black"
                 android:gravity="center"
+                android:shadowColor="#CC1C1033"
+                android:shadowDy="2"
+                android:shadowRadius="1"
                 android:textColor="@color/text_main"
                 android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/coinPlus"
+                android:layout_width="34dp"
+                android:layout_height="38dp"
+                android:background="@drawable/btn_round_green"
+                android:contentDescription="@string/get_coins"
+                android:fontFamily="sans-serif-black"
+                android:gravity="center"
+                android:paddingBottom="5dp"
+                android:text="+"
+                android:textColor="@color/text_main"
+                android:textSize="22sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/settingsButton"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:layout_marginStart="10dp"
             android:background="@android:color/transparent"
             android:contentDescription="@string/settings"
@@ -125,287 +211,568 @@
             android:src="@drawable/icon_settings" />
     </LinearLayout>
 
-    <!-- Left: logo and tagline -->
+    <!-- Left: menu tiles -->
     <LinearLayout
+        android:id="@+id/tilesColumn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="start|center_vertical"
-        android:layout_marginStart="@dimen/side_gap"
-        android:layout_marginBottom="@dimen/logo_lift"
-        android:gravity="center_horizontal"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="34dp"
+        android:clipChildren="false"
         android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/logo_height"
-            android:adjustViewBounds="true"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/logo" />
-
-        <TextView
-            style="@style/ChipText"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/pill_glass"
-            android:fontFamily="sans-serif-black"
-            android:paddingStart="16dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="4dp"
-            android:text="@string/tagline"
-            android:textColor="@color/cream"
-            android:textSize="@dimen/tagline_text"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Right: play and skins -->
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="end|center_vertical"
-        android:layout_marginTop="20dp"
-        android:layout_marginEnd="@dimen/side_gap"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
-
-        <Button
-            android:id="@+id/playButton"
-            style="@style/PillButton"
-            android:layout_width="@dimen/play_width"
-            android:layout_height="@dimen/play_height"
-            android:background="@drawable/pill_green"
-            android:paddingBottom="5dp"
-            android:shadowColor="#B3226B00"
-            android:shadowDy="3"
-            android:shadowRadius="2"
-            android:text="@string/play_label"
-            android:textColor="@color/cream"
-            android:textSize="@dimen/play_text" />
-
-        <Button
-            android:id="@+id/skinsButton"
-            style="@style/PillButton"
-            android:layout_width="@dimen/skins_width"
-            android:layout_height="@dimen/skins_height"
-            android:layout_marginTop="@dimen/stack_gap"
-            android:background="@drawable/pill_berry"
-            android:paddingBottom="5dp"
-            android:shadowColor="#994E1A8C"
-            android:shadowDy="2"
-            android:shadowRadius="2"
-            android:text="@string/skins_label"
-            android:textSize="@dimen/skins_text" />
-    </LinearLayout>
-
-    <!-- Bottom left: stats -->
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="18dp"
-        android:layout_marginBottom="14dp"
-        android:background="@drawable/panel_glass"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="8dp">
-
-        <ImageView style="@style/StatIcon" android:src="@drawable/icon_ruler" />
-        <LinearLayout style="@style/StatBox">
-            <TextView style="@style/StatLabel" android:text="@string/stat_longest" />
-            <TextView android:id="@+id/longestValue" style="@style/StatValue" />
-        </LinearLayout>
-
-        <View style="@style/StatDivider" />
-
-        <ImageView style="@style/StatIcon" android:src="@drawable/icon_skull" />
-        <LinearLayout style="@style/StatBox">
-            <TextView style="@style/StatLabel" android:text="@string/stat_takedowns" />
-            <TextView android:id="@+id/takedownsValue" style="@style/StatValue" />
-        </LinearLayout>
-
-        <View style="@style/StatDivider" />
-
-        <ImageView style="@style/StatIcon" android:src="@drawable/icon_flag" />
-        <LinearLayout style="@style/StatBox">
-            <TextView style="@style/StatLabel" android:text="@string/stat_rounds" />
-            <TextView android:id="@+id/roundsValue" style="@style/StatValue" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <FrameLayout
-        android:id="@+id/settingsSheet"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#B30A0614"
-        android:clickable="true"
-        android:focusable="true"
-        android:visibility="gone">
 
         <LinearLayout
-            android:layout_width="280dp"
+            android:id="@+id/skinsButton"
+            style="@style/MenuTile"
+            android:background="@drawable/tile_blue">
+
+            <TextView style="@style/MenuTileIcon" android:text="👕" />
+            <TextView style="@style/MenuTileLabel" android:text="@string/tile_skins" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:background="@drawable/card_glass"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:layout_marginTop="8dp"
+            android:clipChildren="false">
+
+            <LinearLayout
+                android:id="@+id/studioButton"
+                style="@style/MenuTile"
+                android:background="@drawable/tile_purple">
+
+                <TextView style="@style/MenuTileIcon" android:text="🎨" />
+                <TextView style="@style/MenuTileLabel" android:text="@string/tile_studio" />
+            </LinearLayout>
 
             <TextView
-                style="@style/ChipText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="-4dp"
+                android:layout_marginEnd="-6dp"
+                android:background="@drawable/ribbon_new"
                 android:fontFamily="sans-serif-black"
-                android:text="@string/settings"
-                android:textColor="@color/sun"
-                android:textSize="26sp" />
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:rotation="18"
+                android:text="@string/badge_new"
+                android:textColor="@color/text_main"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </FrameLayout>
 
-            <Button
-                android:id="@+id/soundToggle"
-                style="@style/PillButton"
-                android:layout_width="match_parent"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/pill_berry"
-                android:paddingBottom="5dp" />
+        <LinearLayout
+            android:id="@+id/shopButton"
+            style="@style/MenuTile"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/tile_pink">
 
-            <Button
-                android:id="@+id/privacyButton"
-                style="@style/PillButton"
-                android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/pill_berry"
-                android:paddingBottom="5dp"
-                android:text="@string/privacy"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/settingsDone"
-                style="@style/PillButton"
-                android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/pill_sun"
-                android:paddingBottom="5dp"
-                android:text="@string/done"
-                android:textColor="@color/ink" />
+            <TextView style="@style/MenuTileIcon" android:text="🎁" />
+            <TextView style="@style/MenuTileLabel" android:text="@string/tile_shop" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- Centre: the equipped worm on its stage -->
+    <FrameLayout
+        android:layout_width="380dp"
+        android:layout_height="180dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="82dp">
+
+        <View
+            android:layout_width="340dp"
+            android:layout_height="110dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="-24dp"
+            android:background="@drawable/podium_glow" />
+
+        <View
+            android:layout_width="250dp"
+            android:layout_height="52dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:background="@drawable/podium_disc" />
+
+        <com.greedyworm.snakebattle.ui.WormPreview
+            android:id="@+id/heroWorm"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginBottom="18dp" />
     </FrameLayout>
 
-    <FrameLayout
-        android:id="@+id/skinsSheet"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#B30A0614"
-        android:clickable="true"
-        android:focusable="true"
-        android:visibility="gone">
+    <!-- Above the play buttons: which mode PLAY starts -->
+    <LinearLayout
+        android:id="@+id/modeRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="138dp"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/modeClassic"
+                style="@style/ModeChip"
+                android:text="@string/mode_classic" />
+
+            <TextView
+                android:id="@+id/modeTimeRush"
+                style="@style/ModeChip"
+                android:text="@string/mode_time_rush" />
+
+            <TextView
+                android:id="@+id/modeZone"
+                style="@style/ModeChip"
+                android:text="@string/mode_zone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/modeHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:shadowColor="#CC000000"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="@color/text_main"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Bottom centre: play buttons -->
+    <LinearLayout
+        android:id="@+id/playRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="54dp"
+        android:clipChildren="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false">
+
+        <View
+            android:id="@+id/playGlow"
+            android:layout_width="330dp"
+            android:layout_height="130dp"
+            android:layout_gravity="center"
+            android:layout_marginStart="-40dp"
+            android:layout_marginTop="-28dp"
+            android:layout_marginEnd="-40dp"
+            android:layout_marginBottom="-28dp"
+            android:background="@drawable/play_glow" />
+
+        <TextView
+            android:id="@+id/playButton"
+            android:layout_width="250dp"
+            android:layout_height="74dp"
+            android:background="@drawable/btn_gold"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center"
+            android:paddingBottom="6dp"
+            android:shadowColor="#FF7A2E00"
+            android:shadowDy="3"
+            android:shadowRadius="1"
+            android:text="@string/play_big"
+            android:textColor="@color/text_main"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp">
+
+            <TextView
+                android:id="@+id/powerHomeButton"
+                android:layout_width="170dp"
+                android:layout_height="62dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_power"
+                android:fontFamily="sans-serif-black"
+                android:gravity="center"
+                android:lineSpacingMultiplier="0.85"
+                android:paddingBottom="6dp"
+                android:shadowColor="#FF3A0E78"
+                android:shadowDy="2"
+                android:shadowRadius="1"
+                android:text="@string/power_big"
+                android:textColor="@color/text_main"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/badge_ad"
+                android:fontFamily="sans-serif-black"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="@string/badge_ad"
+                android:textColor="@color/text_main"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Right: stats and the coin ad -->
+    <LinearLayout
+        android:id="@+id/statsColumn"
+        android:layout_width="244dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginTop="30dp"
+        android:layout_marginEnd="14dp"
+        android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginStart="24dp"
-            android:layout_marginEnd="24dp"
-            android:background="@drawable/card_glass"
-            android:gravity="center_horizontal"
+            android:background="@drawable/panel_stats"
             android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingTop="14dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="14dp">
+            android:paddingStart="14dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp">
+
+            <LinearLayout style="@style/StatRow">
+                <ImageView style="@style/StatRowIcon" android:src="@drawable/icon_ruler" />
+                <TextView style="@style/StatRowLabel" android:text="@string/stat_longest" />
+                <TextView android:id="@+id/longestValue" style="@style/StatRowValue" />
+            </LinearLayout>
+
+            <View style="@style/StatRowRule" />
+
+            <LinearLayout style="@style/StatRow">
+                <ImageView style="@style/StatRowIcon" android:src="@drawable/icon_skull" />
+                <TextView style="@style/StatRowLabel" android:text="@string/stat_takedowns" />
+                <TextView android:id="@+id/takedownsValue" style="@style/StatRowValue" />
+            </LinearLayout>
+
+            <View style="@style/StatRowRule" />
+
+            <LinearLayout style="@style/StatRow">
+                <ImageView style="@style/StatRowIcon" android:src="@drawable/icon_flag" />
+                <TextView style="@style/StatRowLabel" android:text="@string/stat_rounds" />
+                <TextView android:id="@+id/roundsValue" style="@style/StatRowValue" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/adCoinsSection"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/btn_green"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="5dp">
+
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/coin" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/watchAdButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:maxLines="1"
+                    android:shadowColor="#FF0B4A12"
+                    android:shadowDy="2"
+                    android:shadowRadius="1"
+                    android:textColor="@color/text_main"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/adCoinsLeft"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="▶"
+                android:textColor="@color/text_main"
+                android:textSize="22sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Bottom centre: banner ad -->
+    <FrameLayout
+        android:id="@+id/bannerContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="2dp" />
+
+    <!-- Settings popup -->
+    <FrameLayout
+        android:id="@+id/settingsSheet"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CC0A0614"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/settingsCard"
+            android:layout_width="440dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:clipChildren="false">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginTop="26dp"
+                android:background="@drawable/panel_modal"
+                android:orientation="vertical"
+                android:paddingStart="22dp"
+                android:paddingTop="40dp"
+                android:paddingEnd="22dp"
+                android:paddingBottom="22dp">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <LinearLayout style="@style/SettingRow">
+                    <TextView style="@style/SettingIcon" android:text="🔊" />
+                    <TextView style="@style/SettingLabel" android:text="@string/setting_sound" />
+                    <TextView android:id="@+id/soundToggle" style="@style/SettingSwitch" />
+                </LinearLayout>
 
-                    <TextView
-                        style="@style/ChipText"
-                        android:fontFamily="sans-serif-black"
-                        android:text="@string/skins"
-                        android:textColor="@color/sun"
-                        android:textSize="24sp" />
-
-                    <TextView
-                        style="@style/ChipText"
-                        android:text="@string/skins_hint"
-                        android:textColor="@color/text_soft"
-                        android:textSize="13sp" />
+                <LinearLayout style="@style/SettingRow" android:layout_marginTop="10dp">
+                    <TextView style="@style/SettingIcon" android:text="🎵" />
+                    <TextView style="@style/SettingLabel" android:text="@string/setting_music" />
+                    <TextView android:id="@+id/musicToggle" style="@style/SettingSwitch" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:background="@drawable/pill_glass"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
-                    android:minWidth="110dp"
-                    android:orientation="horizontal"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="16dp">
-
-                    <ImageView
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/coin" />
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/skinsCoins"
+                        android:id="@+id/privacyButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="8dp"
+                        android:fontFamily="sans-serif-black"
+                        android:padding="6dp"
+                        android:text="@string/privacy"
+                        android:textColor="@color/text_main"
+                        android:textSize="14sp"
+                        android:visibility="invisible" />
+
+                    <TextView
+                        android:id="@+id/settingsDone"
+                        android:layout_width="170dp"
+                        android:layout_height="58dp"
+                        android:background="@drawable/btn_green"
                         android:fontFamily="sans-serif-black"
                         android:gravity="center"
+                        android:paddingBottom="5dp"
+                        android:shadowColor="#FF0B4A12"
+                        android:shadowDy="2"
+                        android:shadowRadius="1"
+                        android:text="@string/done_big"
                         android:textColor="@color/text_main"
-                        android:textSize="18sp"
+                        android:textSize="24sp"
                         android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
                 </LinearLayout>
             </LinearLayout>
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:fadingEdgeLength="24dp"
-                android:requiresFadingEdge="horizontal"
-                android:scrollbars="none">
+            <TextView
+                style="@style/PopupRibbon"
+                android:background="@drawable/ribbon_blue"
+                android:text="@string/settings_title" />
 
+            <TextView
+                android:id="@+id/settingsClose"
+                style="@style/PopupClose" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- Skins popup -->
+    <FrameLayout
+        android:id="@+id/skinsSheet"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CC0A0614"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/skinsCard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="28dp"
+            android:layout_marginBottom="10dp"
+            android:clipChildren="false">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginTop="24dp"
+                android:background="@drawable/panel_modal"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="34dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="20dp">
+
+                <!-- Left: the chosen skin, moving -->
                 <LinearLayout
-                    android:id="@+id/skinRow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="0.8"
+                    android:background="@drawable/stage_dark"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:id="@+id/skinName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:shadowColor="#FF1C1033"
+                        android:shadowDy="3"
+                        android:shadowRadius="1"
+                        android:textColor="@color/text_main"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/skinRarity"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif-black"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:textColor="@color/text_main"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <com.greedyworm.snakebattle.ui.WormPreview
+                        android:id="@+id/skinPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/skinAction"
+                        android:layout_width="match_parent"
+                        android:layout_height="58dp"
+                        android:background="@drawable/btn_green"
+                        android:fontFamily="sans-serif-black"
+                        android:gravity="center"
+                        android:paddingBottom="5dp"
+                        android:shadowColor="#FF0B4A12"
+                        android:shadowDy="2"
+                        android:shadowRadius="1"
+                        android:textColor="@color/text_main"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Right: every skin -->
+                <ScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1.2"
+                    android:background="@drawable/stage_dark"
+                    android:padding="8dp"
+                    android:scrollbars="none">
+
+                    <GridLayout
+                        android:id="@+id/skinRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:columnCount="3"
+                        android:useDefaultMargins="false" />
+                </ScrollView>
+            </LinearLayout>
+
+            <TextView
+                style="@style/PopupRibbon"
+                android:background="@drawable/ribbon_pink"
+                android:text="@string/skins_title" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:layout_height="40dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="64dp"
+                android:background="@drawable/pill_profile"
+                android:gravity="center_vertical"
+                android:minWidth="120dp"
+                android:orientation="horizontal"
+                android:paddingStart="5dp"
+                android:paddingEnd="14dp">
 
-                <Button
-                    android:id="@+id/skinAction"
-                    style="@style/PillButton"
-                    android:layout_width="220dp"
-                    android:background="@drawable/pill_berry"
-                    android:paddingBottom="5dp" />
+                <ImageView
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/coin" />
 
-                <Button
-                    android:id="@+id/skinsDone"
-                    style="@style/PillButton"
-                    android:layout_width="150dp"
-                    android:layout_marginStart="12dp"
-                    android:background="@drawable/pill_sun"
-                    android:paddingBottom="5dp"
-                    android:text="@string/done"
-                    android:textColor="@color/ink" />
+                <TextView
+                    android:id="@+id/skinsCoins"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-black"
+                    android:gravity="center"
+                    android:textColor="@color/text_main"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-        </LinearLayout>
+
+            <TextView
+                android:id="@+id/skinsDone"
+                style="@style/PopupClose" />
+        </FrameLayout>
     </FrameLayout>
 </FrameLayout>

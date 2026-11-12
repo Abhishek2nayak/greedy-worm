@@ -8,8 +8,11 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import com.greedyworm.snakebattle.paint.SnakeArt
+import com.greedyworm.snakebattle.paint.VectorSkin
 import com.greedyworm.snakebattle.sim.Look
+import com.greedyworm.snakebattle.sim.Tune
 import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.sin
 
 class LookSwatch @JvmOverloads constructor(
@@ -39,12 +42,13 @@ class LookSwatch @JvmOverloads constructor(
     private val dp = resources.displayMetrics.density
     private val box = Paint(Paint.ANTI_ALIAS_FLAG)
     private val snake = SnakeArt()
+    private val vectors = VectorSkin()
     private val blit = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val dst = RectF()
     private val xs = FloatArray(COUNT)
     private val ys = FloatArray(COUNT)
     private val rs = FloatArray(COUNT)
-    private val idx = IntArray(COUNT) { it * SEGMENTS_PER_SAMPLE }
+    private val idx = IntArray(COUNT)
 
     override fun setSelected(selected: Boolean) {
         super.setSelected(selected)
@@ -78,16 +82,29 @@ class LookSwatch @JvmOverloads constructor(
         val r = h * (if (boxed) 0.12f else 0.16f)
         val left = w * 0.14f
         val right = w * 0.8f
-        val total = COUNT * SEGMENTS_PER_SAMPLE
+        var along = 0f
         for (k in 0 until COUNT) {
             val t = k.toFloat() / (COUNT - 1)
             xs[k] = right - (right - left) * t
             ys[k] = h * 0.52f + sin(t * 6.3f) * h * 0.16f
             rs[k] = r
+            // Segment numbers from the real spacing of a worm this thick, so icons and spikes keep their in-game gaps.
+            if (k > 0) along += hypot(xs[k] - xs[k - 1], ys[k] - ys[k - 1]) / Tune.spacing(r)
+            idx[k] = along.toInt().coerceAtLeast(if (k > 0) idx[k - 1] + 1 else 0)
         }
+        val total = idx[COUNT - 1] + 1
         val heading = atan2(ys[0] - ys[1], xs[0] - xs[1])
-        snake.body(canvas, look, total, COUNT, xs, ys, rs, idx, 0f)
-        snake.head(canvas, look, total, xs[0], ys[0], r, heading, heading, 0.05f, look.id)
+        val vec = look.vec
+        if (vec != null) {
+            vectors.begin(canvas, look, vec, xs, ys, rs, idx, COUNT, 0f)
+            snake.body(canvas, look, total, COUNT, xs, ys, rs, idx, 0f, 0f, vectors)
+            val head = vec.head
+            if (head != null) vectors.head(canvas, look, vec, head, total, xs[0], ys[0], r, heading, 0.5f, look.id)
+            else snake.head(canvas, look, total, xs[0], ys[0], r, heading, heading, 0.05f, look.id)
+        } else {
+            snake.body(canvas, look, total, COUNT, xs, ys, rs, idx, 0f)
+            snake.head(canvas, look, total, xs[0], ys[0], r, heading, heading, 0.05f, look.id)
+        }
         dimIfLocked(canvas, w, h)
     }
 
@@ -100,6 +117,5 @@ class LookSwatch @JvmOverloads constructor(
 
     private companion object {
         const val COUNT = 22
-        const val SEGMENTS_PER_SAMPLE = 2
     }
 }

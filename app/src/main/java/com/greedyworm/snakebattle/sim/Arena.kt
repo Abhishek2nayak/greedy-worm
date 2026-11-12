@@ -42,9 +42,40 @@ class Arena(seed: Long) {
     private val spared = ArrayList<Snake>()
     private val called = ArrayList<Snake>()
 
+    var mode = Mode.CLASSIC
+        private set
+    val zone = Zone(rng)
+    // Seconds of real play, not counting the warm-up before the countdown ends.
+    var playTime = 0f
+        private set
+    // Time Rush ran out, or Zone Royale has a winner: the round is decided and the world stops.
+    var over = false
+        private set
+    var won = false
+        private set
+    // The player was lost outside the zone rather than to another worm or the edge.
+    var lostToZone = false
+        private set
+    // Zone Royale: the player's place when they fell, counted from the worms still alive at that moment.
+    var placeAtDeath = 0
+        private set
+
+    val timeLeft: Float get() = maxOf(0f, mode.seconds - playTime)
+
+    // The circle worms should stay inside: the zone in Zone Royale, the arena's edge otherwise.
+    val safeX: Float get() = if (mode == Mode.ZONE_ROYALE) zone.x else Tune.CENTER
+    val safeY: Float get() = if (mode == Mode.ZONE_ROYALE) zone.y else Tune.CENTER
+    val safeR: Float get() = if (mode == Mode.ZONE_ROYALE) minOf(zone.r, Tune.ARENA_RADIUS) else Tune.ARENA_RADIUS
+
     val playerGone: Boolean get() = !player.alive
 
-    fun start(name: String, lookId: Int, warmup: Boolean = true) {
+    fun start(name: String, lookId: Int, warmup: Boolean = true, mode: Mode = Mode.CLASSIC) {
+        this.mode = mode
+        zone.reset()
+        playTime = 0f
+        over = false
+        won = false
+        lostToZone = false
         snakes.clear()
         ranking.clear()
         pantry.clear()
@@ -60,7 +91,7 @@ class Arena(seed: Long) {
 
         player = Snake(nextId++, name, Look.byId(lookId), true)
         snakes.add(player)
-        crowdTarget = Tune.BOTS_LOW + rng.nextInt(Tune.BOTS_HIGH - Tune.BOTS_LOW + 1)
+        crowdTarget = if (mode.bots > 0) mode.bots else Tune.BOTS_LOW + rng.nextInt(Tune.BOTS_HIGH - Tune.BOTS_LOW + 1)
         repeat(crowdTarget) { spawnBot(newBot(), firstWave = true) }
         val spot = safeSpot(0f, Tune.PLAYER_ROOM)
         player.spawn(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, 10f)
@@ -77,8 +108,13 @@ class Arena(seed: Long) {
 
     fun step(dt: Float, holdPlayer: Boolean = false) {
         feed.clear()
+        if (over) return
         clock += dt
         tick++
+        if (!holdPlayer) {
+            playTime += dt
+            if (mode == Mode.ZONE_ROYALE && zone.step(dt)) feed.post(Beat.ZONE_SHRINK, player.id)
+        }
         recruitHunters(dt)
 
         for (s in snakes) {
@@ -92,9 +128,11 @@ class Arena(seed: Long) {
         findCrashes()
         for (s in snakes) if (s.alive) feedSnake(s, dt)
         settleCrashes()
+        if (mode == Mode.ZONE_ROYALE && !holdPlayer) drainOutsiders(dt)
 
         upkeep(dt, holdPlayer)
-        respawnBots(dt)
+        if (mode != Mode.ZONE_ROYALE) respawnBots(dt)
+        if (!holdPlayer) checkFinish()
 
         rankClock -= dt
         if (rankClock <= 0f) {
@@ -103,11 +141,62 @@ class Arena(seed: Long) {
         }
     }
 
+    // Worms outside the zone shrink each second, and die once there's almost nothing left of them.
+    private fun drainOutsiders(dt: Float) {
+        for (s in snakes) {
+            if (!s.alive || zone.outside(s.hx, s.hy) <= 0f) continue
+            s.mass -= (Zone.DRAIN_BASE + s.mass * Zone.DRAIN_SHARE) * dt
+            if (s.mass < Zone.DEAD_BELOW) {
+                if (s.isPlayer) lostToZone = true
+                kill(s, null)
+            }
+        }
+    }
+
+    private fun checkFinish() {
+        when (mode) {
+            Mode.CLASSIC -> Unit
+            Mode.TIME_RUSH -> if (playTime >= mode.seconds) {
+                refreshRanking()
+                over = true
+                won = player.alive && playerRank == 1
+            }
+            Mode.ZONE_ROYALE -> {
+                var bots = 0
+                for (s in snakes) if (s.alive && !s.isPlayer) bots++
+                if (player.alive && bots == 0) {
+                    refreshRanking()
+                    over = true
+                    won = true
+                }
+            }
+        }
+    }
+
+    // Test builds: jumps the round's clock forward, moving the zone with it.
+    fun debugSkip(seconds: Float) {
+        var left = seconds
+        while (left > 0f) {
+            val d = minOf(left, 0.5f)
+            playTime += d
+            if (mode == Mode.ZONE_ROYALE && zone.step(d)) feed.post(Beat.ZONE_SHRINK, player.id)
+            left -= d
+        }
+    }
+
+    // Worms still alive in Zone Royale, the player included if alive.
+    fun survivors(): Int {
+        var n = 0
+        for (s in snakes) if (s.alive) n++
+        return n
+    }
+
     fun revivePlayer() {
         val keep = player.mass * Tune.REVIVE_KEEP
         val spot = safeSpot(0f, Tune.PLAYER_ROOM)
         player.revive(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, keep)
         killerName = null
+        lostToZone = false
         refreshRanking()
     }
 
@@ -123,7 +212,12 @@ class Arena(seed: Long) {
     private fun spawnBot(s: Snake, firstWave: Boolean) {
         val spot = safeSpot(if (firstWave) 0f else Tune.SPAWN_OUT_OF_SIGHT)
         val u = rng.nextFloat()
-        val mass = if (firstWave) 10f + u * u * u * 12_000f else 10f + u * u * u * u * 3_000f
+        // A ranked round is a fair race: everyone starts about the player's size instead of joining a world of giants.
+        val mass = when {
+            mode != Mode.CLASSIC -> 10f + u * u * 40f
+            firstWave -> 10f + u * u * u * 12_000f
+            else -> 10f + u * u * u * u * 3_000f
+        }
         s.name = Nicknames.make(rng)
         s.look = Look.wild(rng)
         s.pilot?.respawn()
@@ -134,9 +228,9 @@ class Arena(seed: Long) {
         val out = FloatArray(2)
         repeat(24) {
             val a = rng.nextFloat() * Mathx.TAU
-            val r = sqrt(rng.nextFloat()) * Tune.ARENA_RADIUS * 0.85f
-            val x = Tune.CENTER + cos(a) * r
-            val y = Tune.CENTER + sin(a) * r
+            val r = sqrt(rng.nextFloat()) * safeR * 0.85f
+            val x = safeX + cos(a) * r
+            val y = safeY + sin(a) * r
             out[0] = x
             out[1] = y
             var ok = true
@@ -229,19 +323,16 @@ class Arena(seed: Long) {
     }
 
     private fun kill(s: Snake, by: Snake?) {
-        val pieces = (s.length / 2).coerceIn(6, 160)
+        // One piece on every segment, spread across the body's width, so a big worm leaves an unbroken trail of food in
+        // its own shape instead of scattered pellets a body-width apart.
+        val pieces = s.length.coerceIn(8, Tune.MAX_SEGMENTS)
         val each = maxOf(1f, s.mass * Tune.DROP_SHARE / pieces)
-        val stride = maxOf(1, s.length / pieces)
-        var k = 0
-        var placed = 0
-        while (placed < pieces) {
-            val idx = minOf(k, s.length - 1)
-            val jx = (rng.nextFloat() - 0.5f) * s.radius * 1.2f
-            val jy = (rng.nextFloat() - 0.5f) * s.radius * 1.2f
+        for (placed in 0 until pieces) {
+            val idx = minOf(placed, s.length - 1)
+            val jx = (rng.nextFloat() - 0.5f) * s.radius * 1.8f
+            val jy = (rng.nextFloat() - 0.5f) * s.radius * 1.8f
             pantry.add(s.bx[idx] + jx, s.by[idx] + jy, Morsel.DROP, rng.nextInt(FOOD_ART), each, clock,
                 Tune.DROP_LIFE_MIN + rng.nextFloat() * Tune.DROP_LIFE_SPREAD, rng.nextFloat() * Mathx.TAU)
-            k += stride
-            placed++
         }
 
         val f = feed.post(Beat.FELL, s.id)
@@ -260,6 +351,8 @@ class Arena(seed: Long) {
             }
         }
         if (s.isPlayer) {
+            placeAtDeath = survivors()
+            if (by != null) lostToZone = false
             killerName = by?.name
             val h = feed.post(Beat.PLAYER_FELL, s.id)
             h.label = by?.name ?: ""

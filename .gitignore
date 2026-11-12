@@ -13,3 +13,4 @@ captures/
 !debug.keystore
 *.jks
 keystore.properties
+__pycache__/

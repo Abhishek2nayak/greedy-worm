@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Popup body: a deep purple slab with a lit inner rim and a thick dark outline. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="6dp">
+        <shape><corners android:radius="30dp" /><solid android:color="#FF2A0E66" /><stroke android:width="4dp" android:color="#FF1C1033" /></shape>
+    </item>
+    <item android:bottom="6dp">
+        <shape><corners android:radius="30dp" /><gradient android:angle="270" android:startColor="#FF8A3DE6" android:endColor="#FF4A1A9E" /><stroke android:width="4dp" android:color="#FF1C1033" /></shape>
+    </item>
+    <item android:bottom="10dp" android:left="5dp" android:right="5dp" android:top="4dp">
+        <shape><corners android:radius="26dp" /><solid android:color="#00000000" /><stroke android:width="3dp" android:color="#80E3C8FF" /></shape>
+    </item>
+</layer-list>

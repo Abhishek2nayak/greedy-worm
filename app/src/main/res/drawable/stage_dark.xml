@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark inset well for the skin preview and the skin grid. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="22dp" />
+    <gradient android:angle="270" android:startColor="#FF2A1466" android:endColor="#FF170A3E" />
+    <stroke android:width="3dp" android:color="#FF1C1033" />
+</shape>

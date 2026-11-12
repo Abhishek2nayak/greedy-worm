@@ -20,6 +20,7 @@ import com.greedyworm.snakebattle.paint.PelletPainter
 import com.greedyworm.snakebattle.paint.SnakePainter
 import com.greedyworm.snakebattle.sim.Arena
 import com.greedyworm.snakebattle.sim.Beat
+import com.greedyworm.snakebattle.sim.Mode
 import com.greedyworm.snakebattle.sim.Morsel
 import com.greedyworm.snakebattle.sim.Perk
 import com.greedyworm.snakebattle.sim.Treat
@@ -34,7 +35,12 @@ data class RunSummary(
     val coins: Int,
     val snacks: Int,
     val seconds: Int,
-    val caughtBy: String?
+    val caughtBy: String?,
+    val mode: Mode = Mode.CLASSIC,
+    // The round was decided while the player was still in it: Time Rush ran out, or the player won Zone Royale.
+    val finished: Boolean = false,
+    val won: Boolean = false,
+    val lostToZone: Boolean = false
 )
 
 class ArenaSurface @JvmOverloads constructor(
@@ -62,6 +68,9 @@ class ArenaSurface @JvmOverloads constructor(
     @Volatile var paused = false
     @Volatile private var wantStart = false
     @Volatile private var wantRevive = false
+    @Volatile var adPowerUp = false
+    @Volatile var mode = Mode.CLASSIC
+    private var lastBeep = -1
     private var loop: Thread? = null
 
     private var nickname = "Wormy"
@@ -254,14 +263,21 @@ class ArenaSurface @JvmOverloads constructor(
     private fun startRound() {
         arena = null
         val a = Arena(System.nanoTime())
-        a.start(nickname, lookId)
+        a.start(nickname, lookId, mode = mode)
+        lastBeep = -1
         pellets.clear()
         snakes.clearGhosts()
         snakes.preload(a.snakes.map { it.look })
         overlay.reset()
         popups.reset(a.player)
         pad.reset()
-        stock.fill(2)
+        if (adPowerUp) {
+            stock.fill(5)
+            for (p in Perk.ALL) a.player.perks[p.ordinal] = p.seconds
+            adPowerUp = false
+        } else {
+            stock.fill(2)
+        }
         countdown = COUNTDOWN
         afterFall = 0f
         reported = false
@@ -279,9 +295,33 @@ class ArenaSurface @JvmOverloads constructor(
         sfx?.play(Sfx.Cue.ARRIVE, 0.6f)
     }
 
+    // Test builds only: scales the player's mass from the UI thread; applied on the next tick so the game thread does
+    // the write. The body then eases to its new size the way it does after a meal.
+    @Volatile private var pendingResize = 1f
+
+    fun debugResize(factor: Float) {
+        pendingResize *= factor
+    }
+
+    @Volatile private var pendingSkip = 0f
+
+    fun debugSkip(seconds: Float) {
+        pendingSkip += seconds
+    }
+
     private fun tick(dt: Float) {
         val a = arena ?: return
         val p = a.player
+        val resize = pendingResize
+        if (resize != 1f) {
+            pendingResize = 1f
+            if (p.alive) p.mass = (p.mass * resize).coerceIn(DEBUG_MIN_MASS, DEBUG_MAX_MASS)
+        }
+        val skip = pendingSkip
+        if (skip > 0f && countdown <= 0f) {
+            pendingSkip = 0f
+            a.debugSkip(skip)
+        }
         if (countdown > 0f) {
             countdown -= dt
             view.update(p, dt)
@@ -293,6 +333,23 @@ class ArenaSurface @JvmOverloads constructor(
         }
         a.step(dt)
         react(a)
+        if (a.over && !reported) {
+            reported = true
+            sfx?.play(Sfx.Cue.MEGA, 0.8f)
+            report(a)
+        }
+        if (a.mode == Mode.TIME_RUSH && !a.over) {
+            val left = a.timeLeft.toInt()
+            if (left < 10 && left != lastBeep) {
+                lastBeep = left
+                sfx?.play(Sfx.Cue.TAP, 0.9f)
+                if (left == 9) overlay.note("10 seconds left! Grab everything!")
+            }
+            if (lastBeep < 0 && left == 60) {
+                lastBeep = 60
+                overlay.note("1 minute left!")
+            }
+        }
         popups.track(p, dt)
         pellets.tick(dt)
         snakes.tick(dt)
@@ -343,6 +400,11 @@ class ArenaSurface @JvmOverloads constructor(
                     buzz()
                 }
                 Beat.MEGA_FLASK -> overlay.note("x10 Feast spotted nearby! Check the map")
+                Beat.ZONE_SHRINK -> {
+                    sfx?.play(Sfx.Cue.ARRIVE, 0.9f)
+                    overlay.zoneAlarm()
+                    buzz()
+                }
                 Beat.FELL -> {
                     val s = a.snakes.getOrNull(h.who)
                     if (s != null && s.id == h.who && view.visible(h.x, h.y, 1500f)) snakes.fallen(s)
@@ -361,13 +423,17 @@ class ArenaSurface @JvmOverloads constructor(
         val summary = RunSummary(
             length = length,
             isBest = length > best,
-            rank = a.playerRank,
-            field = a.ranking.size + 1,
+            rank = if (a.mode == Mode.ZONE_ROYALE && !p.alive) a.placeAtDeath else a.playerRank,
+            field = if (a.mode == Mode.ZONE_ROYALE) a.snakes.size else a.ranking.size + 1,
             takedowns = p.kills,
             coins = p.coins,
             snacks = p.morsels,
             seconds = p.aliveFor.toInt(),
-            caughtBy = a.killerName
+            caughtBy = a.killerName,
+            mode = a.mode,
+            finished = a.over && p.alive,
+            won = a.won,
+            lostToZone = a.lostToZone
         )
         post { host?.onRoundOver(summary) }
     }
@@ -393,13 +459,14 @@ class ArenaSurface @JvmOverloads constructor(
         }
         view.frame()
         floor.draw(c, view)
+        overlay.zoneWorld(c, a, view)
         pellets.draw(c, a, view)
         snakes.drawGhosts(c, view)
         val lead = a.leader()
         for (s in a.snakes) {
-            if (!s.isPlayer) snakes.draw(c, s, view, quality, showName = s === lead || s.mass > 2000f)
+            if (!s.isPlayer) snakes.draw(c, s, view, quality, showName = s === lead || s.mass > 2000f, crowned = s === lead)
         }
-        snakes.draw(c, a.player, view, quality, showName = false)
+        snakes.draw(c, a.player, view, quality, showName = false, crowned = a.player === lead)
         popups.draw(c, a.player, view)
         overlay.draw(c, a, view, pad, stock, countdown)
     }
@@ -408,5 +475,7 @@ class ArenaSurface @JvmOverloads constructor(
         const val BLANK = 0xFF1C1033.toInt()
         const val COUNTDOWN = 3.5f
         const val FALL_HOLD = 0.8f
+        const val DEBUG_MIN_MASS = 10f
+        const val DEBUG_MAX_MASS = 200_000f
     }
 }

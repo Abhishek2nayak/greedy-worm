@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Toggle switched on: green track, white knob on the right. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><corners android:radius="999dp" /><gradient android:angle="270" android:startColor="#FF7CF05A" android:endColor="#FF22B33A" /><stroke android:width="3dp" android:color="#FF1C1033" /></shape></item>
+    <item android:width="30dp" android:height="30dp" android:gravity="end|center_vertical" android:right="5dp">
+        <shape android:shape="oval"><solid android:color="#FFFFFFFF" /><stroke android:width="2dp" android:color="#FFB8C4D0" /></shape>
+    </item>
+</layer-list>

@@ -1,0 +1,11 @@
+{
+  "name": "Doomsday",
+  "rarity": "legendary",
+  "unlock": { "type": "paid", "value": 0 },
+  "bodyColors": ["#b3123f", "#6e0a2a"],
+  "bodyPattern": "fade",
+  "motifColor": "#ff7a1a",
+  "motifGlow": true,
+  "edgeColor": "#d9cdb4",
+  "auraColor": "#ff2a1a"
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Popup title banner that sits over the panel's top edge. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="4dp">
+        <shape><corners android:radius="999dp" /><solid android:color="#FF0B3C9E" /><stroke android:width="3dp" android:color="#FF1C1033" /></shape>
+    </item>
+    <item android:bottom="4dp">
+        <shape><corners android:radius="999dp" /><gradient android:angle="270" android:startColor="#FF4FC3FF" android:endColor="#FF1E6FF0" /><stroke android:width="3dp" android:color="#FF1C1033" /></shape>
+    </item>
+</layer-list>

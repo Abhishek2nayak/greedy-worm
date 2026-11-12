@@ -23,8 +23,23 @@ class Look(
     val accent: Int = mix(colors[0], 0xFF000000.toInt(), 0.55f),
     val price: Int = 0,
     // How much further forward than a standard head this skin's head reaches, in body radii.
-    val snout: Float = 0f
+    val snout: Float = 0f,
+    // Image parts worn over the body. A skin with parts is drawn as one smooth tube rather than a stack of discs.
+    val parts: Parts? = null,
+    // Code-drawn head, icons and side pieces (sim/Vec.kt). Also drawn as one smooth tube.
+    val vec: Vec? = null
 ) {
+    // Drawn as one smooth tube rather than a stack of discs, so parts worn on it sit on a clean surface.
+    val tube: Boolean get() = parts != null || vec != null
+
+    val rarity: Rarity
+        get() = when {
+            price <= 600 -> Rarity.COMMON
+            price <= 1200 -> Rarity.RARE
+            price <= 2000 -> Rarity.EPIC
+            else -> Rarity.LEGENDARY
+        }
+
     fun colorAt(i: Int, count: Int): Int = when (pattern) {
         Pattern.BANDS -> colors[(i / band) % colors.size]
         Pattern.FADE -> {
@@ -78,8 +93,53 @@ class Look(
             Look(18, "Rainbow", intArrayOf(
                 0xFFE53935.toInt(), 0xFFFF8F1F.toInt(), 0xFFFFD43B.toInt(), 0xFF4CC94C.toInt(),
                 0xFF2EA8FF.toInt(), 0xFF5B5BE8.toInt(), 0xFFB04DE8.toInt()
-            ), Pattern.BANDS, 3, marks = Marks.NONE, price = 1000)
+            ), Pattern.BANDS, 3, marks = Marks.NONE, price = 1000),
+            // Code-drawn skins from the Skin Lab: a head in the body's own style, icons along the back, side pieces.
+            Look(19, "Doomsday", intArrayOf(0xFF2E1414.toInt(), 0xFF120808.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFF2A1A.toInt(), price = 5000,
+                vec = Vec(VHead.DOOM, VMotif.CRACK, 0xFFFF5A1F.toInt(), 1.05f, 1.9f, true,
+                    VEdge.RIDGE, 0xFFFF7B2E.toInt(), 0xFFFF2A1A.toInt())),
+            Look(20, "Arrow Rush", intArrayOf(0xFF22E39A.toInt(), 0xFF0A6F6A.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFF3DFFB0.toInt(), price = 3500,
+                vec = Vec(VHead.BULLET, VMotif.ARROW, 0xFFF4FFF9.toInt(), 0.8f, 1.25f, false,
+                    VEdge.FINS, 0xFFB8FFE0.toInt(), 0xFF3DFFB0.toInt())),
+            // Sticker skins: drawn body plus image parts from art/skins/. Kept out of the shop (see SHOP).
+            Look(21, "Jugaad Auto", intArrayOf(0xFFFFC83D.toInt(), 0xFF1E1E24.toInt()), Pattern.BANDS, 3,
+                marks = Marks.NONE, accent = 0xFFFFB21F.toInt(), price = 3500,
+                parts = Parts(Mask.AUTO, Motif.MARIGOLD, 0xFFFF7A1A.toInt(), Fin.NIMBU, 0xFFB6E03A.toInt())),
+            Look(22, "Six Hitter", intArrayOf(0xFFF4F1E6.toInt(), 0xFF1F3FA8.toInt()), Pattern.BANDS, 3,
+                marks = Marks.NONE, accent = 0xFF4FA3FF.toInt(), price = 3000,
+                parts = Parts(Mask.CRICKET, Motif.BALL, 0xFFE8283C.toInt(), Fin.BAT, 0xFFE0B878.toInt())),
+            Look(23, "Trishul Tandav", intArrayOf(0xFF2D40A0.toInt(), 0xFF121A4D.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFC83D.toInt(), price = 4000,
+                vec = Vec(VHead.THIRD_EYE, VMotif.TRISHUL, 0xFFFFC83D.toInt(), 0.95f, 2.3f, false,
+                    null, 0xFFFFC83D.toInt(), 0xFFFF9D2E.toInt())),
+            Look(24, "Kaanta King", intArrayOf(0xFF4A8C2F.toInt(), 0xFF2C5C1C.toInt()), Pattern.BANDS, 3,
+                marks = Marks.NONE, accent = 0xFF9CFF4A.toInt(), price = 3000,
+                vec = Vec(VHead.THORN, VMotif.DOTS, 0xFF1B3510.toInt(), 0.9f, 1.6f, false,
+                    VEdge.SPIKES, 0xFFEFE6C4.toInt(), 0xFF9CFF4A.toInt())),
+            Look(25, "Bijli Bolt", intArrayOf(0xFF6A2EE0.toInt(), 0xFF2A0F73.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFE53D.toInt(), price = 3500,
+                vec = Vec(VHead.ROBOT, VMotif.BOLT, 0xFFFFE53D.toInt(), 1.0f, 1.7f, true,
+                    VEdge.THORNS, 0xFFC9B6FF.toInt(), 0xFFFFE53D.toInt())),
+            Look(26, "Diwali Patakha", intArrayOf(0xFFE8283C.toInt(), 0xFFFFB21F.toInt()), Pattern.BANDS, 3,
+                marks = Marks.NONE, accent = 0xFFFFCF3D.toInt(), price = 3000,
+                vec = Vec(VHead.ROCKET, VMotif.STAR, 0xFFFFF6C9.toInt(), 0.8f, 1.8f, true,
+                    null, 0xFFFFF6C9.toInt(), 0xFFFFCF3D.toInt())),
+            Look(27, "Meow Meow", intArrayOf(0xFFFF7AC8.toInt(), 0xFF7A5CFF.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFE0F2.toInt(), price = 2200,
+                vec = Vec(VHead.CAT, VMotif.STAR, 0xFFFFF4FA.toInt(), 0.7f, 1.9f, false,
+                    null, 0xFFFFFFFF.toInt(), 0xFFFF9EC7.toInt())),
+            Look(28, "Alien Bhai", intArrayOf(0xFF3DD68C.toInt(), 0xFF14532D.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFB8FF3D.toInt(), price = 2500,
+                vec = Vec(VHead.CYCLOPS, VMotif.DOTS, 0xFFC8FFD8.toInt(), 0.9f, 1.6f, false,
+                    null, 0xFF7CF0B0.toInt(), 0xFFB8FF3D.toInt()))
         )
+
+        // The player's own skin from the Skin Studio. It isn't in ALL, so bots never wear it and the shop never sells it.
+        const val CUSTOM_ID = 100
+        var custom: Look = Look(CUSTOM_ID, "My Worm", intArrayOf(0xFFB54BFF.toInt(), 0xFF1FA2FF.toInt()), Pattern.FADE,
+            marks = Marks.NONE, parts = Parts())
 
         private val WILD = intArrayOf(
             0xFFFF6B6B.toInt(), 0xFFFFA94D.toInt(), 0xFFFFD43B.toInt(), 0xFF8CE99A.toInt(),
@@ -89,10 +149,14 @@ class Look(
 
         private val WILD_MARKS = arrayOf(Marks.SCALES, Marks.SCALES, Marks.DIAMONDS, Marks.STRIPES, Marks.SPOTS, Marks.NONE)
 
-        fun byId(id: Int): Look = ALL.getOrElse(id) { ALL[0] }
+        fun byId(id: Int): Look = if (id == CUSTOM_ID) custom else ALL.getOrElse(id) { ALL[0] }
+
+        // Skins on sale in the shop and worn by bots. Sticker skins (parts with a head image) stay out until their art is
+        // redrawn as matching head and body pieces: a big head picture on a plain tube reads as a helmet, not a worm.
+        val SHOP: List<Look> = ALL.filter { it.parts?.mask == null }
 
         fun wild(rng: Random): Look {
-            if (rng.nextFloat() < 0.35f) return ALL[rng.nextInt(ALL.size)]
+            if (rng.nextFloat() < 0.35f) return SHOP[rng.nextInt(SHOP.size)]
             val a = WILD[rng.nextInt(WILD.size)]
             var b = WILD[rng.nextInt(WILD.size)]
             if (b == a) b = WILD[(WILD.indexOf(a) + 3) % WILD.size]
@@ -112,4 +176,12 @@ class Look(
             return (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
         }
     }
+}
+
+// How special a skin is, shown as a coloured tag in the shop. Read from its price so the two never disagree.
+enum class Rarity(val color: Int) {
+    COMMON(0xFF8A90A8.toInt()),
+    RARE(0xFF2E9BFF.toInt()),
+    EPIC(0xFFB54BFF.toInt()),
+    LEGENDARY(0xFFFFB21F.toInt())
 }

@@ -1,0 +1,11 @@
+{
+  "name": "Jugaad Auto",
+  "rarity": "epic",
+  "unlock": { "type": "paid", "value": 0 },
+  "bodyColors": ["#ffc83d", "#1e1e24"],
+  "bodyPattern": "bands",
+  "motifColor": "#ff7a1a",
+  "motifGlow": false,
+  "edgeColor": "#b6e03a",
+  "auraColor": "#ffb21f"
+}

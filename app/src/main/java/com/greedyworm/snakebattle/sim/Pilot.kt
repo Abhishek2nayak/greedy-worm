@@ -134,9 +134,9 @@ class Pilot(private val rng: Random) {
             if (restLeft <= 0f) {
                 wandering = true
                 val a = rng.nextFloat() * Mathx.TAU
-                val r = sqrt(rng.nextFloat()) * Tune.ARENA_RADIUS * Tune.BOT_WANDER_SPAN
-                wanderX = Tune.CENTER + cos(a) * r
-                wanderY = Tune.CENTER + sin(a) * r
+                val r = sqrt(rng.nextFloat()) * arena.safeR * Tune.BOT_WANDER_SPAN
+                wanderX = arena.safeX + cos(a) * r
+                wanderY = arena.safeY + sin(a) * r
                 aimAt(me, wanderX, wanderY, -1)
             }
         } else if (Mathx.d2(me.hx, me.hy, wanderX, wanderY) <= Tune.BOT_WANDER_ARRIVE * Tune.BOT_WANDER_ARRIVE) {
@@ -146,7 +146,7 @@ class Pilot(private val rng: Random) {
 
         if (alert) bounceBodies(arena, me)
         sprint(arena, me, dt)
-        bounceRim(me)
+        bounceRim(arena, me)
         applyForce(me, dt)
     }
 
@@ -303,15 +303,24 @@ class Pilot(private val rng: Random) {
     }
 
     // The margin grows with speed so a sprinting bot still has room to turn.
-    private fun bounceRim(me: Snake) {
-        val dx = me.hx - Tune.CENTER
-        val dy = me.hy - Tune.CENTER
+    // Inside a closing zone the margin is wider, and a bot caught outside heads straight back in.
+    private fun bounceRim(arena: Arena, me: Snake) {
+        val dx = me.hx - arena.safeX
+        val dy = me.hy - arena.safeY
         val d = sqrt(dx * dx + dy * dy)
-        val margin = Tune.BOT_RIM_MARGIN * me.speed / Tune.CRUISE_SPEED
-        if (d < Tune.ARENA_RADIUS - margin || d < 1f) return
-        forceX -= dx / d * Tune.BOT_RIM_PUSH
-        forceY -= dy / d * Tune.BOT_RIM_PUSH
+        val zoned = arena.mode == Mode.ZONE_ROYALE
+        var margin = Tune.BOT_RIM_MARGIN * me.speed / Tune.CRUISE_SPEED
+        if (zoned) margin += ZONE_MARGIN + me.radius * 4f
+        val edge = arena.safeR
+        if (d < edge - margin || d < 1f) return
+        val push = if (zoned && d > edge) Tune.BOT_RIM_PUSH * ZONE_OUTSIDE_PUSH else Tune.BOT_RIM_PUSH
+        forceX -= dx / d * push
+        forceY -= dy / d * push
         forceOn = true
+        if (zoned && d > edge && wandering) {
+            wanderX = arena.safeX
+            wanderY = arena.safeY
+        }
     }
 
     private fun applyForce(me: Snake, dt: Float) {
@@ -329,5 +338,7 @@ class Pilot(private val rng: Random) {
         const val LOOK_DROPS = 0
         const val LOOK_LOOT = 1
         const val LOOK_FOOD = 2
+        const val ZONE_MARGIN = 250f
+        const val ZONE_OUTSIDE_PUSH = 4f
     }
 }

@@ -19,12 +19,15 @@ android {
         applicationId = "com.greedyworm.snakebattle"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.2.2"
+        versionCode = 8
+        versionName = "1.2.4"
         // AdMob: release builds use the real IDs, debug builds Google's test IDs so taps never count.
-        manifestPlaceholders["admobAppId"] = "ca-app-pub-2076062853766957~9979413782"
-        buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-2076062853766957/3222433747\"")
-        buildConfigField("String", "AD_REVIVE", "\"ca-app-pub-2076062853766957/8656217113\"")
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-8461892248802427~6190962576"
+        buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-8461892248802427/3895971729\"")
+        buildConfigField("String", "AD_REVIVE", "\"ca-app-pub-8461892248802427/5016326759\"")
+        buildConfigField("String", "AD_BANNER", "\"ca-app-pub-8461892248802427/6171440415\"")
+        buildConfigField("String", "AD_COIN_REWARD", "\"ca-app-pub-8461892248802427/2745386637\"")
+        buildConfigField("String", "AD_POWER_UP", "\"ca-app-pub-8461892248802427/1049161587\"")
     }
 
     signingConfigs {
@@ -53,6 +56,9 @@ android {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "AD_REVIVE", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "AD_BANNER", "\"ca-app-pub-3940256099942544/6300978111\"")
+            buildConfigField("String", "AD_COIN_REWARD", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "AD_POWER_UP", "\"ca-app-pub-3940256099942544/5224354917\"")
         }
     }
 

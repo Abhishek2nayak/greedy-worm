@@ -1,24 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One skin in the shop grid: rarity tag, the worm, its name and price or state. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+    android:layout_width="0dp"
     android:layout_height="wrap_content"
-    android:layout_marginStart="6dp"
-    android:layout_marginEnd="6dp"
+    android:layout_columnWeight="1"
+    android:layout_margin="5dp"
+    android:background="@drawable/row_glass"
     android:gravity="center_horizontal"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:paddingBottom="6dp">
+
+    <TextView
+        android:id="@+id/lookRarity"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="sans-serif-black"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:textColor="@color/text_main"
+        android:textSize="10sp"
+        android:textStyle="bold" />
 
     <com.greedyworm.snakebattle.ui.LookSwatch
         android:id="@+id/swatch"
-        android:layout_width="150dp"
-        android:layout_height="92dp"
+        android:layout_width="match_parent"
+        android:layout_height="70dp"
         android:clickable="true"
         android:focusable="true" />
 
     <TextView
         android:id="@+id/lookName"
-        style="@style/ChipText"
-        android:layout_marginTop="4dp"
-        android:textSize="14sp" />
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-black"
+        android:maxLines="1"
+        android:shadowColor="#FF1C1033"
+        android:shadowDy="2"
+        android:shadowRadius="1"
+        android:textColor="@color/text_main"
+        android:textSize="13sp" />
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -28,17 +49,18 @@
 
         <ImageView
             android:id="@+id/lookCoin"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
             android:layout_marginEnd="4dp"
             android:importantForAccessibility="no"
             android:src="@drawable/coin" />
 
         <TextView
             android:id="@+id/lookPrice"
-            style="@style/ChipText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:fontFamily="sans-serif-black"
             android:textColor="@color/sun"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

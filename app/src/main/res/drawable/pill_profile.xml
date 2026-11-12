@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark navy pill behind the name, coins and level bar. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="999dp" />
+    <gradient android:angle="270" android:startColor="#FF2B2470" android:endColor="#FF171042" />
+    <stroke android:width="3dp" android:color="#FF5F55C9" />
+</shape>

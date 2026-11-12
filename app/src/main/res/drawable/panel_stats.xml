@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deep blue card with a light rim, for the stats and other info blocks. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="4dp">
+        <shape><corners android:radius="22dp" /><solid android:color="#FF120A38" /><stroke android:width="3dp" android:color="#FF1C1033" /></shape>
+    </item>
+    <item android:bottom="4dp">
+        <shape><corners android:radius="22dp" /><gradient android:angle="270" android:startColor="#FF3B3FB8" android:endColor="#FF24207A" /><stroke android:width="3dp" android:color="#FF1C1033" /></shape>
+    </item>
+    <item android:bottom="7dp" android:left="3dp" android:right="3dp" android:top="3dp">
+        <shape><corners android:radius="20dp" /><solid android:color="#00000000" /><stroke android:width="2dp" android:color="#806E8BFF" /></shape>
+    </item>
+</layer-list>

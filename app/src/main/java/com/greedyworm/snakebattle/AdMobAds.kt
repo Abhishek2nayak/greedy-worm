@@ -5,8 +5,11 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.FrameLayout
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -18,17 +21,19 @@ import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 
-// AdMob behind the Ads interface. An interstitial plays on every few round breaks, never sooner than a minute after
-// the last one; a rewarded ad backs the free revive. Each ad is loaded again as soon as the previous one closes.
 class AdMobAds private constructor(private val app: Context) : Ads {
 
     private val main = Handler(Looper.getMainLooper())
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
+    private var coinRewarded: RewardedAd? = null
+    private var powerRewarded: RewardedAd? = null
     private var breaks = 0
     private var lastShown = 0L
 
     override val rewardReady: Boolean get() = rewarded != null
+    override val coinRewardReady: Boolean get() = coinRewarded != null
+    override val powerRewardReady: Boolean get() = powerRewarded != null
 
     override fun roundBreak(activity: Activity, next: () -> Unit) {
         breaks++
@@ -55,27 +60,62 @@ class AdMobAds private constructor(private val app: Context) : Ads {
     }
 
     override fun showReward(activity: Activity, rewarded: () -> Unit, closed: () -> Unit) {
-        val ad = this.rewarded
+        showRewardedAd(this.rewarded, activity, rewarded, closed) {
+            this.rewarded = null
+            loadRewarded()
+        }
+    }
+
+    override fun showCoinReward(activity: Activity, rewarded: () -> Unit, closed: () -> Unit) {
+        showRewardedAd(this.coinRewarded, activity, rewarded, closed) {
+            this.coinRewarded = null
+            loadCoinRewarded()
+        }
+    }
+
+    override fun showPowerReward(activity: Activity, rewarded: () -> Unit, closed: () -> Unit) {
+        showRewardedAd(this.powerRewarded, activity, rewarded, closed) {
+            this.powerRewarded = null
+            loadPowerRewarded()
+        }
+    }
+
+    private inline fun showRewardedAd(
+        ad: RewardedAd?,
+        activity: Activity,
+        crossinline rewarded: () -> Unit,
+        crossinline closed: () -> Unit,
+        crossinline onConsumed: () -> Unit
+    ) {
         if (ad == null) {
             closed()
             return
         }
-        this.rewarded = null
+        onConsumed()
         var earned = false
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 lastShown = SystemClock.elapsedRealtime()
                 if (earned) rewarded()
                 closed()
-                loadRewarded()
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 closed()
-                loadRewarded()
             }
         }
         ad.show(activity) { earned = true }
+    }
+
+    fun loadBanner(container: FrameLayout) {
+        if (BuildConfig.AD_BANNER.isEmpty()) return
+        val adView = AdView(container.context).apply {
+            setAdSize(AdSize.BANNER)
+            adUnitId = BuildConfig.AD_BANNER
+        }
+        container.removeAllViews()
+        container.addView(adView)
+        adView.loadAd(AdRequest.Builder().build())
     }
 
     private fun begin() {
@@ -84,6 +124,8 @@ class AdMobAds private constructor(private val app: Context) : Ads {
                 main.post {
                     loadInterstitial()
                     loadRewarded()
+                    loadCoinRewarded()
+                    loadPowerRewarded()
                 }
             }
         }.start()
@@ -117,6 +159,34 @@ class AdMobAds private constructor(private val app: Context) : Ads {
             })
     }
 
+    private fun loadCoinRewarded() {
+        if (BuildConfig.AD_COIN_REWARD.isEmpty()) return
+        RewardedAd.load(app, BuildConfig.AD_COIN_REWARD, AdRequest.Builder().build(),
+            object : RewardedAdLoadCallback() {
+                override fun onAdLoaded(ad: RewardedAd) {
+                    coinRewarded = ad
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    main.postDelayed({ loadCoinRewarded() }, RETRY_MS)
+                }
+            })
+    }
+
+    private fun loadPowerRewarded() {
+        if (BuildConfig.AD_POWER_UP.isEmpty()) return
+        RewardedAd.load(app, BuildConfig.AD_POWER_UP, AdRequest.Builder().build(),
+            object : RewardedAdLoadCallback() {
+                override fun onAdLoaded(ad: RewardedAd) {
+                    powerRewarded = ad
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    main.postDelayed({ loadPowerRewarded() }, RETRY_MS)
+                }
+            })
+    }
+
     companion object {
         private const val BREAKS_PER_AD = 3
         private const val MIN_GAP_MS = 60_000L
@@ -124,7 +194,6 @@ class AdMobAds private constructor(private val app: Context) : Ads {
 
         private var started: AdMobAds? = null
 
-        // Asks for consent where the law needs it (EEA, UK), then starts AdMob once ads may be requested.
         fun start(activity: Activity) {
             if (started != null) return
             val ads = AdMobAds(activity.applicationContext)
@@ -141,6 +210,8 @@ class AdMobAds private constructor(private val app: Context) : Ads {
             }, { go() })
             go()
         }
+
+        fun instance(): AdMobAds? = started
 
         fun privacyOptionsRequired(context: Context): Boolean =
             UserMessagingPlatform.getConsentInformation(context).privacyOptionsRequirementStatus ==

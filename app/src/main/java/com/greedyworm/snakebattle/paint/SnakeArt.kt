@@ -28,13 +28,22 @@ class SnakeArt {
     private var sideX = 0f
     private var sideY = 0f
 
+    // Told about each run of the tube as it is finished, samples hi down to lo: under() before it is drawn, over()
+    // after, so whatever it adds is layered with that run.
+    interface RunHook {
+        fun under(hi: Int, lo: Int)
+        fun over(hi: Int, lo: Int)
+    }
+
     fun body(
         c: Canvas, look: Look, total: Int, n: Int,
-        xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, glow: Float, time: Float = 0f
+        xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, glow: Float, time: Float = 0f,
+        hook: RunHook? = null
     ) {
         if (n < 2) return
         underlay(c, look, total, n, xs, ys, rs, glow, idx)
-        if (!look.crest.snakeHead) {
+        // Skins with image parts are one smooth tube, so their stickers sit on a clean surface.
+        if (!look.crest.snakeHead && !look.tube) {
             discs(c, look, total, n, xs, ys, rs, idx, time)
             return
         }
@@ -44,7 +53,9 @@ class SnakeArt {
         var hi = n - 1
         while (hi >= 1) {
             val lo = maxOf(1, hi - TUBE_RUN + 1)
+            hook?.under(hi, lo)
             tube(c, look, total, n, xs, ys, rs, idx, hi, lo, butt = hi < n - 1 && hi > lo)
+            hook?.over(hi, lo)
             hi = lo - 1
         }
         line.strokeCap = Paint.Cap.ROUND
@@ -156,7 +167,9 @@ class SnakeArt {
         c: Canvas, look: Look, total: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray,
         hi: Int, lo: Int, butt: Boolean, width: Float, shift: Float, dark: Float
     ) {
-        if (look.pattern != Pattern.BANDS) {
+        // Skins with image parts take the continuous-stroke way below even when faded: round-capped segments leave a
+        // crescent of rim showing at every run's seam, which reads as a scratch across a smooth glossy tube.
+        if (look.pattern != Pattern.BANDS && !look.tube) {
             for (k in hi downTo lo) { cap(k == hi && butt); shifted(c, xs, ys, k, rs[k], width, shift, shade(look, idx[k], total, dark)) }
             return
         }

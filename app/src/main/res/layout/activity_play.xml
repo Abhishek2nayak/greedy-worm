@@ -96,6 +96,7 @@
             android:padding="20dp">
 
             <TextView
+                android:id="@+id/summaryTitle"
                 style="@style/ChipText"
                 android:fontFamily="sans-serif-black"
                 android:text="@string/round_over"
@@ -211,6 +212,15 @@
                     android:text="@string/play_again"
                     android:textColor="@color/ink" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/powerAgainButton"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/pill_green"
+                android:text="@string/power_play_again"
+                android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>
 
