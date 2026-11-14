@@ -156,7 +156,36 @@ class SkinSprites(private val res: Resources) {
                 intArrayOf(0xFF7CC8FF.toInt(), 0xFFFFB3D1.toInt(), 0xFFFFFFFF.toInt())),
             30 to pixel(R.drawable.head_surya, R.drawable.body_surya, R.drawable.tail_surya, R.drawable.card_surya,
                 0.02f, 3.639f, 1.44f, 0.831f, 0.165f,
-                intArrayOf(0xFFFFC21F.toInt(), 0xFFFF7A1A.toInt(), 0xFFFFE680.toInt()))
+                intArrayOf(0xFFFFC21F.toInt(), 0xFFFF7A1A.toInt(), 0xFFFFE680.toInt())),
+            // Reference triplets: measured by tools/prep_reference_skins.py.
+            // The card composer shares these measurements via art/skins/reference_specs.json.
+            31 to pixel(R.drawable.head_cherry_racer, R.drawable.body_cherry_racer, R.drawable.tail_cherry_racer, R.drawable.card_cherry_racer,
+                0f, 6.3125f, 1.705729f, 0.876046f, 0.123954f,
+                intArrayOf(0xFFFF3F60.toInt(), 0xFFFFE8BC.toInt())),
+            32 to pixel(R.drawable.head_doodle_blue, R.drawable.body_doodle_blue, R.drawable.tail_doodle_blue, R.drawable.card_doodle_blue,
+                0f, 5.723958f, 1.846354f, 0.870034f, 0.129966f,
+                intArrayOf(0xFF27BCEE.toInt(), 0xFFD4F8FF.toInt())),
+            33 to pixel(R.drawable.head_doodle_orange, R.drawable.body_doodle_orange, R.drawable.tail_doodle_orange, R.drawable.card_doodle_orange,
+                0f, 4.489583f, 1.710938f, 0.873026f, 0.126974f,
+                intArrayOf(0xFFFF6A1A.toInt(), 0xFFFFE4AB.toInt())),
+            34 to pixel(R.drawable.head_geometric, R.drawable.body_geometric, R.drawable.tail_geometric, R.drawable.card_geometric,
+                0f, 8.114583f, 2.3125f, 0.864407f, 0.135593f,
+                intArrayOf(0xFF15DDE8.toInt(), 0xFF6230D9.toInt(), 0xFFFF729D.toInt())),
+            35 to pixel(R.drawable.head_orange_crab, R.drawable.body_orange_crab, R.drawable.tail_orange_crab, R.drawable.card_orange_crab,
+                0f, 4.166667f, 1.567708f, 0.871237f, 0.128763f,
+                intArrayOf(0xFFFF831F.toInt(), 0xFFFFDA73.toInt())),
+            36 to pixel(R.drawable.head_pink_python, R.drawable.body_pink_python, R.drawable.tail_pink_python, R.drawable.card_pink_python,
+                0f, 5.911458f, 1.645833f, 0.886068f, 0.113932f,
+                intArrayOf(0xFFFF4F9F.toInt(), 0xFFFFD4E5.toInt())),
+            37 to pixel(R.drawable.head_retro_lcd, R.drawable.body_retro_lcd, R.drawable.tail_retro_lcd, R.drawable.card_retro_lcd,
+                0f, 4.791667f, 1.294271f, 0.878635f, 0.121365f,
+                intArrayOf(0xFFCEC146.toInt(), 0xFF9C9439.toInt())),
+            38 to pixel(R.drawable.head_sharkbite, R.drawable.body_sharkbite, R.drawable.tail_sharkbite, R.drawable.card_sharkbite,
+                0f, 6.453125f, 1.463542f, 0.873774f, 0.126226f,
+                intArrayOf(0xFF85C5E8.toInt(), 0xFF387BB7.toInt())),
+            39 to pixel(R.drawable.head_soldier_armor, R.drawable.body_soldier_armor, R.drawable.tail_soldier_armor, R.drawable.card_soldier_armor,
+                0f, 4.963542f, 1.721354f, 0.820930f, 0.179070f,
+                intArrayOf(0xFFACA773.toInt(), 0xFFFFBB39.toInt()))
         )
 
         // [neckLength] is the head image's width in body radii when its neck is exactly as wide as the body.

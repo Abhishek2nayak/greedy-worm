@@ -7,6 +7,7 @@ Run from the repo root:
 Keep SPECS in step with SkinSprites.pixel(): headLength = neckLength * HEAD_FIT / skull.
 """
 import math
+import json
 import pathlib
 import sys
 from PIL import Image
@@ -31,6 +32,14 @@ SPECS = {
     "surya": spec(0.02, 3.639, 1.44, 0.831, 0.165),
 }
 
+# Measured by prep_reference_skins.py, shared with the runtime's reference sets.
+reference_specs = ROOT / "art/skins/reference_specs.json"
+REFERENCE_NAMES = set()
+if reference_specs.exists():
+    for name, measurements in json.loads(reference_specs.read_text()).items():
+        SPECS[name] = spec(**measurements)
+        REFERENCE_NAMES.add(name)
+
 
 def place(canvas, img, ax, ay, scale, angle, x, y):
     w, h = img.size
@@ -53,12 +62,15 @@ def worm(name, W, H, r, n, wave):
     tail = Image.open(f"{RES}/tail_{name}.webp")
     step = 0.6 * r
     pts = []
+    # Reference tails are deliberately long. Render with overscan, then fit the
+    # complete silhouette instead of cutting the tip off at the card's edge.
+    pad = W if name in REFERENCE_NAMES else 0
     x0 = W * 0.82
     for i in range(n):
         x = x0 - i * step * 0.97
         y = H / 2 + math.sin(i * wave) * H * 0.18
-        pts.append((x, y))
-    c = Image.new("RGBA", (W, H))
+        pts.append((x + pad, y + pad))
+    c = Image.new("RGBA", (W + pad * 2, H + pad * 2))
     lx, ly = pts[-1]
     px, py = pts[-2]
     away = math.atan2(ly - py, lx - px)
@@ -80,6 +92,12 @@ def worm(name, W, H, r, n, wave):
     bx = hx - math.cos(hd) * r * s["headBack"]
     by = hy - math.sin(hd) * r * s["headBack"]
     place(c, head, s["headNeckX"] * head.width, head.height / 2, r * s["headLength"] / head.width, hd, bx, by)
+    if pad:
+        c = c.crop(c.getbbox())
+        c.thumbnail((W - 24, H - 24), Image.Resampling.LANCZOS)
+        fitted = Image.new("RGBA", (W, H))
+        fitted.alpha_composite(c, ((W - c.width) // 2, (H - c.height) // 2))
+        return fitted
     return c
 
 

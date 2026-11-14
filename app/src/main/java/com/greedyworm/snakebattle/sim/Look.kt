@@ -136,7 +136,26 @@ class Look(
             Look(29, "Baby Boy", intArrayOf(0xFF7CC0F2.toInt(), 0xFF5AA6E6.toInt()), Pattern.FADE,
                 marks = Marks.SPOTS, accent = 0xFFFFFFFF.toInt(), price = 2500),
             Look(30, "Surya Dev", intArrayOf(0xFFFFA21F.toInt(), 0xFFFF6A12.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFFFFE680.toInt(), price = 4500)
+                marks = Marks.NONE, accent = 0xFFFFE680.toInt(), price = 4500),
+            // Matching painted triplets imported from app/reference/outputs. Keep IDs stable for saved selections.
+            Look(31, "Cherry Racer", intArrayOf(0xFFD90B30.toInt(), 0xFFFFE8BC.toInt()), Pattern.BANDS,
+                marks = Marks.NONE, accent = 0xFFFF3F60.toInt(), price = 2500, snout = 2.07f),
+            Look(32, "Doodle Blue", intArrayOf(0xFF27BCEE.toInt(), 0xFF75DCFF.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFFFFF.toInt(), price = 1800, snout = 1.41f),
+            Look(33, "Doodle Orange", intArrayOf(0xFFFF5815.toInt(), 0xFFFF8B28.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFF0C8.toInt(), price = 1800, snout = 0.89f),
+            Look(34, "Geometric", intArrayOf(0xFF15DDE8.toInt(), 0xFF6230D9.toInt(), 0xFFFF729D.toInt()), Pattern.BANDS,
+                marks = Marks.DIAMONDS, accent = 0xFF33EFFF.toInt(), price = 3500, snout = 1.86f),
+            Look(35, "Orange Crab", intArrayOf(0xFFFF831F.toInt(), 0xFFFFB64C.toInt()), Pattern.FADE,
+                marks = Marks.SCALES, accent = 0xFFFFDA73.toInt(), price = 2500, snout = 0.92f),
+            Look(36, "Pink Python", intArrayOf(0xFFE9368B.toInt(), 0xFFFFB5D2.toInt()), Pattern.FADE,
+                marks = Marks.SPOTS, accent = 0xFFFFD4E5.toInt(), price = 3000, snout = 1.95f),
+            Look(37, "Retro LCD", intArrayOf(0xFF393510.toInt(), 0xFF68601C.toInt()), Pattern.BANDS,
+                marks = Marks.NONE, accent = 0xFFCEC146.toInt(), price = 2200, snout = 2.07f),
+            Look(38, "Sharkbite", intArrayOf(0xFF214A78.toInt(), 0xFF85C5E8.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFD9F3FF.toInt(), price = 3500, snout = 2.85f),
+            Look(39, "Soldier Armor", intArrayOf(0xFF5B623B.toInt(), 0xFFA6A06A.toInt()), Pattern.FADE,
+                marks = Marks.SCALES, accent = 0xFFFFBB39.toInt(), price = 3000, snout = 1.17f)
         )
 
         // The player's own skin from the Skin Studio. It isn't in ALL, so bots never wear it and the shop never sells it.
