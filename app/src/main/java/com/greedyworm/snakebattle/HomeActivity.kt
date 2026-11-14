@@ -19,6 +19,7 @@ import com.greedyworm.snakebattle.paint.SkinSprites
 import com.greedyworm.snakebattle.paint.StickerArt
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Rarity
+import com.greedyworm.snakebattle.ui.Daily
 import com.greedyworm.snakebattle.ui.Juice
 import com.greedyworm.snakebattle.ui.LookSwatch
 import com.greedyworm.snakebattle.ui.Profile
@@ -36,7 +37,7 @@ class HomeActivity : AppCompatActivity() {
         ui = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(ui.root)
         profile = Profile(this)
-        music = Music(this, R.raw.music_loop2, 0.6f)
+        music = Music(this, R.raw.music_home, 0.6f)
         goFullscreen(ui.root)
 
         ui.nameInput.setText(profile.nickname)
@@ -129,6 +130,7 @@ class HomeActivity : AppCompatActivity() {
         if (ui.skinsSheet.visibility == View.VISIBLE) showSkins()
         music.enabled = profile.musicOn
         refreshAdCoins()
+        showDaily()
     }
 
     override fun onPause() {
@@ -294,7 +296,10 @@ class HomeActivity : AppCompatActivity() {
         val chips = listOf(ui.modeClassic, ui.modeTimeRush, ui.modeZone)
         val m = profile.mode.coerceIn(0, chips.size - 1)
         chips.forEachIndexed { i, chip ->
-            chip.setBackgroundResource(if (i == m) R.drawable.btn_gold else R.drawable.tile_purple)
+            chip.setBackgroundResource(if (i == m) R.drawable.chip_on else R.drawable.chip_off)
+            // Setting a background replaces the view's padding with the drawable's, so restore the chip's own.
+            val side = (14 * resources.displayMetrics.density).toInt()
+            chip.setPaddingRelative(side, 0, side, (3 * resources.displayMetrics.density).toInt())
             chip.setTextColor(getColor(if (i == m) R.color.text_main else R.color.text_soft))
         }
         ui.modeHint.setText(when (m) {
@@ -320,6 +325,24 @@ class HomeActivity : AppCompatActivity() {
                 .putExtra(PlayActivity.EXTRA_AD_POWER, true)
                 .putExtra(PlayActivity.EXTRA_MODE, profile.mode))
         }, closed = {})
+    }
+
+    private fun showDaily() {
+        val d = profile.daily
+        val t = d.task
+        val p = d.progress
+        ui.dailyFlame.text = if (d.streak > 0) getString(R.string.daily_streak, d.streak) else "🔥"
+        ui.dailyTitle.text = if (d.done) getString(R.string.daily_title_done) else getString(R.string.daily_title, d.reward)
+        ui.dailyText.text = when (t.kind) {
+            Daily.Kind.LENGTH -> getString(R.string.daily_length, Score.indian(t.target.toLong()), Score.indian(p.toLong()))
+            Daily.Kind.TAKEDOWNS -> getString(R.string.daily_takedowns, t.target, minOf(p, t.target))
+            Daily.Kind.ROUNDS -> getString(R.string.daily_rounds, t.target, minOf(p, t.target))
+            Daily.Kind.COINS -> getString(R.string.daily_coins, t.target, minOf(p, t.target))
+            Daily.Kind.TIME_RUSH_TOP -> getString(R.string.daily_time_rush, t.target)
+            Daily.Kind.ZONE_TOP -> getString(R.string.daily_zone, t.target)
+            Daily.Kind.BOSS -> getString(R.string.daily_boss)
+        }
+        ui.dailyCard.alpha = if (d.done) 0.7f else 1f
     }
 
     private fun refreshAdCoins() {

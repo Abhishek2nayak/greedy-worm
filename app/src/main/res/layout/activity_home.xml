@@ -227,7 +227,7 @@
             style="@style/MenuTile"
             android:background="@drawable/tile_blue">
 
-            <TextView style="@style/MenuTileIcon" android:text="👕" />
+            <ImageView style="@style/MenuTileImage" android:src="@drawable/icon_tshirt" />
             <TextView style="@style/MenuTileLabel" android:text="@string/tile_skins" />
         </LinearLayout>
 
@@ -269,7 +269,7 @@
             android:layout_marginTop="8dp"
             android:background="@drawable/tile_pink">
 
-            <TextView style="@style/MenuTileIcon" android:text="🎁" />
+            <ImageView style="@style/MenuTileImage" android:src="@drawable/pic_gift" />
             <TextView style="@style/MenuTileLabel" android:text="@string/tile_shop" />
         </LinearLayout>
     </LinearLayout>
@@ -467,6 +467,53 @@
                 <ImageView style="@style/StatRowIcon" android:src="@drawable/icon_flag" />
                 <TextView style="@style/StatRowLabel" android:text="@string/stat_rounds" />
                 <TextView android:id="@+id/roundsValue" style="@style/StatRowValue" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/dailyCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/panel_stats"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/dailyFlame"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:gravity="center"
+                android:textColor="@color/sun"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/dailyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:textColor="@color/sun"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/dailyText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="2"
+                    android:textColor="@color/text_main"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 

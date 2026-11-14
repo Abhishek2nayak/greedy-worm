@@ -40,7 +40,9 @@ data class RunSummary(
     // The round was decided while the player was still in it: Time Rush ran out, or the player won Zone Royale.
     val finished: Boolean = false,
     val won: Boolean = false,
-    val lostToZone: Boolean = false
+    val lostToZone: Boolean = false,
+    val lostToRed: Boolean = false,
+    val bosses: Int = 0
 )
 
 class ArenaSurface @JvmOverloads constructor(
@@ -400,6 +402,31 @@ class ArenaSurface @JvmOverloads constructor(
                     buzz()
                 }
                 Beat.MEGA_FLASK -> overlay.note("x10 Feast spotted nearby! Check the map")
+                Beat.RED_WARN -> {
+                    sfx?.play(Sfx.Cue.ARRIVE, 0.9f)
+                    overlay.note("RED ZONE incoming! Stay out of the circle")
+                    buzz()
+                }
+                Beat.RED_ARMED -> {
+                    sfx?.play(Sfx.Cue.MEGA, 0.7f)
+                    overlay.note("Red Zone armed! Bonus food inside... dare?")
+                }
+                Beat.RED_BLAST -> {
+                    sfx?.play(Sfx.Cue.FALL, 0.9f)
+                    overlay.redBlast()
+                    val n = h.amount.toInt()
+                    if (n > 0 && a.player.alive) overlay.note(if (n == 1) "BOOM! 1 worm caught in the Red Zone" else "BOOM! $n worms caught in the Red Zone")
+                    if (view.visible(h.x, h.y, 1500f)) buzz()
+                }
+                Beat.BOSS_IN -> {
+                    sfx?.play(Sfx.Cue.MEGA, 0.9f)
+                    overlay.boss(h.label)
+                    buzz()
+                }
+                Beat.BOSS_DOWN -> {
+                    sfx?.play(Sfx.Cue.MEGA, 1f)
+                    overlay.bossDown()
+                }
                 Beat.ZONE_SHRINK -> {
                     sfx?.play(Sfx.Cue.ARRIVE, 0.9f)
                     overlay.zoneAlarm()
@@ -433,7 +460,9 @@ class ArenaSurface @JvmOverloads constructor(
             mode = a.mode,
             finished = a.over && p.alive,
             won = a.won,
-            lostToZone = a.lostToZone
+            lostToZone = a.lostToZone,
+            lostToRed = a.lostToRed,
+            bosses = a.bossKills
         )
         post { host?.onRoundOver(summary) }
     }
@@ -464,7 +493,7 @@ class ArenaSurface @JvmOverloads constructor(
         snakes.drawGhosts(c, view)
         val lead = a.leader()
         for (s in a.snakes) {
-            if (!s.isPlayer) snakes.draw(c, s, view, quality, showName = s === lead || s.mass > 2000f, crowned = s === lead)
+            if (!s.isPlayer) snakes.draw(c, s, view, quality, showName = s === lead || s.mass > 2000f || s.id == a.bossId, crowned = s === lead)
         }
         snakes.draw(c, a.player, view, quality, showName = false, crowned = a.player === lead)
         popups.draw(c, a.player, view)

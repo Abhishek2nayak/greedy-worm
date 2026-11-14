@@ -21,6 +21,16 @@ class SnakePainter(res: Resources) {
     private val sprites = SkinSprites(res)
     private val stickers = StickerArt(res)
     private val vectors = VectorSkin()
+    private val both = Both()
+    private val fx = GlowFx()
+    private val palettes = HashMap<Look, IntArray>()
+
+    private class Both : SnakeArt.RunHook {
+        var a: SnakeArt.RunHook? = null
+        var b: SnakeArt.RunHook? = null
+        override fun under(hi: Int, lo: Int) { a?.under(hi, lo); b?.under(hi, lo) }
+        override fun over(hi: Int, lo: Int) { a?.over(hi, lo); b?.over(hi, lo) }
+    }
     private val xs = FloatArray(Tune.MAX_SEGMENTS + 1)
     private val ys = FloatArray(Tune.MAX_SEGMENTS + 1)
     private val rs = FloatArray(Tune.MAX_SEGMENTS + 1)
@@ -129,16 +139,43 @@ class SnakePainter(res: Resources) {
 
     private fun paint(c: Canvas, look: Look, total: Int, n: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int) {
         val vec = look.vec
+        // A skin with painted head, body and tail pieces uses them whenever it is big enough on screen to read; its
+        // code-drawn parts stay as the small-size fallback and lend it their glow colour.
+        val shine = if (rs[0] >= GLOW_MIN_PX) palette(look) else null
+        val sparks = shine != null && rs[0] >= SPARK_MIN_PX
+        val pieces = if (rs[0] >= SPRITE_MIN_PX) sprites.get(look) else null
+        if (pieces != null) {
+            if (shine != null) fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            art.underlay(c, look, total, n, xs, ys, rs, glow, idx)
+            sprites.body(c, pieces, n, xs, ys, rs, idx)
+            sprites.head(c, pieces, xs[0], ys[0], rs[0], heading)
+            if (sparks) fx.sparks(c, shine!!, n, xs, ys, rs, idx, time, seed, glow)
+            return
+        }
         if (vec != null) {
             val detail = rs[0] >= StickerArt.MIN_PX
-            if (detail) vectors.begin(c, look, vec, xs, ys, rs, idx, n, time)
-            art.body(c, look, total, n, xs, ys, rs, idx, glow, time, if (detail) vectors else null)
+            if (detail && shine != null) fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            val parts = look.parts
+            var hook: SnakeArt.RunHook? = null
+            if (detail) {
+                vectors.begin(c, look, vec, xs, ys, rs, idx, n, time)
+                hook = vectors
+                // A Studio worm may wear an image pattern or fin alongside its code-drawn head.
+                if (parts != null) {
+                    stickers.begin(c, parts, xs, ys, rs, idx, n)
+                    both.a = stickers
+                    both.b = vectors
+                    hook = both
+                }
+            }
+            art.body(c, look, total, n, xs, ys, rs, idx, glow, time, hook)
             val head = vec.head
             if (head != null && detail) {
                 vectors.head(c, look, vec, head, total, xs[0], ys[0], rs[0], heading, time, seed)
             } else {
                 art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
             }
+            if (sparks && detail) fx.sparks(c, shine!!, n, xs, ys, rs, idx, time, seed, glow)
             return
         }
         val parts = look.parts
@@ -168,7 +205,19 @@ class SnakePainter(res: Resources) {
         stickers.preload(looks)
     }
 
+    // The glow colours of a glowing skin: its painted set's own, or from its code-drawn parts; null for no glow.
+    private fun palette(look: Look): IntArray? {
+        palettes[look]?.let { return it.takeIf { p -> p.isNotEmpty() } }
+        val vec = look.vec
+        val p = SkinSprites.glow(look)
+            ?: if (vec != null) intArrayOf(vec.glow, Look.mix(vec.glow, WHITE, 0.4f), Look.mix(look.colors[0], WHITE, 0.3f))
+            else intArrayOf()
+        palettes[look] = p
+        return p.takeIf { it.isNotEmpty() }
+    }
+
     fun release() {
+        fx.release()
         sprites.release()
         stickers.release()
     }
@@ -285,6 +334,10 @@ class SnakePainter(res: Resources) {
     private companion object {
         const val MIN_SAMPLE_PX = 2.5f
         const val SPRITE_MIN_PX = 3f
+        // On-screen head radius from which a glowing skin shows its glow, and its sparks.
+        const val GLOW_MIN_PX = 4f
+        const val SPARK_MIN_PX = 7f
+        const val WHITE = 0xFFFFFFFF.toInt()
         const val GHOST_POINTS = 64
         const val GHOST_LIFE = 0.5f
         const val PREVIEW_SEED = 7

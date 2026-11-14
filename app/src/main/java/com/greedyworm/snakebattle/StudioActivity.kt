@@ -24,9 +24,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.greedyworm.snakebattle.paint.Art
 import com.greedyworm.snakebattle.paint.StickerArt
+import com.greedyworm.snakebattle.paint.VectorSkin
 import com.greedyworm.snakebattle.sim.Fin
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Motif
+import com.greedyworm.snakebattle.sim.VEdge
+import com.greedyworm.snakebattle.sim.VHead
+import com.greedyworm.snakebattle.sim.VMotif
+import com.greedyworm.snakebattle.sim.Vec
 import com.greedyworm.snakebattle.ui.Design
 import com.greedyworm.snakebattle.ui.Juice
 import com.greedyworm.snakebattle.ui.Profile
@@ -54,6 +59,8 @@ class StudioActivity : AppCompatActivity() {
     private val icons = ArrayList<Bitmap>()
 
     private val dp by lazy { resources.displayMetrics.density }
+    private val vectors = VectorSkin()
+    private val snakeArt = com.greedyworm.snakebattle.paint.SnakeArt()
     private val heavy = Typeface.create("sans-serif-black", Typeface.NORMAL)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -176,20 +183,20 @@ class StudioActivity : AppCompatActivity() {
             setPadding(px(12), px(12), px(12), px(18))
         }
         val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(R.string.studio_tab_body, R.string.studio_tab_pattern, R.string.studio_tab_spikes).forEachIndexed { i, res ->
-            val tab = label(getString(res), 14f).apply {
+        listOf(R.string.studio_tab_head, R.string.studio_tab_body, R.string.studio_tab_pattern, R.string.studio_tab_spikes).forEachIndexed { i, res ->
+            val tab = label(getString(res), 12f).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, px(5))
                 setOnClickListener { showPage(i) }
             }
             Juice.pressable(tab)
             tabs.add(tab)
-            tabRow.addView(tab, LinearLayout.LayoutParams(0, px(58), 1f).apply { if (i > 0) marginStart = px(8) })
+            tabRow.addView(tab, LinearLayout.LayoutParams(0, px(54), 1f).apply { if (i > 0) marginStart = px(6) })
         }
         box.addView(tabRow)
 
         val pageHolder = FrameLayout(this)
-        listOf(bodyPage(), patternPage(), spikesPage()).forEach {
+        listOf(headPage(), bodyPage(), patternPage(), spikesPage()).forEach {
             pages.add(it)
             pageHolder.addView(it, match())
         }
@@ -213,37 +220,92 @@ class StudioActivity : AppCompatActivity() {
         grid(col, styles, 2, { if (design.stripes) 1 else 0 }, ::styleChip, height = px(46))
     }
 
+    // Heads are drawn live in the chosen body colour, so the tile shows exactly the head the worm will have.
+    private fun headPage(): View = scrolling { col ->
+        heading(col, R.string.studio_head)
+        val options: List<VHead?> = listOf(null) + VHead.values()
+        val tiles = options.map { h ->
+            val name = h?.title ?: getString(R.string.studio_classic_head)
+            drawnTile(name) { c, x, y, s ->
+                val look = design.toLook()
+                if (h == null) {
+                    classicHead(c, look, x, y, s * 0.17f)
+                } else {
+                    vectors.head(c, look, look.vec ?: Vec(), h, 1, x + s * 0.04f, y, s * 0.15f, 0f, 0.6f, h.ordinal)
+                }
+            }.apply { setOnClickListener { design = design.copy(head = h); refresh() } }
+        }
+        grid(col, tiles, 3, { options.indexOf(design.head) }, ::styleTile)
+    }
+
     private fun patternPage(): View = scrolling { col ->
         heading(col, R.string.studio_pattern)
-        val options: List<Motif?> = listOf(null) + Motif.entries
-        val tiles = options.map { m ->
-            tile(m?.let { Art.load(resources, StickerArt.motifRes(it)) }, m?.title).apply {
-                setOnClickListener { design = design.copy(motif = m); refresh() }
-            }
+        val options: List<String?> = listOf(null) + Design.PATTERNS
+        val tiles = options.map { key ->
+            val v = key?.takeIf { it.startsWith("v:") }?.let { VMotif.valueOf(it.removePrefix("v:")) }
+            val s = key?.takeIf { it.startsWith("s:") }?.let { Motif.valueOf(it.removePrefix("s:")) }
+            when {
+                v != null -> drawnTile(v.title) { c, x, y, size -> vectors.motifIcon(c, v, x, y, size * 0.8f, design.motifColor) }
+                s != null -> tile(Art.load(resources, StickerArt.motifRes(s)), s.title)
+                else -> tile(null, null)
+            }.apply { setOnClickListener { design = design.copy(pattern = key); refresh() } }
         }
-        grid(col, tiles, 3, { options.indexOf(design.motif) }, ::styleTile)
+        grid(col, tiles, 3, { options.indexOf(design.pattern) }, ::styleTile)
         heading(col, R.string.studio_colour)
         tints(col, { design.motifColor }) { design = design.copy(motifColor = it) }
     }
 
     private fun spikesPage(): View = scrolling { col ->
         heading(col, R.string.studio_spikes)
-        val options: List<Fin?> = listOf(null) + Fin.entries
-        val tiles = options.map { f ->
-            tile(f?.let { Art.load(resources, StickerArt.finRes(it)) }, f?.title).apply {
-                setOnClickListener { design = design.copy(fin = f); refresh() }
-            }
+        val options: List<String?> = listOf(null) + Design.SPIKES
+        val tiles = options.map { key ->
+            val v = key?.takeIf { it.startsWith("v:") }?.let { VEdge.valueOf(it.removePrefix("v:")) }
+            val s = key?.takeIf { it.startsWith("s:") }?.let { Fin.valueOf(it.removePrefix("s:")) }
+            when {
+                v != null -> drawnTile(v.title) { c, x, y, size ->
+                    vectors.edgeIcon(c, v, x, y, size * 0.13f, design.finColor, Design.BODIES[design.body][0])
+                }
+                s != null -> tile(Art.load(resources, StickerArt.finRes(s)), s.title)
+                else -> tile(null, null)
+            }.apply { setOnClickListener { design = design.copy(spikes = key); refresh() } }
         }
-        grid(col, tiles, 3, { options.indexOf(design.fin) }, ::styleTile)
+        grid(col, tiles, 3, { options.indexOf(design.spikes) }, ::styleTile)
         heading(col, R.string.studio_colour)
         tints(col, { design.finColor }) { design = design.copy(finColor = it) }
+    }
+
+    // The game's own round worm face, for the "classic" head tile.
+    private fun classicHead(c: Canvas, look: Look, x: Float, y: Float, r: Float) {
+        snakeArt.head(c, look, 1, x, y, r, 0f, 0f, 0.3f, 3)
+    }
+
+    // A tile whose picture is drawn in code each time it is shown, over its name.
+    private fun drawnTile(name: String, draw: (Canvas, Float, Float, Float) -> Unit): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(px(6), px(8), px(6), px(8))
+        }
+        box.addView(Drawn(this, draw), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(46)))
+        box.addView(label(name, 12f).apply {
+            gravity = Gravity.CENTER
+            maxLines = 1
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(4) })
+        Juice.pressable(box)
+        return box
+    }
+
+    private class Drawn(context: Context, private val draw: (Canvas, Float, Float, Float) -> Unit) : View(context) {
+        override fun onDraw(canvas: Canvas) {
+            draw(canvas, width / 2f, height / 2f, minOf(width, height * 2).toFloat())
+        }
     }
 
     private fun showPage(i: Int) {
         page = i
         pages.forEachIndexed { k, v -> v.visibility = if (k == i) View.VISIBLE else View.GONE }
         tabs.forEachIndexed { k, t ->
-            t.setBackgroundResource(if (k == i) R.drawable.btn_gold else R.drawable.tile_purple)
+            t.setBackgroundResource(if (k == i) R.drawable.chip_on else R.drawable.chip_off)
         }
     }
 
@@ -348,8 +410,14 @@ class StudioActivity : AppCompatActivity() {
     private fun tintTiles() {
         val motifFilter = PorterDuffColorFilter(design.motifColor, PorterDuff.Mode.MULTIPLY)
         val finFilter = PorterDuffColorFilter(design.finColor, PorterDuff.Mode.MULTIPLY)
-        (pages.getOrNull(1) as? ViewGroup)?.let { tintImages(it, motifFilter) }
-        (pages.getOrNull(2) as? ViewGroup)?.let { tintImages(it, finFilter) }
+        (pages.getOrNull(2) as? ViewGroup)?.let { tintImages(it, motifFilter) }
+        (pages.getOrNull(3) as? ViewGroup)?.let { tintImages(it, finFilter) }
+        for (p in pages) invalidateAll(p)
+    }
+
+    private fun invalidateAll(v: View) {
+        v.invalidate()
+        if (v is ViewGroup) for (i in 0 until v.childCount) invalidateAll(v.getChildAt(i))
     }
 
     private fun tintImages(group: ViewGroup, filter: PorterDuffColorFilter) {
@@ -366,9 +434,10 @@ class StudioActivity : AppCompatActivity() {
         design = Design(
             body = r.nextInt(Design.BODIES.size),
             stripes = r.nextBoolean(),
-            motif = (listOf(null) + Motif.entries).random(r),
+            head = (listOf(null) + VHead.values()).random(r),
+            pattern = (listOf(null) + Design.PATTERNS).random(r),
             motifColor = Design.TINTS.random(r),
-            fin = (listOf(null) + Fin.entries).random(r),
+            spikes = (listOf(null) + Design.SPIKES).random(r),
             finColor = Design.TINTS.random(r)
         )
         refresh()

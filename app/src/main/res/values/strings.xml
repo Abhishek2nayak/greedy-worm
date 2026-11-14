@@ -34,6 +34,9 @@
     <string name="studio_title">🎨  SKIN STUDIO</string>
     <string name="studio_random">🎲  RANDOM</string>
     <string name="studio_save">✓  SAVE</string>
+    <string name="studio_tab_head">😎 HEAD</string>
+    <string name="studio_head">HEAD</string>
+    <string name="studio_classic_head">Classic</string>
     <string name="studio_tab_body">🪱 BODY</string>
     <string name="studio_tab_pattern">⚡ PATTERN</string>
     <string name="studio_tab_spikes">🔺 SPIKES</string>
@@ -112,5 +115,17 @@
     <string name="title_last_standing">👑 LAST WORM STANDING!</string>
     <string name="finished_rank">You finished #%1$d</string>
     <string name="lost_to_zone">Caught outside the zone</string>
+    <string name="lost_to_red">Caught in the Red Zone</string>
+    <string name="daily_complete">🔥 Daily challenge done! +%1$d coins</string>
+    <string name="daily_title">DAILY CHALLENGE · +%1$d</string>
+    <string name="daily_title_done">DAILY DONE ✓ · come back tomorrow</string>
+    <string name="daily_streak">🔥%1$d</string>
+    <string name="daily_length">Reach %1$s length in a round (%2$s)</string>
+    <string name="daily_takedowns">Take down %1$d worms (%2$d/%1$d)</string>
+    <string name="daily_rounds">Play %1$d rounds (%2$d/%1$d)</string>
+    <string name="daily_coins">Collect %1$d coins in rounds (%2$d/%1$d)</string>
+    <string name="daily_time_rush">Finish top %1$d in Time Rush</string>
+    <string name="daily_zone">Finish top %1$d in Zone Royale</string>
+    <string name="daily_boss">Take down a BOSS worm in Classic</string>
     <string name="with_bonus">%1$s · +%2$d bonus coins</string>
 </resources>

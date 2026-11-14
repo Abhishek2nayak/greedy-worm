@@ -2,15 +2,15 @@ package com.greedyworm.snakebattle.ui
 
 import android.content.Context
 import com.greedyworm.snakebattle.BuildConfig
-import com.greedyworm.snakebattle.sim.Fin
 import com.greedyworm.snakebattle.sim.Look
-import com.greedyworm.snakebattle.sim.Mask
-import com.greedyworm.snakebattle.sim.Motif
+import com.greedyworm.snakebattle.sim.VHead
 import java.time.LocalDate
 
 class Profile(context: Context) {
 
     private val sp = context.getSharedPreferences("greedy_profile", Context.MODE_PRIVATE)
+
+    val daily = Daily(sp)
 
     init {
         Look.custom = design.toLook()
@@ -20,20 +20,23 @@ class Profile(context: Context) {
         get() = Design(
             body = sp.getInt("design_body", 0),
             stripes = sp.getBoolean("design_stripes", false),
-            mask = enumOrNull<Mask>(sp.getString("design_mask", null)),
-            motif = enumOrNull<Motif>(sp.getString("design_motif", null)),
+            head = enumOrNull<VHead>(sp.getString("design_head", null)),
+            // Designs saved before code-drawn parts kept only an image motif and fin under the old keys.
+            pattern = sp.getString("design_pattern", null) ?: sp.getString("design_motif", null)?.let { "s:$it" },
             motifColor = sp.getInt("design_motif_color", 0xFFFFFFFF.toInt()),
-            fin = enumOrNull<Fin>(sp.getString("design_fin", null)),
+            spikes = sp.getString("design_spikes", null) ?: sp.getString("design_fin", null)?.let { "s:$it" },
             finColor = sp.getInt("design_fin_color", 0xFFFFFFFF.toInt())
         )
         set(d) {
             sp.edit()
                 .putInt("design_body", d.body)
                 .putBoolean("design_stripes", d.stripes)
-                .putString("design_mask", d.mask?.name)
-                .putString("design_motif", d.motif?.name)
+                .putString("design_head", d.head?.name)
+                .putString("design_pattern", d.pattern)
+                .remove("design_motif")
                 .putInt("design_motif_color", d.motifColor)
-                .putString("design_fin", d.fin?.name)
+                .putString("design_spikes", d.spikes)
+                .remove("design_fin")
                 .putInt("design_fin_color", d.finColor)
                 .apply()
             Look.custom = d.toLook()

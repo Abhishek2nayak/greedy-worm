@@ -1,5 +1,6 @@
 package com.greedyworm.snakebattle.sim
 
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -45,6 +46,16 @@ class Arena(seed: Long) {
     var mode = Mode.CLASSIC
         private set
     val zone = Zone(rng)
+    val redZone = RedZone(rng)
+    // The boss worm hunting the player in Classic, by snake id, or -1.
+    var bossId = -1
+        private set
+    private var bossClock = 0f
+    var lostToRed = false
+        private set
+    // Bosses the player has brought down this round.
+    var bossKills = 0
+        private set
     // Seconds of real play, not counting the warm-up before the countdown ends.
     var playTime = 0f
         private set
@@ -72,6 +83,12 @@ class Arena(seed: Long) {
     fun start(name: String, lookId: Int, warmup: Boolean = true, mode: Mode = Mode.CLASSIC) {
         this.mode = mode
         zone.reset()
+        redZone.reset()
+        bossId = -1
+        bossClock = 0f
+        bossesSeen = 0
+        bossKills = 0
+        lostToRed = false
         playTime = 0f
         over = false
         won = false
@@ -129,6 +146,10 @@ class Arena(seed: Long) {
         for (s in snakes) if (s.alive) feedSnake(s, dt)
         settleCrashes()
         if (mode == Mode.ZONE_ROYALE && !holdPlayer) drainOutsiders(dt)
+        if (mode == Mode.CLASSIC && !holdPlayer) {
+            runRedZone(dt)
+            runBoss(dt)
+        }
 
         upkeep(dt, holdPlayer)
         if (mode != Mode.ZONE_ROYALE) respawnBots(dt)
@@ -153,6 +174,69 @@ class Arena(seed: Long) {
         }
     }
 
+    private fun runRedZone(dt: Float) {
+        val z = redZone
+        val ev = z.step(dt, player.hx, player.hy, player.radius, player.alive)
+        when (ev) {
+            RedZone.Event.NONE -> Unit
+            RedZone.Event.WARNED -> feed.post(Beat.RED_WARN, player.id).also { it.x = z.x; it.y = z.y }
+            RedZone.Event.ARMED -> {
+                // Bait: rich food scattered through the circle, so staying a moment longer is tempting.
+                for (k in 0 until RedZone.BAIT_PIECES) {
+                    val a = rng.nextFloat() * Mathx.TAU
+                    val d = sqrt(rng.nextFloat()) * z.r * 0.85f
+                    pantry.add(z.x + cos(a) * d, z.y + sin(a) * d, Morsel.DROP, rng.nextInt(FOOD_ART), RedZone.BAIT_WORTH,
+                        clock, RedZone.ARMED_SECONDS + 20f, rng.nextFloat() * Mathx.TAU)
+                }
+                feed.post(Beat.RED_ARMED, player.id)
+            }
+            RedZone.Event.BLAST -> {
+                var caught = 0
+                for (s in snakes) {
+                    if (!s.alive || s.guarded || !z.insideAt(s.hx, s.hy)) continue
+                    if (s.isPlayer) lostToRed = true
+                    kill(s, null)
+                    caught++
+                }
+                val h = feed.post(Beat.RED_BLAST, player.id)
+                h.x = z.x
+                h.y = z.y
+                h.amount = caught.toFloat()
+            }
+        }
+    }
+
+    // Every few minutes a giant bot arrives just out of sight and hunts the player. Bringing it down pays a jackpot.
+    private fun runBoss(dt: Float) {
+        val boss = snakes.getOrNull(bossId)
+        if (boss != null && !boss.alive) bossId = -1
+        if (bossId >= 0 || !player.alive) return
+        bossClock += dt
+        if (bossClock < (if (bossesSeen == 0) BOSS_FIRST else BOSS_EVERY)) return
+        bossClock = 0f
+        val s = snakes.firstOrNull { !it.isPlayer && !it.alive } ?: newBot()
+        var x = player.hx
+        var y = player.hy
+        for (attempt in 0 until 12) {
+            val a = rng.nextFloat() * Mathx.TAU
+            val d = Tune.SPAWN_OUT_OF_SIGHT + rng.nextFloat() * 700f
+            x = player.hx + cos(a) * d
+            y = player.hy + sin(a) * d
+            if (Mathx.dist(x, y, Tune.CENTER, Tune.CENTER) < Tune.ARENA_RADIUS * 0.85f) break
+        }
+        s.name = BOSS_NAMES[rng.nextInt(BOSS_NAMES.size)]
+        s.look = Look.byId(BOSS_LOOKS[rng.nextInt(BOSS_LOOKS.size)])
+        s.pilot?.respawn()
+        s.spawn(x, y, atan2(player.hy - y, player.hx - x), minOf(BOSS_MAX_MASS, maxOf(BOSS_MIN_MASS, player.mass * BOSS_FACTOR)))
+        s.pilot?.hunt(this, BOSS_HUNT)
+        bossId = s.id
+        bossesSeen++
+        val h = feed.post(Beat.BOSS_IN, s.id)
+        h.label = s.name
+    }
+
+    private var bossesSeen = 0
+
     private fun checkFinish() {
         when (mode) {
             Mode.CLASSIC -> Unit
@@ -175,6 +259,10 @@ class Arena(seed: Long) {
 
     // Test builds: jumps the round's clock forward, moving the zone with it.
     fun debugSkip(seconds: Float) {
+        if (mode == Mode.CLASSIC) {
+            redZone.skip(seconds)
+            bossClock += seconds
+        }
         var left = seconds
         while (left > 0f) {
             val d = minOf(left, 0.5f)
@@ -197,6 +285,7 @@ class Arena(seed: Long) {
         player.revive(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, keep)
         killerName = null
         lostToZone = false
+        lostToRed = false
         refreshRanking()
     }
 
@@ -341,6 +430,14 @@ class Arena(seed: Long) {
         f.y = s.hy
         f.amount = s.mass
 
+        if (s.id == bossId) {
+            bossId = -1
+            if (by != null && by.isPlayer) {
+                by.coins += BOSS_COINS
+                bossKills++
+                feed.post(Beat.BOSS_DOWN, by.id).label = s.name
+            }
+        }
         if (by != null) {
             by.kills++
             if (by.isPlayer) {
@@ -352,7 +449,10 @@ class Arena(seed: Long) {
         }
         if (s.isPlayer) {
             placeAtDeath = survivors()
-            if (by != null) lostToZone = false
+            if (by != null) {
+                lostToZone = false
+                lostToRed = false
+            }
             killerName = by?.name
             val h = feed.post(Beat.PLAYER_FELL, s.id)
             h.label = by?.name ?: ""
@@ -666,5 +766,14 @@ class Arena(seed: Long) {
         const val BURST_WORTH = 6f
         const val BURST_RIM = 60f
         private const val WARMUP_STEPS = 240
+        const val BOSS_FIRST = 100f
+        const val BOSS_EVERY = 160f
+        const val BOSS_HUNT = 75f
+        const val BOSS_MIN_MASS = 2500f
+        const val BOSS_FACTOR = 5f
+        const val BOSS_COINS = 100
+        const val BOSS_MAX_MASS = 30_000f
+        private val BOSS_NAMES = arrayOf("BOSS Kaal", "BOSS Raavan", "BOSS Titan", "BOSS Bhaukaal", "BOSS Dracula")
+        private val BOSS_LOOKS = intArrayOf(19, 10, 25, 11, 8)
     }
 }

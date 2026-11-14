@@ -33,7 +33,7 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         ui = ActivityPlayBinding.inflate(layoutInflater)
         setContentView(ui.root)
         profile = Profile(this)
-        music = Music(this, R.raw.music_loop2, 0.35f)
+        music = Music(this, R.raw.music_game, 0.35f)
         goFullscreen(ui.root)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         matchScreenToSimulation()
@@ -156,6 +156,10 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         ui.bestBadge.visibility = if (s.isBest) View.VISIBLE else View.GONE
         val bonus = bonusFor(s)
         if (bonus > 0) profile.coins = profile.coins + bonus
+        val daily = profile.daily.record(s)
+        if (daily > 0) profile.coins = profile.coins + daily
+        ui.dailyBadge.text = getString(R.string.daily_complete, daily)
+        ui.dailyBadge.visibility = if (daily > 0) View.VISIBLE else View.GONE
         ui.summaryTitle.text = getString(when {
             s.mode == Mode.ZONE_ROYALE && s.won -> R.string.title_last_standing
             s.finished -> R.string.title_time_up
@@ -166,6 +170,7 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         val cause = when {
             s.finished -> getString(R.string.finished_rank, s.rank)
             s.lostToZone -> getString(R.string.lost_to_zone)
+            s.lostToRed -> getString(R.string.lost_to_red)
             else -> s.caughtBy?.let { getString(R.string.caught_by, it) } ?: getString(R.string.hit_edge)
         }
         ui.causeValue.text = if (bonus > 0) getString(R.string.with_bonus, cause, bonus) else cause

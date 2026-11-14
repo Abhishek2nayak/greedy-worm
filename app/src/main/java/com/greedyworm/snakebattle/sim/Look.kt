@@ -69,8 +69,9 @@ class Look(
                 marks = Marks.SPOTS, crest = Crest.TIGER, accent = 0xFF4A4F57.toInt(), price = 1200),
             Look(8, "Midnight Cobra", intArrayOf(0xFF3A2A5C.toInt(), 0xFF17121F.toInt()), Pattern.FADE,
                 marks = Marks.SCALES, crest = Crest.COBRA, accent = 0xFFC08CFF.toInt(), price = 1500),
-            Look(9, "Galaxy Serpent", intArrayOf(0xFF7B2FF7.toInt(), 0xFF1FA2FF.toInt(), 0xFFFF4FA3.toInt()), Pattern.FADE,
-                marks = Marks.STARS, accent = 0xFFFFFFFF.toInt(), price = 1800),
+            // Painted skins (paint/SkinSprites.kt): these colours are only seen on a worm too small on screen for its images.
+            Look(9, "Galaxy Naag", intArrayOf(0xFF4A1A8C.toInt(), 0xFF2A0F5C.toInt(), 0xFFB04DFF.toInt()), Pattern.FADE,
+                marks = Marks.STARS, accent = 0xFFFFFFFF.toInt(), price = 4000),
             Look(10, "Fire Dragon", intArrayOf(0xFFE0281E.toInt(), 0xFFFF7A1A.toInt()), Pattern.FADE,
                 marks = Marks.SPINES, crest = Crest.DRAGON, accent = 0xFFFFD43B.toInt(), price = 2500, snout = 1.2f),
             Look(11, "Frost Dragon", intArrayOf(0xFF4DD0E1.toInt(), 0xFF1E5BD8.toInt()), Pattern.FADE,
@@ -118,10 +119,8 @@ class Look(
                 marks = Marks.NONE, accent = 0xFF9CFF4A.toInt(), price = 3000,
                 vec = Vec(VHead.THORN, VMotif.DOTS, 0xFF1B3510.toInt(), 0.9f, 1.6f, false,
                     VEdge.SPIKES, 0xFFEFE6C4.toInt(), 0xFF9CFF4A.toInt())),
-            Look(25, "Bijli Bolt", intArrayOf(0xFF6A2EE0.toInt(), 0xFF2A0F73.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFFFFE53D.toInt(), price = 3500,
-                vec = Vec(VHead.ROBOT, VMotif.BOLT, 0xFFFFE53D.toInt(), 1.0f, 1.7f, true,
-                    VEdge.THORNS, 0xFFC9B6FF.toInt(), 0xFFFFE53D.toInt())),
+            Look(25, "Bijli Bolt", intArrayOf(0xFF1E7BFF.toInt(), 0xFF0B3FB0.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFF3DE0FF.toInt(), price = 3500),
             Look(26, "Diwali Patakha", intArrayOf(0xFFE8283C.toInt(), 0xFFFFB21F.toInt()), Pattern.BANDS, 3,
                 marks = Marks.NONE, accent = 0xFFFFCF3D.toInt(), price = 3000,
                 vec = Vec(VHead.ROCKET, VMotif.STAR, 0xFFFFF6C9.toInt(), 0.8f, 1.8f, true,
@@ -133,7 +132,11 @@ class Look(
             Look(28, "Alien Bhai", intArrayOf(0xFF3DD68C.toInt(), 0xFF14532D.toInt()), Pattern.FADE,
                 marks = Marks.NONE, accent = 0xFFB8FF3D.toInt(), price = 2500,
                 vec = Vec(VHead.CYCLOPS, VMotif.DOTS, 0xFFC8FFD8.toInt(), 0.9f, 1.6f, false,
-                    null, 0xFF7CF0B0.toInt(), 0xFFB8FF3D.toInt()))
+                    null, 0xFF7CF0B0.toInt(), 0xFFB8FF3D.toInt())),
+            Look(29, "Baby Boy", intArrayOf(0xFF7CC0F2.toInt(), 0xFF5AA6E6.toInt()), Pattern.FADE,
+                marks = Marks.SPOTS, accent = 0xFFFFFFFF.toInt(), price = 2500),
+            Look(30, "Surya Dev", intArrayOf(0xFFFFA21F.toInt(), 0xFFFF6A12.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFE680.toInt(), price = 4500)
         )
 
         // The player's own skin from the Skin Studio. It isn't in ALL, so bots never wear it and the shop never sells it.

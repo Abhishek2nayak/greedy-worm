@@ -228,10 +228,10 @@ class SnakeArt {
     }
 
     // Every snake has a thin soft rim of light in its own colours, hugging the body; sprinting adds a wider, fainter halo.
+    // No drop shadow: the worms read as glowing on the floor, not lifted off it.
     fun underlay(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, glow: Float, idx: IntArray) {
         if (glow > 0.02f) aura(c, look, total, n, xs, ys, rs, idx, 1.45f, 55f * glow)
         aura(c, look, total, n, xs, ys, rs, idx, 1.16f, RIM)
-        chunks(c, n, xs, ys, rs, 1.0f, 0x38000000, rs[0] * 0.16f, rs[0] * 0.28f)
     }
 
     private fun aura(c: Canvas, look: Look, total: Int, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, k: Float, alpha: Float) {
@@ -244,21 +244,6 @@ class SnakeArt {
             path.reset()
             path.moveTo(xs[start], ys[start])
             for (j in start + 1..end) path.lineTo(xs[j], ys[j])
-            line.strokeWidth = rs[(start + end) / 2] * 2f * k
-            c.drawPath(path, line)
-            start = end
-        }
-    }
-
-    // Translucent passes go through a few paths, not one stroke per segment, so overlaps don't darken.
-    private fun chunks(c: Canvas, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, k: Float, color: Int, ox: Float, oy: Float) {
-        line.color = color
-        var start = 0
-        while (start < n - 1) {
-            val end = minOf(n - 1, start + CHUNK)
-            path.reset()
-            path.moveTo(xs[start] + ox, ys[start] + oy)
-            for (j in start + 1..end) path.lineTo(xs[j] + ox, ys[j] + oy)
             line.strokeWidth = rs[(start + end) / 2] * 2f * k
             c.drawPath(path, line)
             start = end

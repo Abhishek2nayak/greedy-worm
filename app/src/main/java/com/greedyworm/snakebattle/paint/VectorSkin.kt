@@ -111,25 +111,52 @@ class VectorSkin : SnakeArt.RunHook {
     }
 
     private fun stamp(canvas: Canvas, m: VMotif, x: Float, y: Float, r: Float, a: Float, j: Int) {
+        stampAt(canvas, m, x, y, r * vec.motifScale, a + m.turn + if (m.spin) time * 1.2f + j else 0f,
+            m.flip && j % 2 != 0, vec.motifColor, vec.motifGlow)
+    }
+
+    // A Studio tile picture of an icon, [size] across, in [color] with a dark outline.
+    fun motifIcon(canvas: Canvas, m: VMotif, x: Float, y: Float, size: Float, color: Int) {
+        outline = 0xFF1C1033.toInt()
+        stampAt(canvas, m, x, y, size * 0.5f, m.turn, false, color, false)
+    }
+
+    // A Studio tile picture of side pieces: a short stub of body with three sets of them.
+    fun edgeIcon(canvas: Canvas, e: VEdge, x: Float, y: Float, r: Float, color: Int, body: Int) {
+        c = canvas
+        vec = Vec(edge = e, edgeColor = color)
+        outline = 0xFF1C1033.toInt()
+        time = 0f
+        line.strokeWidth = r * 0.12f
+        for (k in -1..1) if (e != VEdge.RIDGE) side(canvas, e, x + k * r * 1.1f, y, r, 0f, k + 1)
+        fill.color = Look.mix(body, BLACK, 0.4f)
+        oval.set(x - r * 2.2f, y - r, x + r * 2.2f, y + r)
+        canvas.drawRoundRect(oval, r, r, fill)
+        fill.color = body
+        oval.inset(r * 0.12f, r * 0.12f)
+        canvas.drawRoundRect(oval, r, r, fill)
+        if (e == VEdge.RIDGE) for (k in -1..1) ridge(canvas, x + k * r * 1.1f, y, r, 0f)
+    }
+
+    private fun stampAt(canvas: Canvas, m: VMotif, x: Float, y: Float, size: Float, angle: Float, flipped: Boolean, color: Int, glow: Boolean) {
         val s = strokeOf(m)
         val f = fillOf(m)
         val h = holesOf(m)
-        val size = r * vec.motifScale
         canvas.save()
         canvas.translate(x, y)
-        canvas.rotate(deg(a + m.turn + if (m.spin) time * 1.2f + j else 0f))
-        canvas.scale(size, if (m.flip && j % 2 != 0) -size else size)
+        canvas.rotate(deg(angle))
+        canvas.scale(size, if (flipped) -size else size)
         fill.style = Paint.Style.FILL
-        if (vec.motifGlow) {
-            line.color = withAlpha(vec.motifColor, 0.3f)
+        if (glow) {
+            line.color = withAlpha(color, 0.3f)
             if (s != null) { line.strokeWidth = m.lw + 0.42f; canvas.drawPath(s, line) }
             if (f != null) { line.strokeWidth = 0.42f; canvas.drawPath(f, line) }
         }
         line.color = outline
         if (s != null) { line.strokeWidth = m.lw + 0.14f; canvas.drawPath(s, line) }
         if (f != null) { line.strokeWidth = 0.14f; canvas.drawPath(f, line) }
-        line.color = vec.motifColor
-        fill.color = vec.motifColor
+        line.color = color
+        fill.color = color
         if (s != null) { line.strokeWidth = m.lw; canvas.drawPath(s, line) }
         if (f != null) canvas.drawPath(f, fill)
         if (h != null) { fill.color = outline; canvas.drawPath(h, fill) }
@@ -506,9 +533,11 @@ class VectorSkin : SnakeArt.RunHook {
     // A soft glow in place of a blur, which would be far too slow with a crowd on screen.
     private fun halo(canvas: Canvas, x: Float, y: Float, r: Float, color: Int) {
         if (r <= 0f) return
+        fill.color = withAlpha(color, 0.14f)
+        canvas.drawCircle(x, y, r * 1.4f, fill)
         fill.color = withAlpha(color, 0.22f)
         canvas.drawCircle(x, y, r, fill)
-        fill.color = withAlpha(color, 0.25f)
+        fill.color = withAlpha(color, 0.32f)
         canvas.drawCircle(x, y, r * 0.65f, fill)
     }
 

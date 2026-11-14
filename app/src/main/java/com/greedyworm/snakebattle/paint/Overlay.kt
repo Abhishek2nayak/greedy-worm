@@ -16,6 +16,7 @@ import com.greedyworm.snakebattle.sim.Arena
 import com.greedyworm.snakebattle.sim.Mathx
 import com.greedyworm.snakebattle.sim.Mode
 import com.greedyworm.snakebattle.sim.Perk
+import com.greedyworm.snakebattle.sim.RedZone
 import com.greedyworm.snakebattle.sim.Tune
 import com.greedyworm.snakebattle.stage.SteerPad
 import com.greedyworm.snakebattle.stage.Viewport
@@ -90,6 +91,23 @@ class Overlay(res: Resources) {
         }
     }
 
+    private var flash = 0f
+
+    fun redBlast() {
+        flash = FLASH_SECONDS
+    }
+
+    fun boss(name: String) {
+        banner = "BOSS INCOMING!"
+        bannerTime = BANNER_SECONDS * 1.5f
+        note("$name is hunting you! Take it down for +100 coins")
+    }
+
+    fun bossDown() {
+        banner = "BOSS DOWN! +100"
+        bannerTime = BANNER_SECONDS * 1.5f
+    }
+
     fun zoneAlarm() {
         alarm = ALARM_SECONDS
         note("The zone is closing! Get inside the safe circle")
@@ -97,6 +115,7 @@ class Overlay(res: Resources) {
 
     fun reset() {
         alarm = 0f
+        flash = 0f
         for (i in notes.indices) { notes[i] = ""; noteTime[i] = 0f }
         banner = ""
         bannerTime = 0f
@@ -109,12 +128,14 @@ class Overlay(res: Resources) {
         for (i in noteTime.indices) if (noteTime[i] > 0f) noteTime[i] -= dt
         if (bannerTime > 0f) bannerTime -= dt
         if (alarm > 0f) alarm -= dt
+        if (flash > 0f) flash -= dt
     }
 
     fun draw(c: Canvas, a: Arena, v: Viewport, pad: SteerPad, stock: IntArray, countdown: Float) {
         val u = v.ui
         edgeWarning(c, a, v)
         zoneWarning(c, a, v, u)
+        redWarning(c, a, v, u)
         scoreCard(c, a, v, u)
         topFive(c, a, v, u)
         minimap(c, a, v, u)
@@ -269,6 +290,20 @@ class Overlay(res: Resources) {
             fill.color = Perk.FEAST10.tint
             c.drawCircle(cx + (a.pantry.x[mega] - Tune.CENTER) * k, cy + (a.pantry.y[mega] - Tune.CENTER) * k, pulse, fill)
         }
+        val red = a.redZone
+        if (red.showing) {
+            fill.color = if (red.phase == RedZone.Phase.ARMED) 0xAAFF2D2D.toInt() else 0x66FF2D2D
+            c.drawCircle(cx + (red.x - Tune.CENTER) * k, cy + (red.y - Tune.CENTER) * k, max(6f * u, red.r * k), fill)
+        }
+        val boss = a.snakes.getOrNull(a.bossId)
+        if (boss != null && boss.alive) {
+            val pulse = 4f * u + 1.5f * u * sin(clock * 8f)
+            fill.color = 0xFFFF2D2D.toInt()
+            c.drawCircle(cx + (boss.hx - Tune.CENTER) * k, cy + (boss.hy - Tune.CENTER) * k, pulse, fill)
+            stroke.color = WHITE
+            stroke.strokeWidth = 1.5f * u
+            c.drawCircle(cx + (boss.hx - Tune.CENTER) * k, cy + (boss.hy - Tune.CENTER) * k, pulse, stroke)
+        }
         if (a.mode == Mode.ZONE_ROYALE) {
             val z = a.zone
             if (!z.shrinking && !z.closed) {
@@ -395,6 +430,7 @@ class Overlay(res: Resources) {
     // The world outside the zone washed red, its edge a bright wall, and while it holds still a dashed white ring
     // where it will close to next. Drawn on the floor, under the food and the worms.
     fun zoneWorld(c: Canvas, a: Arena, v: Viewport) {
+        redWorld(c, a, v)
         if (a.mode != Mode.ZONE_ROYALE) return
         val z = a.zone
         val u = v.ui
@@ -422,6 +458,89 @@ class Overlay(res: Resources) {
         stroke.color = ZONE_RED
         stroke.strokeWidth = 6f * u
         c.drawCircle(cx, cy, r, stroke)
+    }
+
+    // The Red Zone on the floor: while warning, a pulsing dashed ring and a faint wash; once armed, a solid red disc
+    // with its countdown printed in the middle. When it goes off, a white-red flash fills it.
+    private fun redWorld(c: Canvas, a: Arena, v: Viewport) {
+        val z = a.redZone
+        val u = v.ui
+        val cx = v.sx(z.x)
+        val cy = v.sy(z.y)
+        val r = z.r * v.scale
+        if (flash > 0f) {
+            val t = flash / FLASH_SECONDS
+            fill.color = ((t * 200f).toInt() shl 24) or 0xFFE0D0
+            c.drawCircle(cx, cy, r * (1f + 0.25f * (1f - t)), fill)
+        }
+        if (!z.showing) return
+        if (cx + r < 0f || cx - r > v.screenW || cy + r < 0f || cy - r > v.screenH) return
+        val pulse = 0.5f + 0.5f * sin(clock * (if (z.phase == RedZone.Phase.ARMED) 12f else 6f))
+        if (z.phase == RedZone.Phase.WARN) {
+            fill.color = (((0x30 + 0x30 * pulse).toInt()) shl 24) or 0xFF3030
+            c.drawCircle(cx, cy, r, fill)
+            stroke.pathEffect = dash
+            stroke.color = 0xFFFF4D4D.toInt()
+            stroke.strokeWidth = 6f * u
+            c.drawCircle(cx, cy, r, stroke)
+            stroke.pathEffect = null
+        } else {
+            fill.color = (((0x40 + 0x30 * pulse).toInt()) shl 24) or 0xFF1A1A
+            c.drawCircle(cx, cy, r, fill)
+            stroke.color = (((0x60 + 0x50 * pulse).toInt()) shl 24) or 0xFF3B3B
+            stroke.strokeWidth = 24f * u
+            c.drawCircle(cx, cy, r, stroke)
+            stroke.color = ZONE_RED
+            stroke.strokeWidth = 7f * u
+            c.drawCircle(cx, cy, r, stroke)
+            val n = kotlin.math.ceil(z.left).toInt()
+            text.typeface = heavy
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = min(r * 0.6f, 150f * u)
+            text.color = 0x66FFFFFF
+            c.drawText(n.toString(), cx, cy + text.textSize * 0.35f, text)
+        }
+    }
+
+    // Player inside a Red Zone: a shout, the seconds left, and an arrow pointing the quickest way out.
+    private fun redWarning(c: Canvas, a: Arena, v: Viewport, u: Float) {
+        val z = a.redZone
+        val p = a.player
+        if (!p.alive || !z.inside(p.hx, p.hy)) return
+        val pulse = 0.6f + 0.4f * sin(clock * 10f)
+        val alpha = (pulse * (if (z.phase == RedZone.Phase.ARMED) 190f else 110f)).toInt()
+        vignette.shader = RadialGradient(v.screenW / 2, v.screenH / 2, max(v.screenW, v.screenH) * 0.7f,
+            intArrayOf(0x00FF2D2D, (alpha shl 24) or 0xFF2D2D), floatArrayOf(0.45f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, v.screenW, v.screenH, vignette)
+        val msg = if (z.phase == RedZone.Phase.ARMED) "GET OUT! ${kotlin.math.ceil(z.left).toInt()}" else "RED ZONE! GET OUT!"
+        text.typeface = heavy
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 34f * u
+        text.color = 0xAA000000.toInt()
+        c.drawText(msg, v.screenW / 2 + 3f * u, v.screenH * 0.3f + 3f * u, text)
+        text.color = 0xFFFF5A5A.toInt()
+        c.drawText(msg, v.screenW / 2, v.screenH * 0.3f, text)
+        arrow(c, v, u, p.hx, p.hy, p.radius, atan2(p.hy - z.y, p.hx - z.x), pulse)
+    }
+
+    private fun arrow(c: Canvas, v: Viewport, u: Float, hx: Float, hy: Float, radius: Float, ang: Float, pulse: Float) {
+        val d = radius * v.scale * 2.2f + 70f * u
+        c.save()
+        c.translate(v.sx(hx) + cos(ang) * d, v.sy(hy) + sin(ang) * d)
+        c.rotate(Math.toDegrees(ang.toDouble()).toFloat())
+        val s = 26f * u * (0.9f + 0.1f * pulse)
+        path.reset()
+        path.moveTo(s, 0f)
+        path.lineTo(-s * 0.7f, -s * 0.75f)
+        path.lineTo(-s * 0.3f, 0f)
+        path.lineTo(-s * 0.7f, s * 0.75f)
+        path.close()
+        fill.color = WHITE
+        c.drawPath(path, fill)
+        stroke.color = ZONE_RED
+        stroke.strokeWidth = 3f * u
+        c.drawPath(path, stroke)
+        c.restore()
     }
 
     // Outside the zone: a pulsing red screen edge, a shout, and an arrow from the player toward safety.
@@ -589,6 +708,7 @@ class Overlay(res: Resources) {
         const val SUN = 0xFFFFC83D.toInt()
         const val ZONE_RED = 0xFFFF3B3B.toInt()
         const val ALARM_SECONDS = 3f
+        const val FLASH_SECONDS = 0.6f
         const val NOTE_SECONDS = 2.6f
         const val BANNER_SECONDS = 1.8f
         const val STREAK_WINDOW = 5f

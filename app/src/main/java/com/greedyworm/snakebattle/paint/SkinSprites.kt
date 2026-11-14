@@ -29,7 +29,9 @@ class SkinSprites(private val res: Resources) {
         val headBack: Float = 0.7f,
         val pieceGap: Float = 1.2f,
         val tailCoreX: Float = 0.767f,
-        val tailCoreR: Float = 0.169f
+        val tailCoreR: Float = 0.169f,
+        // Colours of the living glow round the worm (GlowFx), head colour first; empty for no glow.
+        val glow: IntArray = intArrayOf()
     )
 
     class Set(val spec: Spec, val head: Bitmap, val bodies: Array<Bitmap>, val tail: Bitmap)
@@ -122,10 +124,56 @@ class SkinSprites(private val res: Resources) {
                 head = R.drawable.head_fire_dragon,
                 bodies = intArrayOf(R.drawable.body_fire_dragon_1, R.drawable.body_fire_dragon_2),
                 tail = R.drawable.tail_fire_dragon,
-                card = R.drawable.card_fire_dragon
-            )
+                card = R.drawable.card_fire_dragon,
+                glow = intArrayOf(0xFFFF5A1F.toInt(), 0xFFFFB13D.toInt(), 0xFFE0281E.toInt())
+            ),
+            // Doomsday: lava-cracked head, body and tail drawn in PixelLab, matching pieces from one reference, so the
+            // head reads as the front of the same worm rather than something it wears. See art/skins/doomsday/.
+            19 to Spec(
+                head = R.drawable.head_doomsday,
+                bodies = intArrayOf(R.drawable.body_doomsday_1, R.drawable.body_doomsday_2),
+                tail = R.drawable.tail_doomsday,
+                card = R.drawable.skin_doomsday_card,
+                bodyCore = 0.89f,
+                headNeckX = 0.117f,
+                headLength = 4.3f * HEAD_FIT / 1.44f, // skull (horns aside) is 1.44 body widths at 4.3
+                headBack = 1.4f,
+                pieceGap = 0.9f,
+                tailCoreX = 0.734f,
+                tailCoreR = 0.203f,
+                glow = intArrayOf(0xFFFF2A1A.toInt(), 0xFFFF7B2E.toInt(), 0xFFB3120A.toInt())
+            ),
+            // PixelLab sets from art/skins/pixellab/, cut by the same steps: the neck's outline trimmed and faded so the
+            // head flows out of the body, and the skull drawn only a touch wider than the body so head and body match.
+            9 to pixel(R.drawable.head_galaxy, R.drawable.body_galaxy, R.drawable.tail_galaxy, R.drawable.card_galaxy,
+                0.021f, 2.967f, 1.292f, 0.766f, 0.23f,
+                intArrayOf(0xFFB04DFF.toInt(), 0xFFFF4FD8.toInt(), 0xFF5B5BFF.toInt(), 0xFF3DE8FF.toInt())),
+            25 to pixel(R.drawable.head_bijli, R.drawable.body_bijli, R.drawable.tail_bijli, R.drawable.card_bijli,
+                0.023f, 2.911f, 1.272f, 0.76f, 0.236f,
+                intArrayOf(0xFF3DE0FF.toInt(), 0xFF1E7BFF.toInt(), 0xFFB8F4FF.toInt())),
+            29 to pixel(R.drawable.head_baby, R.drawable.body_baby, R.drawable.tail_baby, R.drawable.card_baby,
+                0.021f, 3.226f, 1.31f, 0.765f, 0.231f,
+                intArrayOf(0xFF7CC8FF.toInt(), 0xFFFFB3D1.toInt(), 0xFFFFFFFF.toInt())),
+            30 to pixel(R.drawable.head_surya, R.drawable.body_surya, R.drawable.tail_surya, R.drawable.card_surya,
+                0.02f, 3.639f, 1.44f, 0.831f, 0.165f,
+                intArrayOf(0xFFFFC21F.toInt(), 0xFFFF7A1A.toInt(), 0xFFFFE680.toInt()))
         )
 
+        // [neckLength] is the head image's width in body radii when its neck is exactly as wide as the body.
+        // [skull] is the widest part of the head (spikes, rays and ears aside) over the neck, measured on the image.
+        private fun pixel(
+            head: Int, body: Int, tail: Int, card: Int, neckX: Float, neckLength: Float, skull: Float,
+            tailX: Float, tailR: Float,
+            glow: IntArray
+        ) = Spec(head = head, bodies = intArrayOf(body), tail = tail, card = card, bodyCore = 0.962f,
+            headNeckX = neckX, headLength = neckLength * HEAD_FIT / skull, headBack = 1.0f, pieceGap = 0.9f,
+            tailCoreX = tailX, tailCoreR = tailR, glow = glow)
+
+        // How wide the skull is drawn, in body widths. Bigger made the head look like a helmet on a thin body.
+        private const val HEAD_FIT = 1.1f
+
         fun card(res: Resources, look: Look): Bitmap? = SPECS[look.id]?.let { Art.load(res, it.card) }
+
+        fun glow(look: Look): IntArray? = SPECS[look.id]?.glow?.takeIf { it.isNotEmpty() }
     }
 }

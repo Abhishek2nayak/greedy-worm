@@ -147,6 +147,7 @@ class Pilot(private val rng: Random) {
         if (alert) bounceBodies(arena, me)
         sprint(arena, me, dt)
         bounceRim(arena, me)
+        fleeRedZone(arena, me)
         applyForce(me, dt)
     }
 
@@ -323,6 +324,25 @@ class Pilot(private val rng: Random) {
         }
     }
 
+    // Most bots leave a red zone as soon as it warns; gluttons stay for the bait and only run in its last seconds,
+    // which is how some of them get caught.
+    private fun fleeRedZone(arena: Arena, me: Snake) {
+        val z = arena.redZone
+        if (!z.showing) return
+        if (kind == Kind.GLUTTON && (z.phase == RedZone.Phase.WARN || z.left > GLUTTON_STAYS)) return
+        val dx = me.hx - z.x
+        val dy = me.hy - z.y
+        val d = sqrt(dx * dx + dy * dy)
+        if (d > z.r + me.radius * 3f + 150f || d < 1f) return
+        forceX += dx / d * Tune.BOT_RIM_PUSH * 2f
+        forceY += dy / d * Tune.BOT_RIM_PUSH * 2f
+        forceOn = true
+        if (wandering) {
+            wanderX = me.hx + dx / d * (z.r + 600f)
+            wanderY = me.hy + dy / d * (z.r + 600f)
+        }
+    }
+
     private fun applyForce(me: Snake, dt: Float) {
         if (!forceOn) return
         forceOn = false
@@ -339,6 +359,7 @@ class Pilot(private val rng: Random) {
         const val LOOK_LOOT = 1
         const val LOOK_FOOD = 2
         const val ZONE_MARGIN = 250f
+        const val GLUTTON_STAYS = 2.2f
         const val ZONE_OUTSIDE_PUSH = 4f
     }
 }

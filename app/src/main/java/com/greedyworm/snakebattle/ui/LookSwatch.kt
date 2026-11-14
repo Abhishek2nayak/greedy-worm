@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import com.greedyworm.snakebattle.paint.GlowFx
 import com.greedyworm.snakebattle.paint.SnakeArt
 import com.greedyworm.snakebattle.paint.VectorSkin
 import com.greedyworm.snakebattle.sim.Look
@@ -43,6 +44,9 @@ class LookSwatch @JvmOverloads constructor(
     private val box = Paint(Paint.ANTI_ALIAS_FLAG)
     private val snake = SnakeArt()
     private val vectors = VectorSkin()
+    private val glowFx = GlowFx()
+    private var glowFor: Look? = null
+    private var glowSet = IntArray(0)
     private val blit = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val dst = RectF()
     private val xs = FloatArray(COUNT)
@@ -96,6 +100,7 @@ class LookSwatch @JvmOverloads constructor(
         val heading = atan2(ys[0] - ys[1], xs[0] - xs[1])
         val vec = look.vec
         if (vec != null) {
+            glowFx.aura(canvas, glowColors(vec.glow, look), COUNT, xs, ys, rs, idx, 0f, look.id, 0f)
             vectors.begin(canvas, look, vec, xs, ys, rs, idx, COUNT, 0f)
             snake.body(canvas, look, total, COUNT, xs, ys, rs, idx, 0f, 0f, vectors)
             val head = vec.head
@@ -113,6 +118,15 @@ class LookSwatch @JvmOverloads constructor(
         box.style = Paint.Style.FILL
         box.color = 0x661C1033
         canvas.drawRoundRect(3f * dp, 3f * dp, w - 3f * dp, h - 3f * dp, 18f * dp, 18f * dp, box)
+    }
+
+    // The same glow colours a code-drawn skin wears in a round.
+    private fun glowColors(glow: Int, look: Look): IntArray {
+        if (glowFor !== look) {
+            glowFor = look
+            glowSet = intArrayOf(glow, Look.mix(glow, 0xFFFFFFFF.toInt(), 0.4f), Look.mix(look.colors[0], 0xFFFFFFFF.toInt(), 0.3f))
+        }
+        return glowSet
     }
 
     private companion object {

@@ -157,6 +157,14 @@
                         style="@style/ChipText"
                         android:textColor="@color/text_soft"
                         android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/dailyBadge"
+                        style="@style/ChipText"
+                        android:fontFamily="sans-serif-black"
+                        android:textColor="@color/mint"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 

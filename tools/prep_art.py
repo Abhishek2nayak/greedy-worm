@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Resize full-size art from art/source/ into game-ready WebP files in res/drawable-nodpi/.
 
-Run from the repo root:  python3 tools/prep_art.py
+Run from the repo root:  python3 tools/prep_art.py [stem ...]   (no stems = rebuild everything)
 The rule for each file comes from its name prefix. Head, body and tail sprites keep their canvas uncropped,
 because the renderer's anchor points (paint/SkinSprites.kt) are fractions of that canvas. Buttons and panels become
 nine-patches in drawable-xxhdpi so they stretch to any width without squashing their rounded ends.
@@ -22,6 +22,13 @@ BUTTON_ASPECT = 3.0
 BUTTON_RADIUS = 0.28  # of the height
 DISABLED_FROM = "button_skins"
 PANEL_WIDTH = 540
+
+# A background nine-patch sets its view's minimum width to its own width, so short chips need a short bitmap.
+# source stem -> (output stem, height px, aspect, side padding as a fraction of the width). Built in addition to the full-size button.
+CHIP_VARIANTS = {
+    "button_gold": ("chipbg_on", 100, 2.6, 0.15),
+    "button_violet": ("chipbg_off", 100, 2.6, 0.15),
+}
 
 ITEM_FILL = 0.88  # paint/Art.kt ITEM_FILL
 ICON_FILL = 0.94  # paint/Art.kt ICON_FILL
@@ -89,12 +96,12 @@ def nine_patch(im: Image.Image, stretch_x, stretch_y, content_x, content_y) -> I
 # The generated art is a full pill, which bulges when squeezed into a short button. Rebuild it as a rounded rectangle
 # from the art's own colours: its centre column gives the top-to-bottom shading and its middle row the shading in
 # from the sides.
-def button(im: Image.Image) -> Image.Image:
+def button(im: Image.Image, height: int = BUTTON_HEIGHT, aspect: float = BUTTON_ASPECT, side_pad: float = 0.0) -> Image.Image:
     art = np.asarray(cropped(im), dtype=np.float32)
     ah, aw = art.shape[:2]
     k = 4
-    h = BUTTON_HEIGHT * k
-    w = round(h * BUTTON_ASPECT)
+    h = height * k
+    w = round(h * aspect)
     r = h * BUTTON_RADIUS
     column = art[:, aw // 2]
     profile = np.stack([np.interp(np.linspace(0, ah - 1, h), np.arange(ah), column[:, c]) for c in range(4)], axis=1)
@@ -117,9 +124,16 @@ def button(im: Image.Image) -> Image.Image:
     alpha = np.clip(depth / k + 0.5, 0, 1) * 255
     out = np.dstack([np.clip(rgb, 0, 255), alpha]).astype(np.uint8)
     im = Image.fromarray(out, "RGBA").resize((w // k, h // k), Image.LANCZOS)
-    end = (BUTTON_RADIUS * 1.6) / BUTTON_ASPECT
-    pad = (BUTTON_RADIUS * 0.8) / BUTTON_ASPECT
+    end = (BUTTON_RADIUS * 1.6) / aspect
+    pad = side_pad or (BUTTON_RADIUS * 0.8) / aspect
     return nine_patch(im, (end, 1 - end), (0.42, 0.58), (pad, 1 - pad), (0.1, 0.84))
+
+
+# Square 3D tiles (Skins / Studio / Shop). Corners stay fixed and the middle stretches, so the gloss on top and the dark lip
+# underneath keep their look at any size; the lower part of the content box is left out so labels clear the lip.
+def slab(im: Image.Image) -> Image.Image:
+    im = cropped(im).resize((288, 288), Image.LANCZOS)
+    return nine_patch(im, (0.4, 0.6), (0.4, 0.6), (0.1, 0.9), (0.1, 0.78))
 
 
 def disabled(im: Image.Image) -> Image.Image:
@@ -166,6 +180,8 @@ def prepare(path: pathlib.Path) -> Image.Image:
     name = path.stem
     if name.startswith(("food_", "bottle_")):
         return padded_square(im, ITEM_FILL, 256)
+    if name.startswith("pic_"):
+        return padded_square(im, ICON_FILL, 384)
     if name.startswith("icon_"):
         return padded_square(im, ICON_FILL, 160)
     if name.startswith("body_"):
@@ -214,16 +230,23 @@ def main() -> None:
     if "--skins" in sys.argv:
         prep_skins()
         return
+    only = {a for a in sys.argv[1:] if not a.startswith("--")}  # optional: file stems to rebuild; default is everything
     files = sorted(SRC.glob("*.png"))
     if not files:
         sys.exit(f"Nothing to do in {SRC}")
     NINE_OUT.mkdir(exist_ok=True)
     for path in files:
-        if path.stem.startswith(("button_", "panel_")):
+        if only and path.stem not in only:
+            continue
+        if path.stem.startswith(("button_", "panel_", "slab_")):
             im = Image.open(path).convert("RGBA")
             out = NINE_OUT / f"{path.stem}.9.png"
-            nine = button(im) if path.stem.startswith("button_") else panel(im)
+            nine = button(im) if path.stem.startswith("button_") else slab(im) if path.stem.startswith("slab_") else panel(im)
             nine.save(out, optimize=True)
+            if path.stem in CHIP_VARIANTS:
+                name, height, aspect, side = CHIP_VARIANTS[path.stem]
+                button(im, height, aspect, side).save(NINE_OUT / f"{name}.9.png", optimize=True)
+                print(f"  + {name}.9.png")
             if path.stem == DISABLED_FROM:
                 disabled(nine).save(NINE_OUT / "button_off.9.png", optimize=True)
         else:
