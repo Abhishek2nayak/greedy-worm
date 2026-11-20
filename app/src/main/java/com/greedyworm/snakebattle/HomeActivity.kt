@@ -1,14 +1,11 @@
 package com.greedyworm.snakebattle
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.content.Intent
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -18,63 +15,71 @@ import com.greedyworm.snakebattle.databinding.ActivityHomeBinding
 import com.greedyworm.snakebattle.paint.SkinSprites
 import com.greedyworm.snakebattle.paint.StickerArt
 import com.greedyworm.snakebattle.sim.Look
-import com.greedyworm.snakebattle.sim.Rarity
+import com.greedyworm.snakebattle.store.Grants
+import com.greedyworm.snakebattle.store.PlayStore
 import com.greedyworm.snakebattle.ui.Daily
 import com.greedyworm.snakebattle.ui.Juice
-import com.greedyworm.snakebattle.ui.LookSwatch
+import com.greedyworm.snakebattle.ui.Kit
 import com.greedyworm.snakebattle.ui.Profile
 
+// The lobby: the player's worm crawling about a disco floor, Shop and Skins on the left, and one PLAY button with the
+// ad and daily chips above it. PLAY opens the mode picker, which holds PLAY and PLAY WITH POWER.
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var ui: ActivityHomeBinding
     private lateinit var profile: Profile
     private lateinit var music: Music
-    private val swatches = ArrayList<LookSwatch>()
-    private var browsing = 0
+    private lateinit var kit: Kit
+    private lateinit var modeCards: List<FrameLayout>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ui = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(ui.root)
         profile = Profile(this)
+        kit = Kit(this)
         music = Music(this, R.raw.music_home, 0.6f)
         goFullscreen(ui.root)
+        Grants.sync(profile)
+        PlayStore.start(this)
 
         ui.nameInput.setText(profile.nickname)
         ui.avatar.boxed = false
-        ui.avatar.look = Look.byId(profile.lookId)
-        ui.avatar.setOnClickListener { openSkins() }
-        // The lobby shows both modes, so PLAY starts a classic round straight away.
-        ui.playButton.setOnClickListener { play() }
-        ui.powerHomeButton.setOnClickListener { powerPlay() }
-        ui.coinPlus.setOnClickListener { watchAdForCoins() }
-        ui.shopButton.setOnClickListener { Toast.makeText(this, R.string.shop_soon, Toast.LENGTH_SHORT).show() }
-        Juice.pressable(ui.playButton, ui.powerHomeButton, ui.skinsButton, ui.studioButton, ui.shopButton,
-            ui.coinPlus, ui.settingsButton, ui.adCoinsSection)
+        ui.avatar.setOnClickListener { openSkins(SkinsActivity.TAB_MINE) }
+        ui.playButton.setOnClickListener { openModes() }
+        ui.coinPlus.setOnClickListener { openSkins(TAB_FREE) }
+        ui.shopButton.setOnClickListener { openSkins(SkinsActivity.TAB_EXPLORE) }
+        ui.skinsButton.setOnClickListener { openSkins(SkinsActivity.TAB_EXPLORE) }
+        ui.adChip.setOnClickListener { watchAdForCoins() }
+        ui.dailyChip.setOnClickListener { openDaily() }
+        ui.spinButton.setOnClickListener { startActivity(Intent(this, SpinActivity::class.java)) }
+        Juice.pressable(ui.playButton, ui.shopButton, ui.skinsButton, ui.coinPlus, ui.settingsButton, ui.adChip, ui.dailyChip, ui.spinButton)
         // The breathing goes on the button's holder so it doesn't fight the press squash on the button itself.
-        Juice.breathe(ui.playButton.parent as View, 1.04f, 850)
-        ObjectAnimator.ofFloat(ui.playGlow, View.ALPHA, 0.35f, 1f).apply {
-            duration = 850
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            start()
-        }
-        Juice.float(ui.logoImage, 6f * resources.displayMetrics.density)
+        Juice.breathe(ui.playButton, 1.035f, 900)
         val slide = 160f * resources.displayMetrics.density
-        Juice.enter(ui.tilesColumn, -slide, 0f, 80)
-        Juice.enter(ui.statsColumn, slide, 0f, 160)
-        Juice.enter(ui.playRow, 0f, slide, 240)
+        Juice.enter(ui.sideColumn, -slide, 0f, 80)
+        Juice.enter(ui.playColumn, 0f, slide, 200)
         Juice.enter(ui.profileBlock, 0f, -slide * 0.6f, 0)
         Juice.enter(ui.walletBlock, 0f, -slide * 0.6f, 0)
-        ui.heroWorm.floorVisible = false
-        ui.heroWorm.size = HERO_SIZE
-        ui.heroWorm.lengthScale = HERO_LENGTH
-        ui.skinPreview.floorVisible = false
-        ui.skinPreview.size = PREVIEW_SIZE
-        ui.skinPreview.lengthScale = PREVIEW_LENGTH
-        ui.skinsButton.setOnClickListener { openSkins() }
-        ui.studioButton.setOnClickListener { startActivity(Intent(this, StudioActivity::class.java)) }
-        ui.skinsDone.setOnClickListener { closeSkins() }
+        Juice.float(ui.logoImage, 5f * resources.displayMetrics.density)
+
+        // Mode picker.
+        modeCards = listOf(ui.modeClassic, ui.modeTimeRush, ui.modeZone)
+        modeCards.forEachIndexed { i, card -> card.setOnClickListener { pickMode(i) } }
+        ui.modePlayButton.setOnClickListener { play() }
+        ui.powerButton.setOnClickListener { powerPlay() }
+        ui.modeClose.setOnClickListener { ui.modeSheet.visibility = View.GONE }
+        Juice.pressable(*modeCards.toTypedArray(), ui.modePlayButton, ui.powerButton, ui.modeClose)
+
+        // Daily challenge.
+        ui.dailyGo.setOnClickListener {
+            ui.dailySheet.visibility = View.GONE
+            openModes()
+        }
+        ui.dailyClose.setOnClickListener { ui.dailySheet.visibility = View.GONE }
+        Juice.pressable(ui.dailyGo, ui.dailyClose)
+
+        // Settings.
         ui.settingsButton.setOnClickListener {
             // Kept in place but hidden when not needed, so the DONE button stays centred.
             ui.privacyButton.visibility = if (AdMobAds.privacyOptionsRequired(this)) View.VISIBLE else View.INVISIBLE
@@ -94,22 +99,18 @@ class HomeActivity : AppCompatActivity() {
             music.enabled = profile.musicOn
             showSound()
         }
-        Juice.pressable(ui.settingsDone, ui.settingsClose, ui.skinsDone, ui.skinAction, ui.soundToggle, ui.musicToggle)
-        ui.adCoinsSection.setOnClickListener { watchAdForCoins() }
-        val chips = listOf(ui.modeClassic, ui.modeTimeRush, ui.modeZone)
-        chips.forEachIndexed { i, chip -> chip.setOnClickListener { pickMode(i) } }
-        Juice.pressable(*chips.toTypedArray())
-        Juice.enter(ui.modeRow, 0f, slide, 200)
+        Juice.pressable(ui.settingsDone, ui.settingsClose, ui.soundToggle, ui.musicToggle)
+
         showMode()
         showSound()
-        buildSkins()
         AdMobAds.start(this)
         AdMobAds.instance()?.loadBanner(ui.bannerContainer)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    ui.skinsSheet.visibility == View.VISIBLE -> closeSkins()
+                    ui.modeSheet.visibility == View.VISIBLE -> ui.modeSheet.visibility = View.GONE
+                    ui.dailySheet.visibility == View.VISIBLE -> ui.dailySheet.visibility = View.GONE
                     ui.settingsSheet.visibility == View.VISIBLE -> ui.settingsSheet.visibility = View.GONE
                     else -> finish()
                 }
@@ -121,20 +122,19 @@ class HomeActivity : AppCompatActivity() {
         super.onResume()
         goFullscreen(ui.root)
         ui.coinsValue.text = groupDigits(profile.coins)
-        // Short form (1.3L) so a big record fits beside its label on the lobby card.
-        ui.longestValue.text = Score.short(profile.bestLength.toFloat())
-        ui.takedownsValue.text = groupDigits(profile.takedowns)
-        ui.roundsValue.text = groupDigits(profile.rounds)
         showAvatar()
         showLevel()
-        if (ui.skinsSheet.visibility == View.VISIBLE) showSkins()
+        showSound()
         music.enabled = profile.musicOn
-        refreshAdCoins()
+        refreshAdChip()
         showDaily()
+        // A purchase of "No Ads" may have just happened in the shop.
+        if (profile.noAds) ui.bannerContainer.removeAllViews()
     }
 
     override fun onPause() {
         super.onPause()
+        profile.nickname = ui.nameInput.text?.toString().orEmpty()
         music.pause()
     }
 
@@ -142,6 +142,12 @@ class HomeActivity : AppCompatActivity() {
         music.release()
         super.onDestroy()
     }
+
+    private fun openSkins(tab: Int) {
+        startActivity(Intent(this, SkinsActivity::class.java).putExtra(SkinsActivity.EXTRA_TAB, tab))
+    }
+
+
 
     private fun showSound() {
         showSwitch(ui.soundToggle, profile.soundOn)
@@ -163,30 +169,13 @@ class HomeActivity : AppCompatActivity() {
         getSystemService(InputMethodManager::class.java)?.showSoftInput(ui.nameInput, InputMethodManager.SHOW_IMPLICIT)
     }
 
-    private fun buildSkins() {
-        val inflater = LayoutInflater.from(this)
-        for (look in Look.SHOP) {
-            val item = inflater.inflate(R.layout.item_look, ui.skinRow, false)
-            val swatch = item.findViewById<LookSwatch>(R.id.swatch)
-            swatch.look = look
-            swatch.card = SkinSprites.card(resources, look) ?: StickerArt.card(resources, look)
-            swatch.setOnClickListener { browse(look.id) }
-            item.setOnClickListener { browse(look.id) }
-            item.findViewById<TextView>(R.id.lookName).text = look.title
-            val tag = item.findViewById<TextView>(R.id.lookRarity)
-            tag.setText(rarityName(look.rarity))
-            tag.background = rarityTag(look.rarity)
-            ui.skinRow.addView(item)
-            swatches.add(swatch)
-        }
-        ui.skinAction.setOnClickListener { skinAction() }
-    }
-
     private fun showAvatar() {
         val look = Look.byId(profile.lookId)
-        ui.avatar.look = look
-        ui.avatar.card = swatches.firstOrNull { it.look.id == look.id }?.card
-        ui.heroWorm.look = look
+        if (ui.avatar.look.id != look.id || ui.avatar.card == null) {
+            ui.avatar.look = look
+            ui.avatar.card = SkinSprites.card(resources, look) ?: StickerArt.card(resources, look)
+        }
+        ui.room.look = look
     }
 
     private fun showLevel() {
@@ -199,92 +188,12 @@ class HomeActivity : AppCompatActivity() {
         ui.xpText.text = getString(R.string.xp_progress, groupDigits(have), groupDigits(need))
     }
 
-    private fun browse(id: Int) {
-        browsing = id
-        if (profile.owns(Look.byId(id))) {
-            profile.lookId = id
-            showAvatar()
-        }
-        showSkins()
-    }
+    // ---- Modes ----
 
-    private fun showSkins() {
-        val equipped = profile.lookId
-        ui.skinsCoins.text = groupDigits(profile.coins)
-        for ((i, s) in swatches.withIndex()) {
-            val look = s.look
-            val owned = profile.owns(look)
-            s.isSelected = look.id == browsing
-            s.locked = !owned
-            val item = ui.skinRow.getChildAt(i)
-            val price = item.findViewById<TextView>(R.id.lookPrice)
-            item.findViewById<View>(R.id.lookCoin).visibility = if (owned) View.GONE else View.VISIBLE
-            price.text = when {
-                look.id == equipped -> getString(R.string.skin_equipped)
-                look.price == 0 -> getString(R.string.skin_free)
-                owned -> getString(R.string.skin_owned)
-                else -> groupDigits(look.price)
-            }
-        }
-        val look = Look.byId(browsing)
-        ui.skinName.text = look.title.uppercase()
-        ui.skinRarity.setText(rarityName(look.rarity))
-        ui.skinRarity.background = rarityTag(look.rarity)
-        ui.skinPreview.look = look
-        val action = ui.skinAction
-        when {
-            look.id == equipped -> {
-                action.text = getString(R.string.skin_equipped)
-                action.isEnabled = false
-            }
-            profile.owns(look) -> {
-                action.text = getString(R.string.skin_equip)
-                action.isEnabled = true
-            }
-            profile.coins >= look.price -> {
-                action.text = getString(R.string.skin_buy, look.price)
-                action.isEnabled = true
-            }
-            else -> {
-                action.text = getString(R.string.skin_need, look.price)
-                action.isEnabled = false
-            }
-        }
-    }
-
-    private fun skinAction() {
-        val look = Look.byId(browsing)
-        val fresh = !profile.owns(look)
-        if (!profile.buy(look)) return
-        profile.lookId = look.id
-        showAvatar()
-        ui.coinsValue.text = groupDigits(profile.coins)
-        if (fresh) Toast.makeText(this, getString(R.string.skin_unlocked, look.title), Toast.LENGTH_SHORT).show()
-        showSkins()
-    }
-
-    private fun openSkins() {
-        browsing = profile.lookId
-        showSkins()
-        ui.skinsSheet.visibility = View.VISIBLE
-        Juice.pop(ui.skinsCard)
-    }
-
-    private fun rarityTag(r: Rarity) = GradientDrawable().apply {
-        cornerRadius = 999f
-        setColor(r.color)
-        setStroke((2 * resources.displayMetrics.density).toInt(), 0xFF1C1033.toInt())
-    }
-
-    private fun rarityName(r: Rarity): Int = when (r) {
-        Rarity.COMMON -> R.string.rarity_common
-        Rarity.RARE -> R.string.rarity_rare
-        Rarity.EPIC -> R.string.rarity_epic
-        Rarity.LEGENDARY -> R.string.rarity_legendary
-    }
-
-    private fun closeSkins() {
-        ui.skinsSheet.visibility = View.GONE
+    private fun openModes() {
+        showMode()
+        ui.modeSheet.visibility = View.VISIBLE
+        Juice.pop(ui.modeCard)
     }
 
     private fun pickMode(i: Int) {
@@ -292,47 +201,58 @@ class HomeActivity : AppCompatActivity() {
         showMode()
     }
 
+    // Each mode is a sticker card in its own colour; the chosen one gets a white ring and lifts a little.
     private fun showMode() {
-        val chips = listOf(ui.modeClassic, ui.modeTimeRush, ui.modeZone)
-        val m = profile.mode.coerceIn(0, chips.size - 1)
-        chips.forEachIndexed { i, chip ->
-            chip.setBackgroundResource(if (i == m) R.drawable.chip_on else R.drawable.chip_off)
-            // Setting a background replaces the view's padding with the drawable's, so restore the chip's own.
-            val side = (14 * resources.displayMetrics.density).toInt()
-            chip.setPaddingRelative(side, 0, side, (3 * resources.displayMetrics.density).toInt())
-            chip.setTextColor(getColor(if (i == m) R.color.text_main else R.color.text_soft))
+        val m = profile.mode.coerceIn(0, modeCards.size - 1)
+        modeCards.forEachIndexed { i, card ->
+            val chosen = i == m
+            card.background = if (chosen) kit.card(0xFFFFE8B4.toInt(), ring = Kit.SUN, ringWidth = 4) else kit.card(0xFFE5C38B.toInt(), ring = 0xFFAC731C.toInt())
+            card.alpha = if (chosen) 1f else 0.82f
+            card.animate().translationY(if (chosen) -6f * kit.dp else 0f).setDuration(120).start()
+            card.isSelected = chosen
         }
-        ui.modeHint.setText(when (m) {
-            1 -> R.string.mode_time_rush_hint
-            2 -> R.string.mode_zone_hint
-            else -> R.string.mode_classic_hint
-        })
+        listOf(ui.modeClassicCheck, ui.modeTimeRushCheck, ui.modeZoneCheck).forEachIndexed { i, v ->
+            v.visibility = if (i == m) View.VISIBLE else View.GONE
+        }
+        val modeName = arrayOf("CLASSIC", "TIME RUSH", "ZONE ROYALE")[m]
+        ui.modePlayButton.text = "▶ PLAY ${modeName.uppercase()}"
+        // Keep clickable while loading so the existing ad-not-ready message explains the state.
+        ui.powerButton.isEnabled = true
     }
 
     private fun play() {
         profile.nickname = ui.nameInput.text?.toString().orEmpty()
+        ui.modeSheet.visibility = View.GONE
         startActivity(Intent(this, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_MODE, profile.mode))
     }
 
     private fun powerPlay() {
         if (!Ads.current.powerRewardReady) {
-            Toast.makeText(this, "Ad not ready yet, try again", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.ad_not_ready, Toast.LENGTH_SHORT).show()
             return
         }
         Ads.current.showPowerReward(this, rewarded = {
             profile.nickname = ui.nameInput.text?.toString().orEmpty()
+            ui.modeSheet.visibility = View.GONE
             startActivity(Intent(this, PlayActivity::class.java)
                 .putExtra(PlayActivity.EXTRA_AD_POWER, true)
                 .putExtra(PlayActivity.EXTRA_MODE, profile.mode))
-        }, closed = {})
+        }, closed = { showMode() })
+    }
+
+    // ---- Daily ----
+
+    private fun openDaily() {
+        showDaily()
+        ui.dailySheet.visibility = View.VISIBLE
+        Juice.pop(ui.dailyCard)
     }
 
     private fun showDaily() {
         val d = profile.daily
         val t = d.task
         val p = d.progress
-        ui.dailyFlame.text = if (d.streak > 0) getString(R.string.daily_streak, d.streak) else "🔥"
-        ui.dailyTitle.text = if (d.done) getString(R.string.daily_title_done) else getString(R.string.daily_title, d.reward)
+        val goal = d.goal(t)
         ui.dailyText.text = when (t.kind) {
             Daily.Kind.LENGTH -> getString(R.string.daily_length, Score.indian(t.target.toLong()), Score.indian(p.toLong()))
             Daily.Kind.TAKEDOWNS -> getString(R.string.daily_takedowns, t.target, minOf(p, t.target))
@@ -342,27 +262,31 @@ class HomeActivity : AppCompatActivity() {
             Daily.Kind.ZONE_TOP -> getString(R.string.daily_zone, t.target)
             Daily.Kind.BOSS -> getString(R.string.daily_boss)
         }
-        ui.dailyCard.alpha = if (d.done) 0.7f else 1f
+        val shown = if (d.done) goal else minOf(p, goal)
+        ui.dailyBar.max = goal
+        ui.dailyBar.progress = shown
+        ui.dailyProgress.text = if (d.done) getString(R.string.daily_done_short) else "${Score.indian(shown.toLong())} / ${Score.indian(goal.toLong())}"
+        ui.dailyReward.text = getString(R.string.daily_reward, d.reward)
+        ui.dailyStreak.text = getString(R.string.daily_streak_days, d.streak)
+        ui.dailyGo.visibility = if (d.done) View.GONE else View.VISIBLE
+        // The chip's corner: a red "!" while the challenge is open, a green tick once it is done.
+        ui.dailyDot.text = if (d.done) "✓" else "!"
+        ui.dailyDot.background = kit.pill(if (d.done) 0xFF2FD36A.toInt() else 0xFFFF4A4A.toInt())
     }
 
-    private fun refreshAdCoins() {
-        ui.watchAdButton.text = getString(R.string.watch_ad_short, Profile.AD_COIN_REWARD)
-        if (profile.canWatchAdForCoins) {
-            val left = Profile.MAX_AD_COINS_PER_DAY - profile.adCoinsWatchedToday
-            ui.adCoinsLeft.text = getString(R.string.ad_coins_left, left, Profile.MAX_AD_COINS_PER_DAY)
-            ui.adCoinsSection.isClickable = true
-            ui.adCoinsSection.alpha = 1f
-        } else {
-            ui.adCoinsLeft.text = getString(R.string.ad_coins_done)
-            ui.adCoinsSection.isClickable = false
-            ui.adCoinsSection.alpha = 0.5f
-        }
+    // ---- Coins for an ad ----
+
+    private fun refreshAdChip() {
+        ui.adChipText.text = getString(R.string.lobby_ad, Profile.AD_COIN_REWARD)
+        val can = profile.canWatchAdForCoins
+        ui.adChip.isEnabled = can
+        ui.adChip.alpha = if (can) 1f else 0.55f
     }
 
     private fun watchAdForCoins() {
         if (!profile.canWatchAdForCoins) return
         if (!Ads.current.coinRewardReady) {
-            Toast.makeText(this, "Ad not ready yet, try again", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.ad_not_ready, Toast.LENGTH_SHORT).show()
             return
         }
         Ads.current.showCoinReward(this, rewarded = {
@@ -370,17 +294,12 @@ class HomeActivity : AppCompatActivity() {
             profile.coins += Profile.AD_COIN_REWARD
             ui.coinsValue.text = groupDigits(profile.coins)
             Toast.makeText(this, getString(R.string.ad_coins_earned, Profile.AD_COIN_REWARD), Toast.LENGTH_SHORT).show()
-            refreshAdCoins()
-        }, closed = {
-            refreshAdCoins()
-        })
+            refreshAdChip()
+        }, closed = { refreshAdChip() })
     }
 
     private companion object {
-        // The lobby worm's body width as a share of its stage's height.
-        const val HERO_SIZE = 0.11f
-        const val HERO_LENGTH = 0.7f
-        const val PREVIEW_SIZE = 0.07f
-        const val PREVIEW_LENGTH = 0.9f
+        const val TAB_FREE = 3
+        val MODE_COLORS = intArrayOf(0xFFFFD23D.toInt(), 0xFF2FA8FF.toInt(), 0xFFFF5A5A.toInt())
     }
 }

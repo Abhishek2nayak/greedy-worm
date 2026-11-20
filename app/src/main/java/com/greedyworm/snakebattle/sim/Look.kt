@@ -4,6 +4,11 @@ import kotlin.random.Random
 
 enum class Pattern { BANDS, FADE }
 
+// The cartoon face a round-headed worm wears (paint/WormFace.kt). Skins with their own painted or themed heads ignore it.
+enum class Face(val title: String) {
+    ROUND("Classic"), SLEEPY("Sleepy"), GOOGLY("Goofy"), GLASSES("Nerd"), SPARKLE("Star Eyes"), TALL("Toon"), SMIRK("Smirk")
+}
+
 enum class Marks { NONE, SCALES, DIAMONDS, STRIPES, SPOTS, SPINES, STARS }
 
 // WORM is the game's own round-faced worm; the rest are themed heads, and VIPER, COBRA and DRAGON keep a snake's head.
@@ -27,8 +32,12 @@ class Look(
     // Image parts worn over the body. A skin with parts is drawn as one smooth tube rather than a stack of discs.
     val parts: Parts? = null,
     // Code-drawn head, icons and side pieces (sim/Vec.kt). Also drawn as one smooth tube.
-    val vec: Vec? = null
+    val vec: Vec? = null,
+    // Null picks one from the worm's id, so every bot gets its own character.
+    val face: Face? = null
 ) {
+    fun faceFor(seed: Int): Face = face ?: Face.values()[Math.floorMod(seed * 7 + id * 3, Face.values().size)]
+
     // Drawn as one smooth tube rather than a stack of discs, so parts worn on it sit on a clean surface.
     val tube: Boolean get() = parts != null || vec != null
 
@@ -54,13 +63,13 @@ class Look(
         private const val FADE_STEPS = 8
 
         val ALL: List<Look> = listOf(
-            Look(0, "Sunny Stripe", intArrayOf(0xFFFFC83D.toInt(), 0xFFFF8A1F.toInt()), Pattern.BANDS, 3),
-            Look(1, "Ocean Glow", intArrayOf(0xFF2EE6D6.toInt(), 0xFF1FA2FF.toInt(), 0xFF2547EB.toInt()), Pattern.FADE),
-            Look(2, "Berry Blast", intArrayOf(0xFFB54BFF.toInt(), 0xFFFF4FA3.toInt(), 0xFFFFD1F0.toInt()), Pattern.BANDS, 2),
+            Look(0, "Sunny Stripe", intArrayOf(0xFFFFC83D.toInt(), 0xFFFF8A1F.toInt()), Pattern.BANDS, 3, face = Face.ROUND),
+            Look(1, "Ocean Glow", intArrayOf(0xFF2EE6D6.toInt(), 0xFF1FA2FF.toInt(), 0xFF2547EB.toInt()), Pattern.FADE, face = Face.SPARKLE),
+            Look(2, "Berry Blast", intArrayOf(0xFFB54BFF.toInt(), 0xFFFF4FA3.toInt(), 0xFFFFD1F0.toInt()), Pattern.BANDS, 2, face = Face.GOOGLY),
             Look(3, "Jungle Python", intArrayOf(0xFF8FB339.toInt(), 0xFF5E7D1E.toInt()), Pattern.FADE,
-                marks = Marks.DIAMONDS, accent = 0xFF2E3B12.toInt(), price = 400),
+                marks = Marks.DIAMONDS, accent = 0xFF2E3B12.toInt(), price = 400, face = Face.SLEEPY),
             Look(4, "Coral Snake", intArrayOf(0xFFE53935.toInt(), 0xFF1A1A1A.toInt(), 0xFFFFD54F.toInt(), 0xFF1A1A1A.toInt()),
-                Pattern.BANDS, 2, marks = Marks.NONE, accent = 0xFF1A1A1A.toInt(), price = 600),
+                Pattern.BANDS, 2, marks = Marks.NONE, accent = 0xFF1A1A1A.toInt(), price = 600, face = Face.SMIRK),
             Look(5, "Royal Tiger", intArrayOf(0xFFFF9A2E.toInt(), 0xFFFF7A12.toInt()), Pattern.FADE,
                 marks = Marks.STRIPES, crest = Crest.TIGER, accent = 0xFF1A1208.toInt(), price = 900),
             Look(6, "Good Boy", intArrayOf(0xFFE8C48A.toInt(), 0xFFF6E7C8.toInt()), Pattern.FADE,
@@ -78,23 +87,23 @@ class Look(
                 marks = Marks.SPINES, crest = Crest.DRAGON, accent = 0xFFE0F7FF.toInt(), price = 2500),
             // Striped worms: bold bands that blend softly at their edges along the glossy tube.
             Look(12, "Candy Cane", intArrayOf(0xFFE8283C.toInt(), 0xFFFFF4F4.toInt()), Pattern.BANDS, 2,
-                marks = Marks.NONE, price = 300),
+                marks = Marks.NONE, price = 300, face = Face.TALL),
             Look(13, "Tiranga", intArrayOf(0xFFFF9933.toInt(), 0xFFF7F7F2.toInt(), 0xFF138808.toInt()), Pattern.BANDS, 3,
-                marks = Marks.NONE, price = 500),
+                marks = Marks.NONE, price = 500, face = Face.SPARKLE),
             Look(14, "Bumblebee", intArrayOf(0xFFFFC61A.toInt(), 0xFF2A2A2A.toInt()), Pattern.BANDS, 3,
-                marks = Marks.NONE, price = 400),
+                marks = Marks.NONE, price = 400, face = Face.GLASSES),
             Look(15, "Ocean Wave", intArrayOf(0xFFFF8A1F.toInt(), 0xFFF4F8FA.toInt(), 0xFF22C6E8.toInt()), Pattern.BANDS, 2,
-                marks = Marks.NONE, price = 500),
+                marks = Marks.NONE, price = 500, face = Face.GOOGLY),
             Look(16, "Zebra", intArrayOf(0xFFF2F2F2.toInt(), 0xFF222222.toInt()), Pattern.BANDS, 2,
-                marks = Marks.NONE, price = 600),
+                marks = Marks.NONE, price = 600, face = Face.SLEEPY),
             Look(17, "Watermelon", intArrayOf(
                 0xFFE8344A.toInt(), 0xFFE8344A.toInt(), 0xFFE8344A.toInt(), 0xFFE8344A.toInt(),
                 0xFF1E7B34.toInt(), 0xFF8BD45A.toInt()
-            ), Pattern.BANDS, 2, marks = Marks.SPOTS, accent = 0xFF1A1A1A.toInt(), price = 700),
+            ), Pattern.BANDS, 2, marks = Marks.SPOTS, accent = 0xFF1A1A1A.toInt(), price = 700, face = Face.ROUND),
             Look(18, "Rainbow", intArrayOf(
                 0xFFE53935.toInt(), 0xFFFF8F1F.toInt(), 0xFFFFD43B.toInt(), 0xFF4CC94C.toInt(),
                 0xFF2EA8FF.toInt(), 0xFF5B5BE8.toInt(), 0xFFB04DE8.toInt()
-            ), Pattern.BANDS, 3, marks = Marks.NONE, price = 1000),
+            ), Pattern.BANDS, 3, marks = Marks.NONE, price = 1000, face = Face.SPARKLE),
             // Code-drawn skins from the Skin Lab: a head in the body's own style, icons along the back, side pieces.
             Look(19, "Doomsday", intArrayOf(0xFF2E1414.toInt(), 0xFF120808.toInt()), Pattern.FADE,
                 marks = Marks.NONE, accent = 0xFFFF2A1A.toInt(), price = 5000,
@@ -139,23 +148,23 @@ class Look(
                 marks = Marks.NONE, accent = 0xFFFFE680.toInt(), price = 4500),
             // Matching painted triplets imported from app/reference/outputs. Keep IDs stable for saved selections.
             Look(31, "Cherry Racer", intArrayOf(0xFFD90B30.toInt(), 0xFFFFE8BC.toInt()), Pattern.BANDS,
-                marks = Marks.NONE, accent = 0xFFFF3F60.toInt(), price = 2500, snout = 2.07f),
+                marks = Marks.NONE, accent = 0xFFFF3F60.toInt(), price = 2500, snout = 0.9f),
             Look(32, "Doodle Blue", intArrayOf(0xFF27BCEE.toInt(), 0xFF75DCFF.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFFFFFFFF.toInt(), price = 1800, snout = 1.41f),
+                marks = Marks.NONE, accent = 0xFFFFFFFF.toInt(), price = 1800, snout = 0.73f),
             Look(33, "Doodle Orange", intArrayOf(0xFFFF5815.toInt(), 0xFFFF8B28.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFFFFF0C8.toInt(), price = 1800, snout = 0.89f),
+                marks = Marks.NONE, accent = 0xFFFFF0C8.toInt(), price = 1800, snout = 0.4f),
             Look(34, "Geometric", intArrayOf(0xFF15DDE8.toInt(), 0xFF6230D9.toInt(), 0xFFFF729D.toInt()), Pattern.BANDS,
-                marks = Marks.DIAMONDS, accent = 0xFF33EFFF.toInt(), price = 3500, snout = 1.86f),
+                marks = Marks.DIAMONDS, accent = 0xFF33EFFF.toInt(), price = 3500, snout = 0.9f),
             Look(35, "Orange Crab", intArrayOf(0xFFFF831F.toInt(), 0xFFFFB64C.toInt()), Pattern.FADE,
-                marks = Marks.SCALES, accent = 0xFFFFDA73.toInt(), price = 2500, snout = 0.92f),
+                marks = Marks.SCALES, accent = 0xFFFFDA73.toInt(), price = 2500, snout = 0.53f),
             Look(36, "Pink Python", intArrayOf(0xFFE9368B.toInt(), 0xFFFFB5D2.toInt()), Pattern.FADE,
-                marks = Marks.SPOTS, accent = 0xFFFFD4E5.toInt(), price = 3000, snout = 1.95f),
+                marks = Marks.SPOTS, accent = 0xFFFFD4E5.toInt(), price = 3000, snout = 0.9f),
             Look(37, "Retro LCD", intArrayOf(0xFF393510.toInt(), 0xFF68601C.toInt()), Pattern.BANDS,
-                marks = Marks.NONE, accent = 0xFFCEC146.toInt(), price = 2200, snout = 2.07f),
+                marks = Marks.NONE, accent = 0xFFCEC146.toInt(), price = 2200, snout = 0.32f),
             Look(38, "Sharkbite", intArrayOf(0xFF214A78.toInt(), 0xFF85C5E8.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFFD9F3FF.toInt(), price = 3500, snout = 2.85f),
+                marks = Marks.NONE, accent = 0xFFD9F3FF.toInt(), price = 3500, snout = 0.9f),
             Look(39, "Soldier Armor", intArrayOf(0xFF5B623B.toInt(), 0xFFA6A06A.toInt()), Pattern.FADE,
-                marks = Marks.SCALES, accent = 0xFFFFBB39.toInt(), price = 3000, snout = 1.17f)
+                marks = Marks.SCALES, accent = 0xFFFFBB39.toInt(), price = 3000, snout = 0.53f)
         )
 
         // The player's own skin from the Skin Studio. It isn't in ALL, so bots never wear it and the shop never sells it.

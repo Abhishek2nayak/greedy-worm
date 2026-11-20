@@ -1,65 +1,83 @@
 {
   "cherry_racer": {
-    "neckX": 0.0,
-    "neckLength": 6.3125,
-    "skull": 1.705729,
-    "tailX": 0.876046,
-    "tailR": 0.123954
+    "neckX": 0.304263,
+    "headLength": 2.729038,
+    "snout": 0.9,
+    "headSquash": 0.939,
+    "tailX": 0.876018,
+    "tailR": 0.273826,
+    "tailSquash": 0.453
   },
   "doodle_blue": {
-    "neckX": 0.0,
-    "neckLength": 5.723958,
-    "skull": 1.846354,
-    "tailX": 0.870034,
-    "tailR": 0.129966
+    "neckX": 0.333624,
+    "headLength": 2.591186,
+    "snout": 0.73,
+    "headSquash": 1.0,
+    "tailX": 0.87006,
+    "tailR": 0.271831,
+    "tailSquash": 0.478
   },
   "doodle_orange": {
-    "neckX": 0.0,
-    "neckLength": 4.489583,
-    "skull": 1.710938,
-    "tailX": 0.873026,
-    "tailR": 0.126974
+    "neckX": 0.377897,
+    "headLength": 2.253956,
+    "snout": 0.4,
+    "headSquash": 1.0,
+    "tailX": 0.87295,
+    "tailR": 0.272984,
+    "tailSquash": 0.465
   },
   "geometric": {
-    "neckX": 0.0,
-    "neckLength": 8.114583,
-    "skull": 2.3125,
-    "tailX": 0.864407,
-    "tailR": 0.135593
+    "neckX": 0.28918,
+    "headLength": 2.671351,
+    "snout": 0.9,
+    "headSquash": 0.935,
+    "tailX": 0.864449,
+    "tailR": 0.270042,
+    "tailSquash": 0.502
   },
   "orange_crab": {
-    "neckX": 0.0,
-    "neckLength": 4.166667,
-    "skull": 1.567708,
-    "tailX": 0.871237,
-    "tailR": 0.128763
+    "neckX": 0.3424,
+    "headLength": 2.325581,
+    "snout": 0.53,
+    "headSquash": 1.0,
+    "tailX": 0.87123,
+    "tailR": 0.272277,
+    "tailSquash": 0.473
   },
   "pink_python": {
-    "neckX": 0.0,
-    "neckLength": 5.911458,
-    "skull": 1.645833,
-    "tailX": 0.886068,
-    "tailR": 0.113932
+    "neckX": 0.250718,
+    "headLength": 2.534177,
+    "snout": 0.9,
+    "headSquash": 0.86,
+    "tailX": 0.886067,
+    "tailR": 0.276901,
+    "tailSquash": 0.411
   },
   "retro_lcd": {
-    "neckX": 0.0,
-    "neckLength": 4.791667,
-    "skull": 1.294271,
-    "tailX": 0.878635,
-    "tailR": 0.121365
+    "neckX": 0.277228,
+    "headLength": 1.820845,
+    "snout": 0.32,
+    "headSquash": 1.0,
+    "tailX": 0.878588,
+    "tailR": 0.274678,
+    "tailSquash": 0.442
   },
   "sharkbite": {
-    "neckX": 0.0,
-    "neckLength": 6.453125,
-    "skull": 1.463542,
-    "tailX": 0.873774,
-    "tailR": 0.126226
+    "neckX": 0.281256,
+    "headLength": 2.642562,
+    "snout": 0.9,
+    "headSquash": 0.701,
+    "tailX": 0.873806,
+    "tailR": 0.272984,
+    "tailSquash": 0.462
   },
   "soldier_armor": {
-    "neckX": 0.0,
-    "neckLength": 4.963542,
-    "skull": 1.721354,
-    "tailX": 0.82093,
-    "tailR": 0.17907
+    "neckX": 0.330621,
+    "headLength": 2.290832,
+    "snout": 0.53,
+    "headSquash": 1.0,
+    "tailX": 0.820842,
+    "tailR": 0.256667,
+    "tailSquash": 0.698
   }
 }

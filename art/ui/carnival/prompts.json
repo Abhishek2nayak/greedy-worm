@@ -1,0 +1,35 @@
+{
+  "generator": "built-in image_gen",
+  "assets": [
+    {
+      "name": "carnival_backdrop",
+      "file": "app/src/main/res/drawable-nodpi/carnival_backdrop.png",
+      "transparent": false,
+      "prompt": "Landscape 2:1 background-only game asset. Premium cartoon burgundy carnival stage backdrop. Deep wine red radial rays converging at center bottom, rich red velvet curtains ONLY at far left and right edges and a narrow draped swag along top, delicate gold piping and gold tassels at edges. Center 80 percent is EMPTY quiet deep red space for game UI. Gentle warm amber glow in center, darker corners. No platform, text, logo, characters, buttons, symbols, UI or watermark. Painterly polished 3D mobile game quality matching a red and gold carnival menu."
+    },
+    {
+      "name": "carnival_logo",
+      "file": "app/src/main/res/drawable-nodpi/carnival_logo.png",
+      "transparent": true,
+      "prompt": "Transparent background isolated game title logo, wide 2:1 composition. Exact words GREEDY on first line and WORM on second. Premium playful inflated chunky cream lettering for GREEDY and honey gold lettering for WORM, thick dark burgundy extruded outline, subtle gold bevel rim, small gold star above center, tiny ornamental gold splash either side. Readable silhouette, compact horizontal wordmark. No character, no background, no other text. Red/gold carnival casual mobile game."
+    },
+    {
+      "name": "mode_classic",
+      "file": "app/src/main/res/drawable-nodpi/mode_classic.png",
+      "transparent": false,
+      "prompt": "Game mode card illustration only, landscape 4:3. Original cute green and cream striped worm curving through a warm sunlit grassy miniature arena with apples, strawberries and gold coins. Head and body matching, expressive eyes. Three-quarter top down polished 3D casual game render. Golden yellow light, no blue sky. Strong focal worm, clean balanced composition. No text, no frame, no UI, no watermark. Premium carnival game art."
+    },
+    {
+      "name": "mode_rush",
+      "file": "app/src/main/res/drawable-nodpi/mode_rush.png",
+      "transparent": false,
+      "prompt": "Game mode card illustration only, landscape 4:3. Original cheerful orange and red striped worm racing in a flowing curve past a large golden stopwatch. Warm amber sunset background with soft speed streaks and a few gold coins. Matching integrated head/body, expressive eyes. Premium polished 3D casual mobile game art. No blue or purple. No text, no frame, no UI or watermark. Clear stopwatch silhouette and full worm."
+    },
+    {
+      "name": "mode_royale",
+      "file": "app/src/main/res/drawable-nodpi/mode_royale.png",
+      "transparent": false,
+      "prompt": "Game mode card illustration only, landscape 4:3. Original fierce red and charcoal segmented worm wearing small gold crown, coiling inside a shrinking glowing orange fiery ring on a warm dark burgundy stone arena. Expressive eyes, matching head/body. Premium polished cute 3D casual mobile game art, dramatic warm light. No blue or purple. No text, no UI, no frame, no watermark."
+    }
+  ]
+}

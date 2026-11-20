@@ -2,9 +2,9 @@ package com.greedyworm.snakebattle.ui
 
 import android.content.Context
 import com.greedyworm.snakebattle.BuildConfig
+import com.greedyworm.snakebattle.sim.Face
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.VHead
-import java.time.LocalDate
 
 class Profile(context: Context) {
 
@@ -25,7 +25,8 @@ class Profile(context: Context) {
             pattern = sp.getString("design_pattern", null) ?: sp.getString("design_motif", null)?.let { "s:$it" },
             motifColor = sp.getInt("design_motif_color", 0xFFFFFFFF.toInt()),
             spikes = sp.getString("design_spikes", null) ?: sp.getString("design_fin", null)?.let { "s:$it" },
-            finColor = sp.getInt("design_fin_color", 0xFFFFFFFF.toInt())
+            finColor = sp.getInt("design_fin_color", 0xFFFFFFFF.toInt()),
+            face = enumOrNull<Face>(sp.getString("design_face", null)) ?: Face.ROUND
         )
         set(d) {
             sp.edit()
@@ -38,6 +39,7 @@ class Profile(context: Context) {
                 .putString("design_spikes", d.spikes)
                 .remove("design_fin")
                 .putInt("design_fin_color", d.finColor)
+                .putString("design_face", d.face.name)
                 .apply()
             Look.custom = d.toLook()
         }
@@ -60,8 +62,7 @@ class Profile(context: Context) {
     private val owned: Set<Int>
         get() = (sp.getString("owned_looks", "") ?: "").split(',').mapNotNull { it.toIntOrNull() }.toSet()
 
-    // Test builds own every skin, so each one can be tried in a real round without earning coins first.
-    fun owns(look: Look): Boolean = BuildConfig.DEBUG || look.price == 0 || look.id in owned
+    fun owns(look: Look): Boolean = look.price == 0 || look.id in owned
 
     fun buy(look: Look): Boolean {
         if (owns(look)) return true
@@ -69,6 +70,71 @@ class Profile(context: Context) {
         coins -= look.price
         sp.edit().putString("owned_looks", (owned + look.id).joinToString(",")).apply()
         return true
+    }
+
+    // Gives skins without charging, for shop bundles.
+    fun grantLooks(ids: Collection<Int>) {
+        if (ids.isEmpty()) return
+        sp.edit().putString("owned_looks", (owned + ids).joinToString(",")).apply()
+    }
+
+    // Bought "Remove Ads": no banner and no ads between rounds. Rewarded ads stay, since the player asks for those.
+    var noAds: Boolean
+        get() = sp.getBoolean("no_ads", false)
+        set(v) = sp.edit().putBoolean("no_ads", v).apply()
+
+    // One-time shop offers already bought, by product id.
+    val offers: Set<String> get() = sp.getStringSet("offers", emptySet()) ?: emptySet()
+
+    fun recordOffer(id: String) {
+        sp.edit().putStringSet("offers", offers + id).apply()
+    }
+
+    // Store purchase tokens already paid out, so a purchase seen again on restore is never credited twice.
+    fun creditedOnce(token: String): Boolean {
+        val seen = (sp.getString("credited", "") ?: "").split('\n').filter { it.isNotEmpty() }
+        if (token in seen) return false
+        sp.edit().putString("credited", (seen + token).takeLast(64).joinToString("\n")).apply()
+        return true
+    }
+
+    // The shop's free gift, once a day.
+    val canClaimGift: Boolean get() = sp.getString("gift_date", "") != today
+
+    fun claimGift(): Boolean {
+        if (!canClaimGift) return false
+        sp.edit().putString("gift_date", today).apply()
+        coins += FREE_GIFT
+        return true
+    }
+
+    // Credit and record the spin together, before its presentation animation starts.
+    // A pending result is displayed again after interruption, never paid twice.
+    val canSpin: Boolean get() = SpinRules.available(spinDay(), sp.getInt("spin_day", 0))
+    val spinPending: Boolean get() = sp.getBoolean("spin_pending", false)
+    val lastSpinIndex: Int get() = sp.getInt("spin_index", 0).coerceIn(0, 7)
+
+    fun claimSpin(): Int? = synchronized(SPIN_LOCK) {
+        if (!canSpin || spinPending) return@synchronized null
+        val index = kotlin.random.Random.nextInt(SpinRules.rewards.size)
+        val saved = sp.edit().putInt("spin_day", spinDay()).putInt("spin_index", index)
+            .putBoolean("spin_pending", true).putInt("coins", coins + SpinRules.reward(index)).commit()
+        if (saved) index else null
+    }
+
+    fun acknowledgeSpin() { sp.edit().putBoolean("spin_pending", false).apply() }
+
+    private fun spinDay(): Int = java.util.Calendar.getInstance().let {
+        it.get(java.util.Calendar.YEAR) * 10000 + (it.get(java.util.Calendar.MONTH) + 1) * 100 + it.get(java.util.Calendar.DAY_OF_MONTH)
+    }
+
+    val nextSpinMillis: Long get() {
+        val midnight = java.util.Calendar.getInstance().apply {
+            add(java.util.Calendar.DAY_OF_MONTH, 1)
+            set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }
+        return (midnight.timeInMillis - System.currentTimeMillis()).coerceAtLeast(0)
     }
 
     // Sound effects and background music switch separately.
@@ -127,7 +193,7 @@ class Profile(context: Context) {
 
     fun xpToNext(level: Int): Int = 1000 + (level - 1) * 250
 
-    private val today: String get() = LocalDate.now().toString()
+    private val today: String get() = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
 
     val adCoinsWatchedToday: Int
         get() {
@@ -147,8 +213,10 @@ class Profile(context: Context) {
     }
 
     companion object {
+        private val SPIN_LOCK = Any()
         const val MAX_AD_COINS_PER_DAY = 5
         const val AD_COIN_REWARD = 50
+        const val FREE_GIFT = 50
 
         // Experience for one round: a share of the length reached, a bonus per takedown and a little for playing.
         fun roundXp(length: Int, takedowns: Int): Int = length / 10 + takedowns * 100 + 50

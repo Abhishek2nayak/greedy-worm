@@ -127,7 +127,7 @@
         <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/text_main</item>
-        <item name="android:shadowColor">#FF1C1033</item>
+        <item name="android:shadowColor">#FF400D16</item>
         <item name="android:shadowDy">2</item>
         <item name="android:shadowRadius">1</item>
     </style>
@@ -156,7 +156,7 @@
         <item name="android:fontFamily">sans-serif-black</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/text_main</item>
-        <item name="android:shadowColor">#FF1C1033</item>
+        <item name="android:shadowColor">#FF400D16</item>
         <item name="android:shadowDy">2</item>
         <item name="android:shadowRadius">1</item>
     </style>
@@ -168,7 +168,7 @@
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/sun</item>
-        <item name="android:shadowColor">#FF1C1033</item>
+        <item name="android:shadowColor">#FF400D16</item>
         <item name="android:shadowDy">2</item>
         <item name="android:shadowRadius">1</item>
     </style>
@@ -176,7 +176,7 @@
     <style name="StatRowRule">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">1dp</item>
-        <item name="android:background">#335F55C9</item>
+        <item name="android:background">#55D59A36</item>
     </style>
     <!-- Popups: the title banner over the top edge and the round close button at the corner. -->
     <style name="PopupRibbon">
@@ -192,7 +192,7 @@
         <item name="android:textSize">26sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/text_main</item>
-        <item name="android:shadowColor">#FF1C1033</item>
+        <item name="android:shadowColor">#FF400D16</item>
         <item name="android:shadowDy">3</item>
         <item name="android:shadowRadius">1</item>
     </style>
@@ -202,7 +202,7 @@
         <item name="android:layout_height">52dp</item>
         <item name="android:layout_gravity">top|end</item>
         <item name="android:layout_marginTop">2dp</item>
-        <item name="android:layout_marginEnd">-6dp</item>
+        <item name="android:layout_marginEnd">0dp</item>
         <item name="android:background">@drawable/btn_close</item>
         <item name="android:gravity">center</item>
         <item name="android:paddingBottom">3dp</item>
@@ -241,8 +241,8 @@
         <item name="android:fontFamily">sans-serif-black</item>
         <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/text_main</item>
-        <item name="android:shadowColor">#FF1C1033</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:shadowColor">#FF400D16</item>
         <item name="android:shadowDy">2</item>
         <item name="android:shadowRadius">1</item>
     </style>
@@ -258,6 +258,90 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
+    <!-- Big label on a sticker button: heavy white type with a hard ink drop. -->
+    <style name="StickerText">
+        <item name="android:fontFamily">sans-serif-black</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_main</item>
+        <item name="android:shadowColor">@color/ink</item>
+        <item name="android:shadowDy">3</item>
+        <item name="android:shadowRadius">0.01</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- A small action chip over the PLAY button: icon, label and an optional count. -->
+    <style name="LobbyChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">50dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">5dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- The two big doors on the left of the lobby: Shop and Skins. -->
+    <style name="SideDoor">
+        <item name="android:layout_width">104dp</item>
+        <item name="android:layout_height">100dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- A mode in the mode picker: a sticker card styled in HomeActivity.showMode(). -->
+    <style name="ModeCard">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clipChildren">false</item>
+    </style>
+
+    <style name="ModeCardColumn">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingBottom">14dp</item>
+    </style>
+
+    <style name="ModeCardIcon">
+        <item name="android:layout_width">54dp</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="ModeCardName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:fontFamily">sans-serif-black</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="ModeCardHint">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
     <style name="ModeChip">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">34dp</item>

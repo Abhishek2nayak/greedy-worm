@@ -45,4 +45,4 @@ head/tail proportions, and writes lossless WebP sprites and
 and fits the complete silhouette, including long tail tips, into each card.
 Keep the matching entries in `SkinSprites.kt` synchronized after changing source
 art. In `Look.kt`, `snout` is the head's forward reach beyond a normal radius:
-`max(0, neckLength * 1.1 / skull - 2)`, rounded to two decimals.
+the `snout` value printed by the prep script (forward reach past one radius).

@@ -25,6 +25,7 @@ class SnakeArt {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val oval = RectF()
+    private val faces = WormFace()
     private var sideX = 0f
     private var sideY = 0f
 
@@ -389,7 +390,7 @@ class SnakeArt {
             c.drawCircle(0f, 0f, hr * 0.86f, fill)
             fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.4f)
             c.drawCircle(lx * hr * 0.36f, ly * hr * 0.36f, hr * 0.28f, fill)
-            wormFace(c, base, r, aim - heading, time, seed, glow)
+            faces.draw(c, look.faceFor(seed), base, r, aim - heading, time, seed, glow)
             c.restore()
             return
         }
@@ -421,54 +422,6 @@ class SnakeArt {
         line.color = color
         line.strokeWidth = r * 2f * width
         c.drawLine(-r * 1.3f + ox * r, oy * r, -r * 0.2f + ox * r, oy * r, line)
-    }
-
-    // Big googly eyes that follow the aim and blink now and then, and a greedy mouth at the front that chomps every
-    // few seconds and gapes while sprinting. Everything stays inside the head bead.
-    private fun wormFace(c: Canvas, base: Int, r: Float, gaze: Float, time: Float, seed: Int, glow: Float) {
-        val ink = 0xFF1B1226.toInt()
-        val cycle = (time * 0.4f + (seed % 23) * 0.173f) % 1f
-        val chomp = if (cycle < 0.12f) sin(cycle / 0.12f * Mathx.PI) else 0f
-        val open = maxOf(chomp, glow * 0.85f)
-        val mx = r * 0.72f
-        if (open > 0.05f) {
-            oval.set(mx - r * 0.14f, -r * 0.3f, mx + r * 0.12f * (0.6f + open), r * 0.3f)
-            oval.inset(0f, r * 0.3f * (1f - open) * 0.7f)
-            fill.color = 0xFF5A1730.toInt()
-            c.drawOval(oval, fill)
-            fill.color = 0xFFFF7FA0.toInt()
-            c.drawCircle(mx - r * 0.06f, 0f, r * 0.12f * open, fill)
-        } else {
-            line.color = ink
-            line.strokeWidth = r * 0.08f
-            path.reset()
-            path.moveTo(mx - r * 0.08f, -r * 0.24f)
-            path.quadTo(mx + r * 0.14f, 0f, mx - r * 0.08f, r * 0.24f)
-            c.drawPath(path, line)
-        }
-        val blink = ((time * 0.23f + (seed % 13) * 0.29f + 0.5f) % 1f) < 0.035f
-        val gx = cos(gaze) * r * 0.12f
-        val gy = sin(gaze) * r * 0.12f
-        for (side in SIDES) {
-            val ex = r * 0.22f
-            val ey = r * 0.42f * side
-            fill.color = Look.mix(base, 0xFF000000.toInt(), 0.45f)
-            c.drawCircle(ex, ey, r * 0.4f, fill)
-            if (blink) {
-                fill.color = base
-                c.drawCircle(ex, ey, r * 0.34f, fill)
-                line.color = ink
-                line.strokeWidth = r * 0.07f
-                c.drawLine(ex, ey - r * 0.26f, ex, ey + r * 0.26f, line)
-                continue
-            }
-            fill.color = 0xFFFFFFFF.toInt()
-            c.drawCircle(ex, ey, r * 0.34f, fill)
-            fill.color = ink
-            c.drawCircle(ex + gx, ey + gy, r * 0.19f, fill)
-            fill.color = 0xF2FFFFFF.toInt()
-            c.drawCircle(ex + gx - r * 0.06f, ey + gy - r * 0.07f, r * 0.075f, fill)
-        }
     }
 
     private fun skull(r: Float) {

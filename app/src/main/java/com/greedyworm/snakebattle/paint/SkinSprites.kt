@@ -157,34 +157,34 @@ class SkinSprites(private val res: Resources) {
             30 to pixel(R.drawable.head_surya, R.drawable.body_surya, R.drawable.tail_surya, R.drawable.card_surya,
                 0.02f, 3.639f, 1.44f, 0.831f, 0.165f,
                 intArrayOf(0xFFFFC21F.toInt(), 0xFFFF7A1A.toInt(), 0xFFFFE680.toInt())),
-            // Reference triplets: measured by tools/prep_reference_skins.py.
-            // The card composer shares these measurements via art/skins/reference_specs.json.
-            31 to pixel(R.drawable.head_cherry_racer, R.drawable.body_cherry_racer, R.drawable.tail_cherry_racer, R.drawable.card_cherry_racer,
-                0f, 6.3125f, 1.705729f, 0.876046f, 0.123954f,
+            // Reference triplets, fitted by tools/prep_reference_skins.py (numbers in art/skins/reference_specs.json):
+            // the skull is SKULL_FIT body widths wide and sits on the head point, long snouts and tails are shortened.
+            31 to fitted(R.drawable.head_cherry_racer, R.drawable.body_cherry_racer, R.drawable.tail_cherry_racer, R.drawable.card_cherry_racer,
+                0.304263f, 2.729038f, 0.876018f, 0.273826f,
                 intArrayOf(0xFFFF3F60.toInt(), 0xFFFFE8BC.toInt())),
-            32 to pixel(R.drawable.head_doodle_blue, R.drawable.body_doodle_blue, R.drawable.tail_doodle_blue, R.drawable.card_doodle_blue,
-                0f, 5.723958f, 1.846354f, 0.870034f, 0.129966f,
+            32 to fitted(R.drawable.head_doodle_blue, R.drawable.body_doodle_blue, R.drawable.tail_doodle_blue, R.drawable.card_doodle_blue,
+                0.333624f, 2.591186f, 0.87006f, 0.271831f,
                 intArrayOf(0xFF27BCEE.toInt(), 0xFFD4F8FF.toInt())),
-            33 to pixel(R.drawable.head_doodle_orange, R.drawable.body_doodle_orange, R.drawable.tail_doodle_orange, R.drawable.card_doodle_orange,
-                0f, 4.489583f, 1.710938f, 0.873026f, 0.126974f,
+            33 to fitted(R.drawable.head_doodle_orange, R.drawable.body_doodle_orange, R.drawable.tail_doodle_orange, R.drawable.card_doodle_orange,
+                0.377897f, 2.253956f, 0.87295f, 0.272984f,
                 intArrayOf(0xFFFF6A1A.toInt(), 0xFFFFE4AB.toInt())),
-            34 to pixel(R.drawable.head_geometric, R.drawable.body_geometric, R.drawable.tail_geometric, R.drawable.card_geometric,
-                0f, 8.114583f, 2.3125f, 0.864407f, 0.135593f,
+            34 to fitted(R.drawable.head_geometric, R.drawable.body_geometric, R.drawable.tail_geometric, R.drawable.card_geometric,
+                0.28918f, 2.671351f, 0.864449f, 0.270042f,
                 intArrayOf(0xFF15DDE8.toInt(), 0xFF6230D9.toInt(), 0xFFFF729D.toInt())),
-            35 to pixel(R.drawable.head_orange_crab, R.drawable.body_orange_crab, R.drawable.tail_orange_crab, R.drawable.card_orange_crab,
-                0f, 4.166667f, 1.567708f, 0.871237f, 0.128763f,
+            35 to fitted(R.drawable.head_orange_crab, R.drawable.body_orange_crab, R.drawable.tail_orange_crab, R.drawable.card_orange_crab,
+                0.3424f, 2.325581f, 0.87123f, 0.272277f,
                 intArrayOf(0xFFFF831F.toInt(), 0xFFFFDA73.toInt())),
-            36 to pixel(R.drawable.head_pink_python, R.drawable.body_pink_python, R.drawable.tail_pink_python, R.drawable.card_pink_python,
-                0f, 5.911458f, 1.645833f, 0.886068f, 0.113932f,
+            36 to fitted(R.drawable.head_pink_python, R.drawable.body_pink_python, R.drawable.tail_pink_python, R.drawable.card_pink_python,
+                0.250718f, 2.534177f, 0.886067f, 0.276901f,
                 intArrayOf(0xFFFF4F9F.toInt(), 0xFFFFD4E5.toInt())),
-            37 to pixel(R.drawable.head_retro_lcd, R.drawable.body_retro_lcd, R.drawable.tail_retro_lcd, R.drawable.card_retro_lcd,
-                0f, 4.791667f, 1.294271f, 0.878635f, 0.121365f,
+            37 to fitted(R.drawable.head_retro_lcd, R.drawable.body_retro_lcd, R.drawable.tail_retro_lcd, R.drawable.card_retro_lcd,
+                0.277228f, 1.820845f, 0.878588f, 0.274678f,
                 intArrayOf(0xFFCEC146.toInt(), 0xFF9C9439.toInt())),
-            38 to pixel(R.drawable.head_sharkbite, R.drawable.body_sharkbite, R.drawable.tail_sharkbite, R.drawable.card_sharkbite,
-                0f, 6.453125f, 1.463542f, 0.873774f, 0.126226f,
+            38 to fitted(R.drawable.head_sharkbite, R.drawable.body_sharkbite, R.drawable.tail_sharkbite, R.drawable.card_sharkbite,
+                0.281256f, 2.642562f, 0.873806f, 0.272984f,
                 intArrayOf(0xFF85C5E8.toInt(), 0xFF387BB7.toInt())),
-            39 to pixel(R.drawable.head_soldier_armor, R.drawable.body_soldier_armor, R.drawable.tail_soldier_armor, R.drawable.card_soldier_armor,
-                0f, 4.963542f, 1.721354f, 0.820930f, 0.179070f,
+            39 to fitted(R.drawable.head_soldier_armor, R.drawable.body_soldier_armor, R.drawable.tail_soldier_armor, R.drawable.card_soldier_armor,
+                0.330621f, 2.290832f, 0.820842f, 0.256667f,
                 intArrayOf(0xFFACA773.toInt(), 0xFFFFBB39.toInt()))
         )
 
@@ -195,7 +195,15 @@ class SkinSprites(private val res: Resources) {
             tailX: Float, tailR: Float,
             glow: IntArray
         ) = Spec(head = head, bodies = intArrayOf(body), tail = tail, card = card, bodyCore = 0.962f,
-            headNeckX = neckX, headLength = neckLength * HEAD_FIT / skull, headBack = 1.0f, pieceGap = 0.9f,
+            headNeckX = neckX, headLength = neckLength * HEAD_FIT / skull, headBack = 0f, pieceGap = 0.9f,
+            tailCoreX = tailX, tailCoreR = tailR, glow = glow)
+
+        // A fitted head: [neckX] is its skull centre across the image, [length] the image width in body radii.
+        private fun fitted(
+            head: Int, body: Int, tail: Int, card: Int, neckX: Float, length: Float, tailX: Float, tailR: Float,
+            glow: IntArray
+        ) = Spec(head = head, bodies = intArrayOf(body), tail = tail, card = card, bodyCore = 0.962f,
+            headNeckX = neckX, headLength = length, headBack = 0f, pieceGap = 0.9f,
             tailCoreX = tailX, tailCoreR = tailR, glow = glow)
 
         // How wide the skull is drawn, in body widths. Bigger made the head look like a helmet on a thin body.

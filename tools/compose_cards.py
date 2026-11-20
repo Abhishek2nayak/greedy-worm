@@ -4,7 +4,7 @@
 Run from the repo root:
   python3 tools/compose_cards.py card              # rewrites res/drawable-nodpi/card_<name>.webp
   python3 tools/compose_cards.py preview out.png   # one sheet with every skin, for checking proportions
-Keep SPECS in step with SkinSprites.pixel(): headLength = neckLength * HEAD_FIT / skull.
+Keep SPECS in step with SkinSprites.pixel() and SkinSprites.fitted().
 """
 import math
 import json
@@ -37,7 +37,10 @@ reference_specs = ROOT / "art/skins/reference_specs.json"
 REFERENCE_NAMES = set()
 if reference_specs.exists():
     for name, measurements in json.loads(reference_specs.read_text()).items():
-        SPECS[name] = spec(**measurements)
+        m = measurements
+        # Fitted heads: the skull's centre sits on the head point and the numbers are final (see prep_reference_skins.py).
+        SPECS[name] = dict(headNeckX=m["neckX"], headLength=m["headLength"], headBack=0.0, bodyCore=0.962,
+                           pieceGap=0.9, tailCoreX=m["tailX"], tailCoreR=m["tailR"])
         REFERENCE_NAMES.add(name)
 
 

@@ -1,15 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Painted 3D button (button_gold.9.png, built by tools/prep_art.py). Pressed sinks a little and darkens; disabled goes grey. -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
-        <inset android:insetTop="3dp">
-            <nine-patch android:src="@drawable/button_gold" android:tint="#3A000000" android:tintMode="src_atop" />
-        </inset>
-    </item>
-    <item android:state_enabled="false">
-        <nine-patch android:src="@drawable/button_off" />
-    </item>
-    <item>
-        <nine-patch android:src="@drawable/button_gold" />
-    </item>
-</selector>
+<selector xmlns:android="http://schemas.android.com/apk/res/android"><item android:state_enabled="false" android:drawable="@drawable/carnival_dark"/><item android:state_pressed="true" android:drawable="@drawable/carnival_gold_pressed"/><item android:drawable="@drawable/carnival_gold"/></selector>

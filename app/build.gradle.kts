@@ -19,8 +19,8 @@ android {
         applicationId = "com.greedyworm.snakebattle"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.2.4"
+        versionCode = 9
+        versionName = "1.2.5"
         // AdMob: release builds use the real IDs, debug builds Google's test IDs so taps never count.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-8461892248802427~6190962576"
         buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-8461892248802427/3895971729\"")
@@ -82,5 +82,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.gms:play-services-ads:24.4.0")
     implementation("com.google.android.ump:user-messaging-platform:3.2.0")
+    // In-app purchases for the shop (store/PlayStore.kt).
+    implementation("com.android.billingclient:billing:8.0.0")
     testImplementation("junit:junit:4.13.2")
 }

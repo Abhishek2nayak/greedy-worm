@@ -36,6 +36,10 @@ class AdMobAds private constructor(private val app: Context) : Ads {
     override val powerRewardReady: Boolean get() = powerRewarded != null
 
     override fun roundBreak(activity: Activity, next: () -> Unit) {
+        if (noAds) {
+            next()
+            return
+        }
         breaks++
         val ad = interstitial
         val rested = SystemClock.elapsedRealtime() - lastShown >= MIN_GAP_MS
@@ -108,6 +112,10 @@ class AdMobAds private constructor(private val app: Context) : Ads {
     }
 
     fun loadBanner(container: FrameLayout) {
+        if (noAds) {
+            container.removeAllViews()
+            return
+        }
         if (BuildConfig.AD_BANNER.isEmpty()) return
         val adView = AdView(container.context).apply {
             setAdSize(AdSize.BANNER)
@@ -193,6 +201,9 @@ class AdMobAds private constructor(private val app: Context) : Ads {
         private const val RETRY_MS = 30_000L
 
         private var started: AdMobAds? = null
+
+        // Set from the profile when the player owns "Remove Ads" (store/Grants.kt).
+        @Volatile var noAds = false
 
         fun start(activity: Activity) {
             if (started != null) return

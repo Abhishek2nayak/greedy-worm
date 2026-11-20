@@ -97,6 +97,8 @@ class ArenaSurface @JvmOverloads constructor(
         }
     }
 
+    fun setSoundEnabled(enabled: Boolean) { sfx?.enabled = enabled }
+
     fun setup(name: String, look: Int, bestLength: Int, sound: Boolean) {
         nickname = name
         lookId = look

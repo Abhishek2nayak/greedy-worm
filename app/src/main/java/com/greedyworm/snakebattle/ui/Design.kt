@@ -1,5 +1,6 @@
 package com.greedyworm.snakebattle.ui
 
+import com.greedyworm.snakebattle.sim.Face
 import com.greedyworm.snakebattle.sim.Fin
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Marks
@@ -20,7 +21,8 @@ data class Design(
     val pattern: String? = null,
     val motifColor: Int = 0xFFFFFFFF.toInt(),
     val spikes: String? = null,
-    val finColor: Int = 0xFFFFFFFF.toInt()
+    val finColor: Int = 0xFFFFFFFF.toInt(),
+    val face: Face = Face.ROUND
 ) {
     val vMotif: VMotif? get() = pattern.part("v:") { VMotif.valueOf(it) }
     val sMotif: Motif? get() = pattern.part("s:") { Motif.valueOf(it) }
@@ -38,7 +40,7 @@ data class Design(
         val parts = if (sm == null && sf == null) null else Parts(null, sm, motifColor, sf, finColor)
         // With nothing to wear it stays a regular disc worm like everyone else's.
         return Look(Look.CUSTOM_ID, "My Worm", colors, if (stripes) Pattern.BANDS else Pattern.FADE, 3,
-            marks = Marks.NONE, parts = parts, vec = vec)
+            marks = Marks.NONE, parts = parts, vec = vec, face = face)
     }
 
     companion object {

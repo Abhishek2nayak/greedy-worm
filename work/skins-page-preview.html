@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Greedy Worm · Skins preview</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#140d17;color:#fff8e9;font-family:"Ubuntu Sans","DejaVu Sans",sans-serif}
+body{display:grid;place-items:center}
+.screen{position:relative;width:min(100vw,177.778vh);aspect-ratio:16/9;container-type:inline-size;isolation:isolate;overflow:hidden}
+.screen:before{content:"";position:absolute;inset:-5%;background:linear-gradient(#170a1bd9,#1a1120e8),url("home-skins-background.png") center/cover;filter:blur(9px);z-index:-1}
+header{height:17%;display:flex;align-items:center;gap:1.6cqw;padding:0 3.6cqw}
+header img{width:9cqw;height:5.5cqw;object-fit:contain}
+h1{font-size:3.1cqw;margin:0;border-left:1px solid #ffffff32;padding-left:1.5cqw;letter-spacing:-.04em}
+.wallet,.price{display:flex;align-items:center;justify-content:center;gap:.6cqw;font-weight:800}
+.wallet{margin-left:auto;border:1px solid #c49b694f;background:#100b10bd;border-radius:1cqw;padding:.7cqw 1.1cqw;font-size:1.45cqw}
+.coin{display:inline-grid;place-items:center;border-radius:50%;width:1.55cqw;height:1.55cqw;background:#ffbb38;border:.14cqw solid #ffdd80;color:#975014;font-size:.83cqw}
+.layout{display:grid;grid-template-columns:16% 1fr;gap:1.8cqw;padding:0 3.6cqw}
+aside{display:grid;gap:.8cqw;align-self:start}
+.nav{font-size:1.45cqw;font-weight:750;padding:1.28cqw 1.1cqw;border-radius:.85cqw;background:#2c2031;border:1px solid #ffffff26;color:#eadfe8}
+.nav.active{background:#604226;border-color:#f0be65;color:#ffdfa0}
+section{min-width:0;background:#241923eb;border:1px solid #a789764f;border-radius:1.4cqw;padding:1.45cqw}
+.tabs{display:flex;gap:.55cqw;margin:0 0 1.4cqw}
+button{cursor:pointer;font:inherit;color:inherit}
+.tabs button{border:1px solid #ffffff29;background:#382a39;border-radius:.7cqw;padding:.65cqw 1.35cqw;font-size:1.18cqw;font-weight:750}
+.tabs button[aria-pressed=true]{background:#f4cd84;color:#352419;border-color:#ffdf9d}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.82cqw}
+article{min-width:0;background:#170f19;border:1px solid #a591804f;border-radius:.95cqw;overflow:hidden}
+.art{position:relative;isolation:isolate;height:23.5cqw;overflow:hidden;background:#211529}
+.art img{display:block;width:100%;height:100%;object-fit:cover}
+.art:after{content:"";position:absolute;inset:48% 0 0;background:linear-gradient(transparent,#160d18ed);z-index:0}
+.art h2{position:absolute;bottom:.95cqw;left:.85cqw;right:.65cqw;margin:0;z-index:1;font-size:1.66cqw;letter-spacing:-.035em}
+.panorama{background-image:url("home-skins-background.png");background-repeat:no-repeat}
+.dragon{background-size:auto 235%;background-position:20% 0%}
+.bijli{background-size:auto 310%;background-position:21% 47%}
+.price{margin:.7cqw .65cqw;padding:.65cqw .2cqw;border-radius:.55cqw;background:#473024;color:#ffdda0;border:1px solid #bf935054;font-size:1.18cqw}
+[hidden]{display:none}
+
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+aside .nav,.price,.tabs button,.choices button,.floor-options button{border:2px solid #ffffff32;box-shadow:inset 0 2px #ffffff15,0 3px #140e19}
+aside .nav{display:flex;align-items:center;gap:.85cqw;text-align:left;padding:.92cqw .8cqw;background:linear-gradient(170deg,#51405b,#32263c);border-radius:.8cqw}
+aside .nav i{width:2cqw;text-align:center;color:#d0bad7;font:800 1.7cqw sans-serif}
+aside .nav[aria-current=page],.tabs button[aria-pressed=true]{color:#392210;background:linear-gradient(#ffe0a2,#edb75e);border-color:#ffdd96}
+aside .nav[aria-current=page] i{color:#744015}
+.nav:disabled{cursor:default}
+.tabs button{border-radius:.65cqw;background:linear-gradient(#524059,#3a2b40)}
+.price{border-color:#daac69;background:linear-gradient(#805832,#5b381e);color:#fff2c6}
+section>h2{margin:0 0 1.1cqw;font-size:1.85cqw}
+.arena-stage,.studio-stage{position:relative;overflow:hidden;border:1px solid #ffffff40;border-radius:.9cqw}
+.arena-stage{height:21cqw;display:grid;place-items:center}
+.arena-stage img{position:relative;width:49%;transform:rotate(-12deg);filter:drop-shadow(0 .55cqw .24cqw #0008)}
+.classic{background:#221d33 url("../app/src/main/res/drawable-nodpi/floor_tile.webp") center/13cqw}
+.circuit{background-color:#122b29;background-image:linear-gradient(90deg,#46847777 1px,transparent 1px),linear-gradient(#46847777 1px,transparent 1px),radial-gradient(ellipse at 30% 20%,#25594a,transparent 65%);background-size:2.2cqw 2.2cqw,2.2cqw 2.2cqw,cover}
+.dunes{background:repeating-radial-gradient(ellipse at 15% 140%,#563525 0 1.3cqw,#785039 1.4cqw,#583826 1.55cqw 2.6cqw)}
+.arena-stage span,.studio-stage span{position:absolute;bottom:1cqw;left:1.1cqw;font-size:1.8cqw;font-weight:800;background:#100b18bf;padding:.3cqw .65cqw;border-radius:.4cqw}
+.floor-options{display:grid;grid-template-columns:repeat(3,1fr);gap:.75cqw;margin-top:1cqw}
+.floor-options button{padding:.4cqw;background:#342936;border-radius:.7cqw;display:flex;align-items:center;gap:.65cqw;font-size:1.15cqw;font-weight:800}
+.floor-options i{display:block;width:4.8cqw;height:3cqw;border-radius:.35cqw}
+.floor-options button[aria-pressed=true],.choices button[aria-pressed=true]{border-color:#ffcf77;color:#ffdb95;background:#503a2b}
+.floor-options button[aria-pressed=true]::after{content:"✓";margin-left:auto;margin-right:.4cqw}
+.studio{display:grid;grid-template-columns:1.05fr 1fr;gap:1.45cqw}
+.studio-stage{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#58396b,#291c36 66%,#18131d)}
+canvas{width:100%}
+.tools{padding:.3cqw .15cqw;display:grid;gap:.6cqw}
+.tools label{font-weight:800;font-size:1.35cqw}.tools label:not(:first-child){margin-top:.55cqw}
+.choices,#swatches{display:flex;gap:.45cqw;flex-wrap:wrap}
+.choices button{padding:.48cqw .9cqw;background:#392b40;border-radius:.55cqw;font-size:1.1cqw;font-weight:700}
+#swatches button{width:2.7cqw;height:2.7cqw;border:.18cqw solid #ffffff3b;border-radius:50%}
+#swatches button[aria-pressed=true]{outline:2px solid #ffdc83;outline-offset:2px}
+
+/* The collection rail stays in the same position across sections. */
+.screen{overflow:clip}
+header{height:12%;padding:0 2cqw}
+header img{height:4.2cqw}
+.layout{height:85%;grid-template-columns:14.7% minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:1.2cqw;padding:0 2cqw}
+aside{gap:.75cqw}
+#customize,#backgrounds{padding:1.15cqw;min-height:0}
+#backgrounds:not([hidden]){display:flex;flex-direction:column}
+#backgrounds h2,.studio-full h2{font-size:1.75cqw;margin:0 0 .75cqw}
+#arena{flex:1;min-height:0}
+#arena>img{width:34%}
+#food-layer{position:absolute;inset:0;pointer-events:none}
+#food-layer img{position:absolute;width:var(--size);height:auto;transform:translate(-50%,-50%) rotate(var(--angle));filter:drop-shadow(0 .15cqw .09cqw #0008)}
+.floor-options i{width:7cqw;height:4.4cqw}
+.floor-options button{text-align:left}.floor-options strong,.floor-options small{display:block}
+.floor-options small{color:#eed198;margin-top:.3cqw;font-weight:650}
+.studio-full{display:grid;grid-template-columns:39% 1fr;height:100%;gap:1.2cqw}
+.worm-pane,.edit-pane{min-height:0;display:flex;flex-direction:column}
+.studio-stage{flex:1;min-height:0;background:radial-gradient(ellipse at 50% 55%,#603d76,#30203c 65%,#211628)}
+.studio-stage canvas{height:100%;width:100%;object-fit:contain}
+.actions,.edit-tabs{display:flex;gap:.5cqw}
+.actions{margin-top:.8cqw}
+.actions button,.edit-tabs button,.opt,.style-choice{border:1px solid #896e80;background:linear-gradient(#514052,#302534);border-radius:.65cqw;font-weight:750}
+.actions button{flex:1;padding:.85cqw;font-size:1.3cqw}
+#save{background:#426e34;border-color:#97b877}
+.edit-tabs button{flex:1;padding:.72cqw .15cqw;font-size:1.15cqw}
+.edit-pane [aria-pressed=true]{background:#64472d;border-color:#ffcf77;color:#ffdf9e}
+#editor{margin-top:.8cqw;padding:1cqw;overflow:auto;flex:1;background:#19131ddd;border:1px solid #ffffff20;border-radius:.8cqw;scrollbar-color:#73576c transparent}
+.option-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.68cqw}
+.opt{position:relative;min-height:8cqw;padding:.65cqw .15cqw;display:grid;place-items:center;align-content:center;gap:.35cqw;font-size:1cqw}
+.opt b{font-size:2.65cqw;color:var(--tint,#ffd49c)}
+.opt canvas{height:4.8cqw;width:auto;max-width:100%}
+.opt[aria-pressed=true]::after{content:"✓";position:absolute;right:.52cqw;top:.23cqw}
+#editor h3{font-size:1.08cqw;margin:.3cqw 0 .65cqw}
+.swatch-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:.65cqw;margin-bottom:1.2cqw}
+.swatch-grid button{height:4.2cqw;border-radius:.65cqw;border:2px solid #ffffff38}
+.swatch-grid button[aria-pressed=true]{outline:2px solid #ffcf77;outline-offset:2px}
+.style-choice{font-size:1.15cqw;padding:.65cqw 1.4cqw;margin-right:.65cqw}
+#editor:has(.opt canvas) .option-grid{min-height:100%;grid-auto-rows:1fr}
+.opt canvas{height:6.5cqw}
+:root{--purple-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%2072%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20fill%3D%22%23bf8ddb%22%20d%3D%22M22%202%20341%200Q361%200%20358%2018l-7%2039q-2%2014-19%2014L26%2069Q9%2069%207%2056L1%2019Q-1%203%2022%202Z%22/%3E%0A%3Cpath%20fill%3D%22%23512965%22%20d%3D%22M22%205%20339%204q15%200%2014%2013l-7%2039q-2%2010-16%2010L25%2064Q13%2064%2012%2053L6%2020Q4%206%2022%205Z%22/%3E%0A%3Cpath%20fill%3D%22%23733b89%22%20d%3D%22M22%208%20338%207q12%200%2011%2011l-6%2035q-1%209-13%209L27%2060q-10%200-11-10L11%2022Q9%209%2022%208Z%22/%3E%0A%3Cpath%20fill%3D%22%239755aa%22%20d%3D%22M22%209%20338%208q11%200%209%2011-2%2010-14%209-10-1-17-6-7-4-19-1-27%204-60%201-14-2-20%202-10%205-19%201-12-5-28%200-18%206-43%203-20-3-34-9-8-4-24-3-23%200-40-2Q9%2013%2022%209Z%22/%3E%0A%3Cpath%20fill%3D%22%239755aa%22%20d%3D%22M19%2040q3-3%207%203%204%207%2022%207%2010%200%208%205-1%203-22%201-14-1-15-10Z%22/%3E%0A%3C/svg%3E");--red-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%2072%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20fill%3D%22%23e48f9c%22%20d%3D%22M22%202%20341%200Q361%200%20358%2018l-7%2039q-2%2014-19%2014L26%2069Q9%2069%207%2056L1%2019Q-1%203%2022%202Z%22/%3E%0A%3Cpath%20fill%3D%22%2380283e%22%20d%3D%22M22%205%20339%204q15%200%2014%2013l-7%2039q-2%2010-16%2010L25%2064Q13%2064%2012%2053L6%2020Q4%206%2022%205Z%22/%3E%0A%3Cpath%20fill%3D%22%23aa3954%22%20d%3D%22M22%208%20338%207q12%200%2011%2011l-6%2035q-1%209-13%209L27%2060q-10%200-11-10L11%2022Q9%209%2022%208Z%22/%3E%0A%3Cpath%20fill%3D%22%23c9506c%22%20d%3D%22M22%209%20338%208q11%200%209%2011-2%2010-14%209-10-1-17-6-7-4-19-1-27%204-60%201-14-2-20%202-10%205-19%201-12-5-28%200-18%206-43%203-20-3-34-9-8-4-24-3-23%200-40-2Q9%2013%2022%209Z%22/%3E%0A%3Cpath%20fill%3D%22%23c9506c%22%20d%3D%22M19%2040q3-3%207%203%204%207%2022%207%2010%200%208%205-1%203-22%201-14-1-15-10Z%22/%3E%0A%3C/svg%3E");--teal-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%2072%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20fill%3D%22%2387d4d4%22%20d%3D%22M22%202%20341%200Q361%200%20358%2018l-7%2039q-2%2014-19%2014L26%2069Q9%2069%207%2056L1%2019Q-1%203%2022%202Z%22/%3E%0A%3Cpath%20fill%3D%22%23175368%22%20d%3D%22M22%205%20339%204q15%200%2014%2013l-7%2039q-2%2010-16%2010L25%2064Q13%2064%2012%2053L6%2020Q4%206%2022%205Z%22/%3E%0A%3Cpath%20fill%3D%22%23246d80%22%20d%3D%22M22%208%20338%207q12%200%2011%2011l-6%2035q-1%209-13%209L27%2060q-10%200-11-10L11%2022Q9%209%2022%208Z%22/%3E%0A%3Cpath%20fill%3D%22%23358899%22%20d%3D%22M22%209%20338%208q11%200%209%2011-2%2010-14%209-10-1-17-6-7-4-19-1-27%204-60%201-14-2-20%202-10%205-19%201-12-5-28%200-18%206-43%203-20-3-34-9-8-4-24-3-23%200-40-2Q9%2013%2022%209Z%22/%3E%0A%3Cpath%20fill%3D%22%23358899%22%20d%3D%22M19%2040q3-3%207%203%204%207%2022%207%2010%200%208%205-1%203-22%201-14-1-15-10Z%22/%3E%0A%3C/svg%3E");--blue-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%2072%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20fill%3D%22%2398b5ee%22%20d%3D%22M22%202%20341%200Q361%200%20358%2018l-7%2039q-2%2014-19%2014L26%2069Q9%2069%207%2056L1%2019Q-1%203%2022%202Z%22/%3E%0A%3Cpath%20fill%3D%22%23344676%22%20d%3D%22M22%205%20339%204q15%200%2014%2013l-7%2039q-2%2010-16%2010L25%2064Q13%2064%2012%2053L6%2020Q4%206%2022%205Z%22/%3E%0A%3Cpath%20fill%3D%22%23435d95%22%20d%3D%22M22%208%20338%207q12%200%2011%2011l-6%2035q-1%209-13%209L27%2060q-10%200-11-10L11%2022Q9%209%2022%208Z%22/%3E%0A%3Cpath%20fill%3D%22%23607bb3%22%20d%3D%22M22%209%20338%208q11%200%209%2011-2%2010-14%209-10-1-17-6-7-4-19-1-27%204-60%201-14-2-20%202-10%205-19%201-12-5-28%200-18%206-43%203-20-3-34-9-8-4-24-3-23%200-40-2Q9%2013%2022%209Z%22/%3E%0A%3Cpath%20fill%3D%22%23607bb3%22%20d%3D%22M19%2040q3-3%207%203%204%207%2022%207%2010%200%208%205-1%203-22%201-14-1-15-10Z%22/%3E%0A%3C/svg%3E");--green-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%2072%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20fill%3D%22%23b1d982%22%20d%3D%22M22%202%20341%200Q361%200%20358%2018l-7%2039q-2%2014-19%2014L26%2069Q9%2069%207%2056L1%2019Q-1%203%2022%202Z%22/%3E%0A%3Cpath%20fill%3D%22%2336542b%22%20d%3D%22M22%205%20339%204q15%200%2014%2013l-7%2039q-2%2010-16%2010L25%2064Q13%2064%2012%2053L6%2020Q4%206%2022%205Z%22/%3E%0A%3Cpath%20fill%3D%22%23497638%22%20d%3D%22M22%208%20338%207q12%200%2011%2011l-6%2035q-1%209-13%209L27%2060q-10%200-11-10L11%2022Q9%209%2022%208Z%22/%3E%0A%3Cpath%20fill%3D%22%23628d48%22%20d%3D%22M22%209%20338%208q11%200%209%2011-2%2010-14%209-10-1-17-6-7-4-19-1-27%204-60%201-14-2-20%202-10%205-19%201-12-5-28%200-18%206-43%203-20-3-34-9-8-4-24-3-23%200-40-2Q9%2013%2022%209Z%22/%3E%0A%3Cpath%20fill%3D%22%23628d48%22%20d%3D%22M19%2040q3-3%207%203%204%207%2022%207%2010%200%208%205-1%203-22%201-14-1-15-10Z%22/%3E%0A%3C/svg%3E");--gold-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%2072%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20fill%3D%22%23ffdc8f%22%20d%3D%22M22%202%20341%200Q361%200%20358%2018l-7%2039q-2%2014-19%2014L26%2069Q9%2069%207%2056L1%2019Q-1%203%2022%202Z%22/%3E%0A%3Cpath%20fill%3D%22%2389501d%22%20d%3D%22M22%205%20339%204q15%200%2014%2013l-7%2039q-2%2010-16%2010L25%2064Q13%2064%2012%2053L6%2020Q4%206%2022%205Z%22/%3E%0A%3Cpath%20fill%3D%22%23a96826%22%20d%3D%22M22%208%20338%207q12%200%2011%2011l-6%2035q-1%209-13%209L27%2060q-10%200-11-10L11%2022Q9%209%2022%208Z%22/%3E%0A%3Cpath%20fill%3D%22%23bf843d%22%20d%3D%22M22%209%20338%208q11%200%209%2011-2%2010-14%209-10-1-17-6-7-4-19-1-27%204-60%201-14-2-20%202-10%205-19%201-12-5-28%200-18%206-43%203-20-3-34-9-8-4-24-3-23%200-40-2Q9%2013%2022%209Z%22/%3E%0A%3Cpath%20fill%3D%22%23bf843d%22%20d%3D%22M19%2040q3-3%207%203%204%207%2022%207%2010%200%208%205-1%203-22%201-14-1-15-10Z%22/%3E%0A%3C/svg%3E");}
+aside .nav,.tabs button,.actions button,.edit-tabs button,.style-choice,.price,#save{
+  --button-art:var(--purple-art);position:relative;isolation:isolate;
+  color:#fff8e9;background:transparent;border:0;box-shadow:none;font-weight:850;
+}
+:is(aside .nav,.tabs button,.actions button,.edit-tabs button,.style-choice,.price)::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--button-art) center/100% 100% no-repeat;pointer-events:none
+}
+aside .nav{height:4.7cqw;padding:0 1.15cqw;font-size:1.32cqw;gap:.4cqw}
+aside .nav i,aside .nav[aria-current=page] i{color:#fff0d9}
+aside .nav:nth-child(2){--button-art:var(--blue-art)}
+aside .nav:nth-child(3){--button-art:var(--red-art)}
+aside .nav:nth-child(4){--button-art:var(--teal-art)}
+aside .nav:nth-child(5),#save{--button-art:var(--green-art)}
+aside .nav[aria-current=page],.tabs button[aria-pressed=true],.edit-pane .edit-tabs [aria-pressed=true],.edit-pane .style-choice[aria-pressed=true]{
+  --button-art:var(--gold-art);background:transparent;color:white;border:0
+}
+aside .nav[aria-current=page]::after{content:"◆";margin-left:auto;font-size:.65cqw;color:#ffe5a3}
+.price{--button-art:var(--gold-art);min-height:3cqw}
+#explore .art{height:31.2cqw}
+.edit-tabs button,.tabs button{min-height:3.2cqw}
+.floor-options button{border-radius:.7cqw 1.2cqw .7cqw 1.2cqw;border-color:#807188;background:#3a2b41}
+.floor-options button[aria-pressed=true]{background:#594029;border-color:#f7c174}
+.floor-options i{width:4.5cqw}
+</style>
+<main class="screen">
+<header><img src="../app/src/main/res/drawable-nodpi/carnival_logo.png" alt="Greedy Worm"><h1>Skins</h1><span class="wallet"><i class="coin">★</i>1,280</span></header>
+<div class="layout">
+<aside aria-label="Collection sections"><button class="nav" data-view="explore"><i>✦</i>Explore</button><button class="nav" disabled><i>♙</i>My Skins</button><button class="nav" data-view="customize"><i>✎</i>Customize</button><button class="nav" data-view="backgrounds"><i>▧</i>Backgrounds</button><button class="nav" disabled><i>★</i>Free</button></aside>
+<section id="explore" aria-label="Explore skins">
+<div class="tabs" role="group" aria-label="Skin categories"><button aria-pressed="true">Daily</button><button aria-pressed="false">Monster</button><button aria-pressed="false">Hero</button></div>
+<div class="cards">
+<article data-group="Monster"><div class="art"><img src="../art/skins/doomsday/card.png" alt=""><h2>Doomsday</h2></div><div class="price"><i class="coin">★</i>5,000</div></article>
+<article data-group="Hero"><div class="art"><img src="../art/skins/arrow_rush/card.png" alt=""><h2>Arrow Rush</h2></div><div class="price"><i class="coin">★</i>3,500</div></article>
+<article data-group="Monster"><div class="art panorama dragon"><h2>Fire Dragon</h2></div><div class="price"><i class="coin">★</i>2,500</div></article>
+<article data-group="Hero"><div class="art panorama bijli"><h2>Bijli Bolt</h2></div><div class="price"><i class="coin">★</i>3,500</div></article>
+</div></section>
+<section id="backgrounds" hidden>
+<h2>Arena backgrounds</h2>
+<div class="arena-stage classic" id="arena"><img src="../app/src/main/res/drawable-nodpi/card_cherry_racer.webp" alt="Cherry Racer on the selected floor"><span>Classic Arena</span><div id="food-layer" aria-hidden="true"></div></div>
+<div class="floor-options" aria-label="Arena floors"></div>
+</section>
+<section id="customize" hidden>
+<div class="studio-full"><div class="worm-pane"><h2>My Worm</h2>
+<div class="studio-stage"><canvas width="760" height="600" aria-label="Live worm preview"></canvas></div>
+<div class="actions"><button id="random">⤨ &nbsp; Random</button><button id="save">Save design</button></div></div>
+<div class="edit-pane"><h2>Customize</h2><div class="edit-tabs" aria-label="Customization categories"></div><div id="editor"></div></div></div>
+</section></div></main>
+<script>
+const tabs = document.querySelectorAll('.tabs button')
+for (const tab of tabs) {
+  tab.addEventListener('click', () => {
+    for (const other of tabs) other.setAttribute('aria-pressed', String(other === tab))
+    for (const card of document.querySelectorAll('article')) {
+      card.hidden = tab.textContent !== 'Daily' && card.dataset.group !== tab.textContent
+    }
+  })
+}
+
+const views = document.querySelectorAll('[data-view]')
+function showView() {
+  const key = [...views].some(button => '#' + button.dataset.view === location.hash) ? location.hash.slice(1) : 'explore'
+  for (const button of views) {
+    const selected = button.dataset.view === key
+    document.getElementById(button.dataset.view).hidden = !selected
+    if (selected) button.setAttribute('aria-current', 'page')
+    else button.removeAttribute('aria-current')
+  }
+}
+for (const button of views) button.onclick = () => {location.hash = button.dataset.view}
+window.addEventListener('hashchange', showView)
+showView()
+function select(group,active) {
+  for (const button of group.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === active))
+}
+const floors = document.querySelector('.floor-options')
+const arena = document.querySelector('#arena')
+const foodArt = [['mango',10,22],['samosa',23,62],['lollipop',58,14],['mushroom',78,76],['jalebi',86,46],['star_fruit',41,22],['gummy_bear',64,75],['fish',16,80],['kulfi',72,32],['honey',35,81],['jelly_bean',91,17],['chili',7,49]]
+for(const [index,[name,x,y]] of foodArt.entries()){
+  const food = new Image()
+  food.src='../app/src/main/res/drawable-nodpi/food_'+name+'.webp'
+  food.alt=''
+  food.style.cssText='left:'+x+'%;top:'+y+'%;--size:'+(3.1+index%3*.45)+'%;--angle:'+(index%5*8-14)+'deg'
+  document.querySelector('#food-layer').append(food)
+}
+for (const [key,name,price] of [['classic','Classic Arena','Free · Owned'],['circuit','Mint Circuit','800 coins'],['dunes','Amber Dunes','₹49 · Sample price']]) {
+  const button = document.createElement('button')
+  button.innerHTML = '<i class="'+key+'"></i><div><strong>'+name+'</strong><small>'+price+'</small></div>'
+  floors.append(button)
+  button.setAttribute('aria-pressed',String(key === 'classic'))
+  button.onclick = () => {
+    select(floors,button)
+    arena.className = 'arena-stage '+key
+    arena.querySelector('span').textContent = name
+  }
+}
+</script>
+<script src="skin-studio-preview.js"></script>
+</html>

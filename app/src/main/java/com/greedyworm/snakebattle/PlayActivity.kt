@@ -51,6 +51,25 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         ui.againButton.setOnClickListener { Ads.current.roundBreak(this) { again() } }
         ui.homeButton.setOnClickListener { finish() }
         ui.resumeButton.setOnClickListener { hidePause() }
+        ui.playSettings.setOnClickListener { showPause() }
+        // Place the gear between the score and leaderboard, leaving both HUD panels readable.
+        ui.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val scale = ui.root.height / 720f
+            val scoreRight = ui.root.width / 2f + 110f * scale
+            val leaderboardLeft = ui.root.width - 248f * scale
+            ui.playSettings.x = (scoreRight + leaderboardLeft - ui.playSettings.width) / 2f
+        }
+        ui.pauseSound.setOnClickListener {
+            profile.soundOn = !profile.soundOn
+            ui.arena.setSoundEnabled(profile.soundOn)
+            showAudioSettings()
+        }
+        ui.pauseMusic.setOnClickListener {
+            profile.musicOn = !profile.musicOn
+            music.enabled = profile.musicOn
+            showAudioSettings()
+        }
+        ui.pausePrivacy.setOnClickListener { AdMobAds.showPrivacyOptions(this) }
         ui.leaveButton.setOnClickListener { finish() }
         ui.reviveButton.setOnClickListener { revive() }
         ui.reviveAdButton.setOnClickListener { reviveForAd() }
@@ -228,9 +247,22 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
 
     private fun showPause() {
         if (ui.summaryCard.visibility == View.VISIBLE || ui.reviveCard.visibility == View.VISIBLE) return
+        showAudioSettings()
+        ui.pausePrivacy.visibility = if (AdMobAds.privacyOptionsRequired(this)) View.VISIBLE else View.GONE
         ui.pauseLength.text = Score.full(ui.arena.liveLength.toFloat())
         ui.pauseCard.visibility = View.VISIBLE
         ui.arena.paused = true
+    }
+
+    private fun showAudioSettings() {
+        for ((view, on) in listOf(ui.pauseSound to profile.soundOn, ui.pauseMusic to profile.musicOn)) {
+            view.setBackgroundResource(if (on) R.drawable.switch_on else R.drawable.switch_off)
+            view.text = if (on) "ON" else "OFF"
+            view.contentDescription = (if (view === ui.pauseSound) "Sound " else "Music ") + view.text
+            view.gravity = (if (on) android.view.Gravity.START else android.view.Gravity.END) or android.view.Gravity.CENTER_VERTICAL
+            val pad = (14 * resources.displayMetrics.density).toInt()
+            view.setPadding(pad, 0, pad, 0)
+        }
     }
 
     private fun hidePause() {

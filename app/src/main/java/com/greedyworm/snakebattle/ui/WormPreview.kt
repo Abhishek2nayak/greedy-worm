@@ -19,7 +19,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // A worm slithering in a loop on an arena floor, drawn exactly as in a round, for the Skin Studio.
-class WormPreview @JvmOverloads constructor(
+open class WormPreview @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
@@ -51,6 +51,18 @@ class WormPreview @JvmOverloads constructor(
             field = v
             restart()
         }
+
+    // Where the head wanders, as shares of the view: the disco room keeps its worm on the dance floor.
+    var roam = android.graphics.RectF(0f, 0f, 1f, 1f)
+        set(v) {
+            field = v
+            restart()
+        }
+
+    var wormVisible = true
+
+    // Seconds the worm has been crawling, for anything drawn in step with it.
+    protected val clock: Float get() = t
 
     private val painter = SnakePainter(resources)
     private val hx = FloatArray(TRAIL)
@@ -87,8 +99,12 @@ class WormPreview @JvmOverloads constructor(
     private fun advance(dt: Float) {
         t += dt * SPEED
         val margin = radius * 3.2f
-        val x = width / 2f + (width / 2f - margin) * sin(t * 0.5f)
-        val y = height / 2f + (height / 2f - margin) * sin(t * 0.83f + 1f)
+        val left = width * roam.left
+        val top = height * roam.top
+        val halfW = (width * roam.width() / 2f - margin).coerceAtLeast(0f)
+        val halfH = (height * roam.height() / 2f - margin).coerceAtLeast(0f)
+        val x = left + width * roam.width() / 2f + halfW * sin(t * 0.5f)
+        val y = top + height * roam.height() / 2f + halfH * sin(t * 0.83f + 1f)
         if (newest >= 0 && hypot(x - hx[newest], y - hy[newest]) < 0.75f) return
         newest = (newest + 1) % TRAIL
         hx[newest] = x
@@ -136,10 +152,17 @@ class WormPreview @JvmOverloads constructor(
         lastNanos = now
         advance(dt)
         if (floorVisible) floor?.let { canvas.drawBitmap(it, 0f, 0f, blit) }
+        drawBehind(canvas)
         val n = resample()
-        if (n >= 2) painter.preview(canvas, look, px, py, n, radius, t)
+        if (wormVisible && n >= 2) painter.preview(canvas, look, px, py, n, radius, t)
+        drawFront(canvas, if (n > 0) px[0] else -1f, if (n > 0) py[0] else -1f)
         postInvalidateOnAnimation()
     }
+
+    // Hooks for a room drawn round the worm: behind it, and in front of it given where its head is.
+    protected open fun drawBehind(canvas: Canvas) {}
+
+    protected open fun drawFront(canvas: Canvas, headX: Float, headY: Float) {}
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()

@@ -1,7 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- One settings row: a darker inset strip with a faint rim. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="18dp" />
-    <solid android:color="#4D1C0A4A" />
-    <stroke android:width="2dp" android:color="#59B98CFF" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><shape><corners android:radius="24dp"/><gradient android:angle="270" android:startColor="#FFF0AA" android:centerColor="#FFF0AA" android:endColor="#C07913"/><stroke android:width="1dp" android:color="#FFE49C"/></shape></item><item android:left="3dp" android:right="3dp" android:top="3dp" android:bottom="4dp"><shape><corners android:radius="21dp"/><gradient android:angle="270" android:startColor="#FFF1C9" android:centerColor="#FFF1C9" android:endColor="#E9C684"/><stroke android:width="1dp" android:color="#B86617"/></shape></item></layer-list>

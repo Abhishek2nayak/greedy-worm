@@ -27,10 +27,10 @@
     <string name="switch_off">OFF</string>
     <string name="done_big">DONE</string>
     <string name="close">Close</string>
-    <string name="rarity_common">COMMON</string>
-    <string name="rarity_rare">RARE</string>
-    <string name="rarity_epic">EPIC</string>
-    <string name="rarity_legendary">LEGENDARY</string>
+    <string name="rarity_common">Original</string>
+    <string name="rarity_rare">Remix</string>
+    <string name="rarity_epic">Spotlight</string>
+    <string name="rarity_legendary">Headliner</string>
     <string name="studio_title">🎨  SKIN STUDIO</string>
     <string name="studio_random">🎲  RANDOM</string>
     <string name="studio_save">✓  SAVE</string>
@@ -128,4 +128,56 @@
     <string name="daily_zone">Finish top %1$d in Zone Royale</string>
     <string name="daily_boss">Take down a BOSS worm in Classic</string>
     <string name="with_bonus">%1$s · +%2$d bonus coins</string>
+
+    <!-- Lobby -->
+    <string name="lobby_play">PLAY</string>
+    <string name="lobby_ad">+%1$d</string>
+    <string name="lobby_daily">CHALLENGE</string>
+    <string name="lobby_watch_ad">Watch an ad for coins</string>
+    <string name="modes_title">SELECT MODE</string>
+    <string name="modes_play">PLAY</string>
+    <string name="modes_power">PLAY WITH\nPOWER</string>
+    <string name="ad_not_ready">Ad not ready yet, try again</string>
+    <string name="daily_sheet_title">DAILY</string>
+    <string name="daily_reward">+%1$d</string>
+    <string name="daily_go">PLAY</string>
+    <string name="daily_done_short">DONE ✓</string>
+    <string name="daily_streak_days">%1$d-day streak</string>
+
+    <!-- Skins -->
+    <string name="skins_explore">EXPLORE</string>
+    <string name="skins_mine">MY SKINS</string>
+    <string name="skins_customize">CUSTOMIZE</string>
+    <string name="filter_all">Lineup</string>
+    <string name="studio_tab_face">FACE</string>
+    <string name="studio_face">FACE</string>
+    <string name="skin_buy_short">BUY  %1$s</string>
+    <string name="skin_get_coins">GET COINS</string>
+    <string name="skin_equip_big">EQUIP</string>
+    <string name="skin_equipped_big">EQUIPPED ✓</string>
+    <string name="my_worm">My Worm</string>
+    <string name="back">Back</string>
+
+    <!-- Shop -->
+    <string name="shop_title">SHOP</string>
+    <string name="shop_coins">COINS</string>
+    <string name="shop_offers">OFFERS</string>
+    <string name="shop_free">FREE</string>
+    <string name="shop_bonus">+%1$d%%</string>
+    <string name="shop_popular">POPULAR</string>
+    <string name="shop_best">BEST VALUE</string>
+    <string name="shop_owned">OWNED ✓</string>
+    <string name="shop_coins_amount">%1$s coins</string>
+    <string name="shop_no_ads_text">No banner, no ads between rounds</string>
+    <string name="shop_skins_count">+%1$d skins</string>
+    <string name="shop_skin_one">+ %1$s skin</string>
+    <string name="shop_gift">Free gift</string>
+    <string name="shop_claim">CLAIM</string>
+    <string name="shop_tomorrow">TOMORROW</string>
+    <string name="shop_watch">WATCH</string>
+    <string name="shop_watch_left">%1$d / %2$d left today</string>
+    <string name="shop_got">+%1$s coins!</string>
+    <string name="shop_unlocked">%1$s unlocked!</string>
+    <string name="shop_pending">Payment pending. Your coins arrive once it is paid.</string>
+    <string name="shop_failed">Couldn\'t start the purchase. Try again later.</string>
 </resources>

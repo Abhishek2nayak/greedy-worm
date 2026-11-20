@@ -131,3 +131,14 @@ The goal is to make the game stand out for Gen Z (Indian audience).
 ## Audio (2026-11-13)
 - Home plays `music_home.ogg` (from `loop_new.wav`), gameplay plays `music_game.ogg` (from `energetic_running_game_loop_75s.mp3`), both levelled to about -15.5 LUFS like the old loops. `sfx_kill.ogg` is the new kill sound (Sfx.Cue.TAKEDOWN, plays on every kill the player makes, bosses included; bot-vs-bot kills stay silent on purpose).
 - Original files live in `art/audio/` (not in `res/raw/`, a stray mp3/wav there collides with the ogg of the same name). `chill_playful_game_loop_75s.mp3` is unused. `music_loop.ogg` and `music_loop2.ogg` are now unused too.
+
+## UI redesign (2026-11-15, uncommitted)
+- **Lobby** (`HomeActivity`, `activity_home.xml`): a `ui/DiscoRoom` backdrop (ceiling lamps, swinging additive beams, a lit dance floor, the equipped worm crawling on it). The left side has only Shop and Skins. The bottom has the Ad (+50) and Daily chips above one green PLAY. PLAY opens the mode picker (mode cards plus PLAY / PLAY WITH POWER). Daily opens a popup.
+- **Buttons:** every `btn_*`, `tile_*`, `chip_*` and ribbon drawable is now a "sticker" layer-list: flat face, 3dp ink outline, darker lip, sinks when pressed. The new colours are `btn_blue/pink/red/white/dark`.
+- **Skins** (`SkinsActivity`, which replaces `StudioActivity`): EXPLORE (rarity filter), MY SKINS and CUSTOMIZE (Face/Head/Body/Pattern/Spikes). The cards are `ui/SkinCard`; shared helpers are in `ui/Kit`.
+- **Faces** (`paint/WormFace.kt`, `sim/Face`): cartoon faces for round-headed worms. They show angry brows and a gritted grin while sprinting, and blink and chomp. Shop skins have fixed faces; bots get one from their id.
+- **Fitted skin heads and tails:** `tools/prep_reference_skins.py` now scales each head by its skull and crops the neck stub. It also caps the snout at 1.9 radii and the tail at 3.2 radii. These numbers feed `SkinSprites.fitted()` and `Look.snout`.
+- **Shop** (`ShopActivity`, `store/`): COINS, OFFERS and FREE tabs, on Play Billing 8.0.0 (`PlayStore`).
+  - Create these in-app products in the Play Console with these exact IDs: `coins_1000` (₹19), `coins_2800` (₹49), `coins_6000` (₹99), `coins_13000` (₹199), `coins_35000` (₹499), `coins_75000` (₹999), `starter_pack` (₹29), `no_ads` (₹149), `legend_bundle` (₹249).
+  - Until they exist, debug builds grant a product on tap; release builds show "couldn't start".
+  - Grants are client-side only, with no receipt verification yet.

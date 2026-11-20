@@ -34,6 +34,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".SpinActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboardHidden|orientation|screenSize" />
+
         <activity
             android:name=".HomeActivity"
             android:exported="false"
@@ -41,7 +43,13 @@
             android:configChanges="keyboardHidden|orientation|screenSize" />
 
         <activity
-            android:name=".StudioActivity"
+            android:name=".SkinsActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboardHidden|orientation|screenSize" />
+
+        <activity
+            android:name=".ShopActivity"
             android:exported="false"
             android:screenOrientation="sensorLandscape"
             android:configChanges="keyboardHidden|orientation|screenSize" />
