@@ -18,6 +18,11 @@ class Arena(seed: Long) {
     val feed = Feed()
     val ranking = ArrayList<Snake>()
 
+    var camLeft = 0f
+    var camRight = 0f
+    var camTop = 0f
+    var camBottom = 0f
+
     var clock = 0f
         private set
     var chasers = 0
@@ -43,6 +48,7 @@ class Arena(seed: Long) {
     private val doomedRam = ArrayList<Float>()
     private val spared = ArrayList<Snake>()
     private val called = ArrayList<Snake>()
+    private val tmpPoint = FloatArray(2)
 
     var mode = Mode.CLASSIC
         private set
@@ -318,7 +324,7 @@ class Arena(seed: Long) {
     }
 
     private fun safeSpot(awayFromPlayer: Float, room: Float = 0f): FloatArray {
-        val out = FloatArray(2)
+        val out = tmpPoint
         repeat(24) {
             val a = rng.nextFloat() * Mathx.TAU
             val r = sqrt(rng.nextFloat()) * safeR * 0.85f
@@ -650,9 +656,7 @@ class Arena(seed: Long) {
         expiryClock -= dt
         if (expiryClock <= 0f) {
             expiryClock = 0.25f
-            for (i in 0 until pantry.capacity) {
-                if (pantry.live[i] && pantry.expireAt[i] <= clock) pantry.remove(i)
-            }
+            pantry.sweepExpired(clock)
         }
         var clusters = 0
         while (clusters < Tune.CLUSTERS_PER_STEP && pantry.count(Morsel.FOOD) < Tune.FOOD_TARGET) {
@@ -727,7 +731,9 @@ class Arena(seed: Long) {
     private fun randomInside(scale: Float): FloatArray {
         val a = rng.nextFloat() * Mathx.TAU
         val r = sqrt(rng.nextFloat()) * Tune.ARENA_RADIUS * scale
-        return floatArrayOf(Tune.CENTER + cos(a) * r, Tune.CENTER + sin(a) * r)
+        tmpPoint[0] = Tune.CENTER + cos(a) * r
+        tmpPoint[1] = Tune.CENTER + sin(a) * r
+        return tmpPoint
     }
 
     private fun placeCoin() {
@@ -782,12 +788,30 @@ class Arena(seed: Long) {
     fun refreshRanking() {
         ranking.clear()
         for (s in snakes) if (s.alive) ranking.add(s)
-        ranking.sortByDescending { it.mass }
+        ranking.sortWith(MASS_DESC)
         val i = ranking.indexOf(player)
         playerRank = if (i >= 0) i + 1 else ranking.size + 1
     }
 
+    private object MASS_DESC : Comparator<Snake> {
+        override fun compare(a: Snake, b: Snake): Int = b.mass.compareTo(a.mass)
+    }
+
+    fun updateCamera(left: Float, right: Float, top: Float, bottom: Float) {
+        camLeft = left
+        camRight = right
+        camTop = top
+        camBottom = bottom
+    }
+
+    private fun nearCamera(s: Snake): Boolean {
+        val pad = CAM_PAD
+        return s.hx + pad >= camLeft && s.hx - pad <= camRight &&
+                s.hy + pad >= camTop && s.hy - pad <= camBottom
+    }
+
     companion object {
+        private const val CAM_PAD = 2000f
         const val FOOD_ART = 20
         const val BURST_PIECES = 24
         const val BURST_WORTH = 6f
@@ -801,6 +825,7 @@ class Arena(seed: Long) {
         const val BOSS_COINS = 100
         const val BOSS_MAX_MASS = 30_000f
         private val BOSS_NAMES = arrayOf("BOSS Kaal", "BOSS Raavan", "BOSS Titan", "BOSS Bhaukaal", "BOSS Dracula")
-        private val BOSS_LOOKS = intArrayOf(19, 10, 25, 11, 8, 40, 41, 42)
+        // Only skins from Look.READY: a boss wearing a half-finished skin is the worm the player stares at longest.
+        private val BOSS_LOOKS = intArrayOf(40, 43, 44, 45, 36)
     }
 }

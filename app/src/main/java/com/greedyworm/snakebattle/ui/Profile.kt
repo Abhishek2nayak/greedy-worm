@@ -65,7 +65,7 @@ class Profile(context: Context) {
             // New players start in a painted premium skin instead of a plain striped worm.
             val look = Look.byId(sp.getInt("look", Look.STARTER_ID))
             val offered = look.id == Look.CUSTOM_ID || look in Look.SHOP
-            return if (offered && owns(look)) look.id else 0
+            return if (offered && owns(look)) look.id else Look.STARTER_ID
         }
         set(v) = sp.edit().putInt("look", v).apply()
 

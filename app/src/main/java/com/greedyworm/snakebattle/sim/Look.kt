@@ -175,7 +175,12 @@ class Look(
             Look(42, "Piranha Commander", intArrayOf(0xFF4A5560.toInt(), 0xFFD8262E.toInt()), Pattern.FADE,
                 marks = Marks.NONE, accent = 0xFFFFC23D.toInt(), price = 4000, snout = 1.16f),
             Look(43, "Astro Mech", intArrayOf(0xFFE8ECF2.toInt(), 0xFF3DE8FF.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFF3DE8FF.toInt(), price = 4000, snout = 1.41f)
+                marks = Marks.NONE, accent = 0xFF3DE8FF.toInt(), price = 4000, snout = 1.41f),
+            Look(44, "Jungle Python", intArrayOf(0xFF6B7D3A.toInt(), 0xFFD4B86A.toInt()), Pattern.FADE,
+                marks = Marks.DIAMONDS, accent = 0xFFF0E8C8.toInt(), price = 2500, snout = 0.61f),
+            // Its head is exactly one body width across and reaches no further forward than a plain head, so snout is 0.
+            Look(45, "Sapphire Scale", intArrayOf(0xFF1B3FC8.toInt(), 0xFF2E86F0.toInt()), Pattern.FADE,
+                marks = Marks.SCALES, accent = 0xFF8FD2FF.toInt(), price = 3000)
         )
 
         // The player's own skin from the Skin Studio. It isn't in ALL, so bots never wear it and the shop never sells it.
@@ -196,9 +201,16 @@ class Look(
 
         fun byId(id: Int): Look = if (id == CUSTOM_ID) custom else ALL.getOrElse(id) { ALL[0] }
 
-        // Skins on sale in the shop and worn by bots. Sticker skins (parts with a head image) stay out until their art is
-        // redrawn as matching head and body pieces: a big head picture on a plain tube reads as a helmet, not a worm.
-        val SHOP: List<Look> = ALL.filter { it.parts?.mask == null }
+        // The skins that ship for now, in the order the shop shows them. Every other look stays in ALL so saved
+        // selections, the Skin Studio's parts and the old art keep working, but it is out of the shop and off the bots
+        // until its head, body and tail are redrawn to match: a head that reads as a helmet on the body, or a long
+        // needle tail on a fat worm, looks broken in play.
+        //  * free:  Doodle Blue (the starter), Doodle Orange
+        //  * paid:  Cherry Racer, Pink Python, Jungle Python, Sapphire Scale, Magma Titan, Astro Mech
+        val READY: IntArray = intArrayOf(32, 33, 31, 36, 44, 45, 40, 43)
+
+        // Skins on sale in the shop and worn by bots.
+        val SHOP: List<Look> = READY.map { id -> ALL.first { it.id == id } }
 
         fun wild(rng: Random): Look {
             if (rng.nextFloat() < 0.35f) return SHOP[rng.nextInt(SHOP.size)]

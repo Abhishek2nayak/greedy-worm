@@ -95,7 +95,7 @@ class SnakePainter(res: Resources) {
         }
         if (idx[n - 1] != s.length - 1) put(n++, s.length - 1, s, v)
 
-        paint(c, s.look, s.length, n, s.sprintGlow, s.heading, s.aim, s.aliveFor, s.id, s.aura)
+        paint(c, s.look, s.length, n, s.sprintGlow, s.heading, s.aim, s.aliveFor, s.id, s.aura, quality)
         if (s.guarded) bubble(c, s, v, r)
         if (showName && sr > 5f) {
             tag.textSize = max(22f, sr * 0.9f)
@@ -139,33 +139,30 @@ class SnakePainter(res: Resources) {
     }
 
     private fun paint(c: Canvas, look: Look, total: Int, n: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int,
-                      aura: Aura = Aura.NONE) {
+                      aura: Aura = Aura.NONE, quality: Int = 1) {
+        art.quality = quality
         val vec = look.vec
-        // A skin with painted head, body and tail pieces uses them whenever it is big enough on screen to read; its
-        // code-drawn parts stay as the small-size fallback and lend it their glow colour.
-        // A worn Glow FX replaces the skin's own glow and lights skins that have none.
         val worn = aura != Aura.NONE
         val shine = if (rs[0] < GLOW_MIN_PX) null else if (worn) aura.palette else palette(look)
         val sparks = shine != null && rs[0] >= SPARK_MIN_PX && (!worn || aura.sparks)
         if (worn && shine != null && look.vec == null && (rs[0] < SPRITE_MIN_PX || sprites.get(look) == null)) {
-            // Drawn skins have no glow pass of their own, so the worn glow is laid under them here.
-            fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow, quality)
             drawPlain(c, look, total, n, glow, heading, aim, time, seed)
-            if (sparks) fx.sparks(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            if (sparks) fx.sparks(c, shine, n, xs, ys, rs, idx, time, seed, glow, quality)
             return
         }
         val pieces = if (rs[0] >= SPRITE_MIN_PX) sprites.get(look) else null
         if (pieces != null) {
-            if (shine != null) fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            if (shine != null) fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow, quality)
             art.underlay(c, look, total, n, xs, ys, rs, glow, idx)
             sprites.body(c, pieces, n, xs, ys, rs, idx)
             sprites.head(c, pieces, xs[0], ys[0], rs[0], heading)
-            if (sparks) fx.sparks(c, shine!!, n, xs, ys, rs, idx, time, seed, glow)
+            if (sparks) fx.sparks(c, shine!!, n, xs, ys, rs, idx, time, seed, glow, quality)
             return
         }
         if (vec != null) {
             val detail = rs[0] >= StickerArt.MIN_PX
-            if (detail && shine != null) fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            if (detail && shine != null) fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow, quality)
             val parts = look.parts
             var hook: SnakeArt.RunHook? = null
             if (detail) {
@@ -186,7 +183,7 @@ class SnakePainter(res: Resources) {
             } else {
                 art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
             }
-            if (sparks && detail) fx.sparks(c, shine!!, n, xs, ys, rs, idx, time, seed, glow)
+            if (sparks && detail) fx.sparks(c, shine!!, n, xs, ys, rs, idx, time, seed, glow, quality)
             return
         }
         val parts = look.parts

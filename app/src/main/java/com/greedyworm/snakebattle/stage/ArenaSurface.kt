@@ -256,8 +256,8 @@ class ArenaSurface @JvmOverloads constructor(
             val drawAt = System.nanoTime()
             val gap = (drawAt - lastDraw) / 1_000_000f
             lastDraw = drawAt
-            if (gap < 250f) frameMs += (gap - frameMs) * 0.08f
-            if (frameMs > 21f && quality < 3) quality++ else if (frameMs < 13f && quality > 1) quality--
+            if (gap < 250f) frameMs += (gap - frameMs) * (if (gap > frameMs) 0.25f else 0.1f)
+            if (frameMs > 20f && quality < 3) quality++ else if (frameMs < 14f && quality > 1) quality--
             try {
                 render(c)
             } finally {
@@ -491,6 +491,7 @@ class ArenaSurface @JvmOverloads constructor(
             return
         }
         view.frame()
+        a.updateCamera(view.left, view.right, view.top, view.bottom)
         floor.draw(c, view)
         overlay.zoneWorld(c, a, view)
         pellets.draw(c, a, view)

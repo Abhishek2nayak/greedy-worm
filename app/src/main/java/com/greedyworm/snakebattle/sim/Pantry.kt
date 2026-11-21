@@ -25,6 +25,9 @@ class Pantry(val capacity: Int = 60_000) {
     private var freeTop = capacity
     private val counts = IntArray(Morsel.values().size)
 
+    private val expiring = IntArray(capacity)
+    private var expiringCount = 0
+
     var size = 0
         private set
 
@@ -38,6 +41,7 @@ class Pantry(val capacity: Int = 60_000) {
         counts.fill(0)
         for (i in 0 until capacity) free[i] = capacity - 1 - i
         freeTop = capacity
+        expiringCount = 0
         size = 0
     }
 
@@ -56,6 +60,7 @@ class Pantry(val capacity: Int = 60_000) {
         link(i, cellIndex(px, py))
         counts[k.ordinal]++
         size++
+        if (life > 0f) expiring[expiringCount++] = i
         return i
     }
 
@@ -76,6 +81,20 @@ class Pantry(val capacity: Int = 60_000) {
             unlink(i)
             link(i, c)
         }
+    }
+
+    fun sweepExpired(now: Float) {
+        var w = 0
+        for (r in 0 until expiringCount) {
+            val i = expiring[r]
+            if (!live[i]) continue
+            if (expireAt[i] <= now) {
+                remove(i)
+            } else {
+                expiring[w++] = i
+            }
+        }
+        expiringCount = w
     }
 
     fun edible(i: Int, now: Float): Boolean = live[i] && now - bornAt[i] >= Tune.PELLET_EDIBLE_AFTER

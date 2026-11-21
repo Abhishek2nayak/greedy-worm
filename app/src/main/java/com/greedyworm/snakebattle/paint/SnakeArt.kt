@@ -36,6 +36,8 @@ class SnakeArt {
         fun over(hi: Int, lo: Int)
     }
 
+    var quality = 1
+
     fun body(
         c: Canvas, look: Look, total: Int, n: Int,
         xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray, glow: Float, time: Float = 0f,
@@ -76,13 +78,13 @@ class SnakeArt {
             pass(c, look, total, xs, ys, rs, idx, hi, lo, butt, 0.7f, 0f, 0f)
             return
         }
-        // A tube lit from the top left: each lighter, narrower pass is nudged toward the light.
         pass(c, look, total, xs, ys, rs, idx, hi, lo, butt, 0.68f, 0.12f, 0f)
         line.strokeCap = Paint.Cap.ROUND
-        // Scales are a snake's; on a worm they would read as scratches.
         if (look.marks != Marks.NONE && !(worm && look.marks == Marks.SCALES)) marks(c, look, total, n, xs, ys, rs, idx, hi, lo)
-        gloss(c, xs, ys, rs, hi, lo, 0.36f, 0.3f, 0x47FFFFFF)
-        gloss(c, xs, ys, rs, hi, lo, 0.12f, 0.44f, 0x9EFFFFFF.toInt())
+        if (quality < 3) {
+            gloss(c, xs, ys, rs, hi, lo, 0.36f, 0.3f, 0x47FFFFFF)
+            gloss(c, xs, ys, rs, hi, lo, 0.12f, 0.44f, 0x9EFFFFFF.toInt())
+        }
     }
 
     // The shine is one translucent white stroke along the whole run rather than a lighter shade of each segment's
@@ -140,7 +142,7 @@ class SnakeArt {
         c.drawCircle(x, y, r, fill)
         fill.color = base
         c.drawCircle(x, y, r * 0.86f, fill)
-        if (!detail) return
+        if (!detail || quality >= 3) return
         fill.color = Look.mix(base, 0xFFFFFFFF.toInt(), 0.4f)
         c.drawCircle(x + LIGHT_X * r * 0.36f, y + LIGHT_Y * r * 0.36f, r * 0.28f, fill)
     }

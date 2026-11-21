@@ -26,15 +26,14 @@ class GlowFx {
     private val light = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
     private val dst = RectF()
 
-    // Soft glow along the whole body, drawn before it so the body sits in its light.
     fun aura(
         c: Canvas, palette: IntArray, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray,
-        time: Float, seed: Int, sprint: Float
+        time: Float, seed: Int, sprint: Float, quality: Int = 1
     ) {
         if (n < 2 || palette.isEmpty()) return
         val total = idx[n - 1] + 1
-        // Pinned to fixed places along the body, so a blob keeps its colour and beat as the worm moves.
-        val gap = max(AURA_GAP / Tune.spacing(1f), total / MAX_BLOBS.toFloat())
+        val maxBlobs = when (quality) { 3 -> 20; 2 -> 35; else -> MAX_BLOBS }
+        val gap = max(AURA_GAP / Tune.spacing(1f), total / maxBlobs.toFloat())
         val boost = 1f + sprint * 0.9f
         var j = (idx[n - 1] / gap).toInt()
         for (k in n - 1 downTo 1) {
@@ -70,14 +69,14 @@ class GlowFx {
         stamp(c, palette[0], xs[0], ys[0], hr * (3.2f + 0.5f * pulse) * (1f + sprint * 0.2f), (0.45f + 0.25f * pulse) * boost)
     }
 
-    // Embers, stars or sparks lifting off the body and fading, drawn over it.
     fun sparks(
         c: Canvas, palette: IntArray, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray,
-        time: Float, seed: Int, sprint: Float
+        time: Float, seed: Int, sprint: Float, quality: Int = 1
     ) {
         if (n < 2 || palette.isEmpty()) return
         val total = idx[n - 1] + 1
-        val count = min(MAX_SPARKS, 4 + total / 12) + (sprint * 6f).toInt()
+        val maxSparks = when (quality) { 3 -> 4; 2 -> 8; else -> MAX_SPARKS }
+        val count = min(maxSparks, 4 + total / 12) + (sprint * (if (quality >= 3) 2f else if (quality >= 2) 4f else 6f)).toInt()
         for (i in 0 until count) {
             // Each spark slot loops on its own clock; every loop it rises from a fresh place on the body.
             val hi = hash(i * 977 + seed)

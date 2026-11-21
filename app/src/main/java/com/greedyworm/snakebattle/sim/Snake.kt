@@ -29,6 +29,12 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
     var length = 0
         private set
 
+    // The body's length in segments, fractional: the last point sits [tailT] of a gap past the one before it, so the
+    // tail slides out of the worm instead of jumping a whole segment each time it grows.
+    private var lengthF = 0f
+    var tailT = 1f
+        private set
+
     // Whole-body box padded by the radius, refreshed only every few steps so it lags the body. Bots decide whom
     // to steer clear of from it.
     var boxMinX = 0f
@@ -98,7 +104,9 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         wantsSprint = false
         mass = startMass
         girth = Tune.girth(mass)
+        lengthF = Tune.segmentsForF(mass)
         length = Tune.segmentsFor(mass)
+        tailT = 1f
         perks.fill(0f)
         guard = Tune.SPAWN_GUARD
         kills = 0
@@ -161,7 +169,7 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         for (i in perks.indices) if (perks[i] > 0f) perks[i] = maxOf(0f, perks[i] - dt)
 
         val agile = if (has(Perk.AGILITY)) Tune.AGILITY_FACTOR else 1f
-        heading = Mathx.turnToward(heading, aim, Tune.turnRate(girth) * agile * dt)
+        heading = Mathx.turnToward(heading, aim, Tune.turnRate(mass) * agile * dt)
 
         val v = speed
         hx += cos(heading) * v * dt
@@ -177,8 +185,7 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         pulse = (pulse + dt * (if (sprinting) 9f else 4f)) % Mathx.TAU
 
         girth = Mathx.ease(girth, Tune.girth(mass), 3f, dt)
-        val want = Tune.segmentsFor(mass)
-        if (want > length) length++ else if (want < length) length--
+        growTail(v * dt, dt)
 
         val step = Tune.spacing(radius) * 0.5f
         if (Mathx.d2(hx, hy, tx[newest], ty[newest]) >= step * step) push(hx, hy)
@@ -187,6 +194,24 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
         boxTick = (boxTick + 1) % Tune.BOX_EVERY
         if (mass > peakMass) peakMass = mass
         return burned
+    }
+
+    // The tail follows the length the mass asks for, but only as fast as the worm travels, so a big meal grows the
+    // tail out behind the head over the next few strides instead of shooting a new piece out sideways.
+    private fun growTail(moved: Float, dt: Float) {
+        val gap = Tune.spacing(radius)
+        val want = Tune.segmentsForF(mass)
+        val cap = moved / gap * Tune.TAIL_GROW + Tune.TAIL_GROW_MIN * dt
+        lengthF += (want - lengthF).coerceIn(-cap, cap)
+        val whole = lengthF.toInt().coerceIn(Tune.MIN_SEGMENTS, Tune.MAX_SEGMENTS)
+        val frac = lengthF - whole
+        if (frac > 1e-3f && whole < Tune.MAX_SEGMENTS) {
+            length = whole + 1
+            tailT = frac
+        } else {
+            length = whole
+            tailT = 1f
+        }
     }
 
     private fun rebuildBox() {
@@ -230,10 +255,12 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
 
     private fun rebuildBody() {
         val gap = Tune.spacing(radius)
+        // The last point sits a fraction of a gap past the one before it: that is the piece of tail still growing out.
+        val last = length - 1
         bx[0] = hx
         by[0] = hy
         var placed = 1
-        var need = gap
+        var need = if (placed == last) gap * tailT else gap
         var ax = hx
         var ay = hy
         var used = 0
@@ -256,7 +283,7 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
                 by[placed] = ay
                 placed++
                 run -= need
-                need = gap
+                need = if (placed == last) gap * tailT else gap
             }
             if (placed < length) {
                 need -= run
@@ -265,14 +292,24 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
             }
             used++
         }
-        // Grew faster than the head has travelled: lay the new tail straight back rather than stacking it on one point.
+        // Grew faster than the head has travelled: carry on straight back along the body's own last direction, so the
+        // new tail never kinks off sideways on whichever way the trail happened to wobble.
+        if (placed < length && placed >= 2) {
+            val dx = bx[placed - 2] - bx[placed - 1]
+            val dy = by[placed - 2] - by[placed - 1]
+            val d = sqrt(dx * dx + dy * dy)
+            if (d > 1e-3f) {
+                backX = -dx / d
+                backY = -dy / d
+            }
+        }
         while (placed < length) {
             ax += backX * need
             ay += backY * need
             bx[placed] = ax
             by[placed] = ay
             placed++
-            need = gap
+            need = if (placed == last) gap * tailT else gap
         }
     }
 }

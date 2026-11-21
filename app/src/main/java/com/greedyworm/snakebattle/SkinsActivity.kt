@@ -250,7 +250,7 @@ class SkinsActivity : AppCompatActivity() {
 
     private fun explorePage(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val names = listOf("Featured", "Free", "Monster", "Hero", "All")
+        val names = listOf("Featured", "Free", "All")
         val (row, show) = kit.tabs(names, 13f, 38) { i ->
             category = i
             showFilter(i)
@@ -268,13 +268,10 @@ class SkinsActivity : AppCompatActivity() {
 
     private fun fillExplore() {
         exploreGrid.removeAllViews()
-        val featured = listOf(43, 42, 40, 41, 19, 9, 10, 30, 25, 38)
-        val monsters = setOf(7,8,9,10,11,19,24,28,35,36,38,40,41,42,43)
+        // Featured keeps Look.READY's own order (the hero skins first); the rest of the grid is sorted by price.
         val cards = when (category) {
-            0 -> featured.mapNotNull { id -> exploreCards.find { it.look.id == id } }
+            0 -> Look.READY.toList().mapNotNull { id -> exploreCards.find { it.look.id == id } }
             1 -> exploreCards.filter { it.look.price == 0 }
-            2 -> exploreCards.filter { it.look.id in monsters }
-            3 -> exploreCards.filter { it.look.id !in monsters }
             else -> exploreCards
         }
         for (card in cards) exploreGrid.addView(card, cell())

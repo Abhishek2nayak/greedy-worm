@@ -103,14 +103,13 @@ class SkinSprites(private val res: Resources) {
         val last = n - 1
         val tail = set.tail
         val tailScale = rs[last] / (spec.tailCoreR * tail.width)
-        val away = atan2(ys[last] - ys[last - 1], xs[last] - xs[last - 1])
+        val away = awayAngle(n, xs, ys, rs)
+        // Everything is laid tail first, so where the worm crosses itself the part nearer the head lies on top.
+        place(c, tail, spec.tailCoreX * tail.width, tail.height * 0.5f, tailScale, away + PI, xs[last], ys[last])
         if (spec.tubeBottom > 0f) {
-            // The tail goes over the strip so its round base hides where the strip ends.
             tube(c, set, n, xs, ys, rs, idx)
-            place(c, tail, spec.tailCoreX * tail.width, tail.height * 0.5f, tailScale, away + PI, xs[last], ys[last])
             return
         }
-        place(c, tail, spec.tailCoreX * tail.width, tail.height * 0.5f, tailScale, away + PI, xs[last], ys[last])
 
         // Pieces sit about 1.2 radii apart, so each scale ball and its frills read separately instead of merging.
         // They are pinned to fixed places along the body (every `gap` segments from the head) and slid between
@@ -152,14 +151,18 @@ class SkinSprites(private val res: Resources) {
         val end = (idx[last] - idx[0]) * perIdx
         val cols = TUBE_COLS
         val row = cols + 1
-        var k = 0
+        var k = last - 1
         // Tiles that start ahead of the head point fold onto it; the head is drawn over that part anyway.
-        var start = spec.tubeStart * tw
-        while (start < end) {
-            // Bitmap column i sits (tw - i * tw / cols) tile pixels behind this chunk's start; walk tail-ward so k only grows.
-            for (i in cols downTo 0) {
+        val first = spec.tubeStart * tw
+        if (end <= first) return
+        // Laid tail first, like every other piece, so where the worm crosses itself the part nearer the head is on top.
+        var tile = ceil((end - first) / tw).toInt() - 1
+        while (tile >= 0) {
+            val start = first + tile * tw
+            // Bitmap column i sits (tw - i * tw / cols) tile pixels behind this chunk's start; walk head-ward so k only falls.
+            for (i in 0..cols) {
                 val f = (start + tw - i * tw / cols).coerceIn(0f, end) / perIdx + idx[0]
-                while (k < last - 1 && idx[k + 1] < f) k++
+                while (k > 0 && idx[k] > f) k--
                 val span = (idx[k + 1] - idx[k]).toFloat()
                 val t = if (span > 0f) ((f - idx[k]) / span).coerceIn(0f, 1f) else 0f
                 val x = xs[k] + (xs[k + 1] - xs[k]) * t
@@ -180,8 +183,18 @@ class SkinSprites(private val res: Resources) {
                 mesh[2 * (row + i) + 1] = y + ny * (th - mid) * s
             }
             c.drawBitmapMesh(bmp, cols, 1, mesh, 0, null, 0, blit)
-            start += tw
+            tile--
         }
+    }
+
+    // Which way the tail points. The last point may be only a sliver past the one before it while the tail is still
+    // growing out, so step back until the two are far enough apart for the angle to be steady.
+    private fun awayAngle(n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray): Float {
+        val last = n - 1
+        val minGap = rs[last] * 0.35f
+        var k = last - 1
+        while (k > 0 && Math.hypot((xs[last] - xs[k]).toDouble(), (ys[last] - ys[k]).toDouble()) < minGap) k--
+        return atan2(ys[last] - ys[k], xs[last] - xs[k])
     }
 
     // Unnormalised direction toward the head at point j of a body sampled head-first.
@@ -265,45 +278,55 @@ class SkinSprites(private val res: Resources) {
             // Reference triplets, fitted by tools/prep_reference_skins.py (numbers in art/skins/reference_specs.json):
             // the skull is SKULL_FIT body widths wide and sits on the head point, long snouts and tails are shortened.
             31 to fitted(R.drawable.head_cherry_racer, R.drawable.body_cherry_racer, R.drawable.tail_cherry_racer, R.drawable.card_cherry_racer,
-                0.304263f, 2.729038f, 0.876018f, 0.273826f,
+                0.304263f, 2.72904f, 0.572848f, 0.318709f,
                 intArrayOf(0xFFFF3F60.toInt(), 0xFFFFE8BC.toInt())),
             32 to fitted(R.drawable.head_doodle_blue, R.drawable.body_doodle_blue, R.drawable.tail_doodle_blue, R.drawable.card_doodle_blue,
-                0.333624f, 2.591186f, 0.87006f, 0.271831f,
+                0.333624f, 2.59119f, 0.664751f, 0.369732f,
                 intArrayOf(0xFF27BCEE.toInt(), 0xFFD4F8FF.toInt())),
             33 to fitted(R.drawable.head_doodle_orange, R.drawable.body_doodle_orange, R.drawable.tail_doodle_orange, R.drawable.card_doodle_orange,
-                0.377897f, 2.253956f, 0.87295f, 0.272984f,
+                0.377897f, 2.25396f, 0.613074f, 0.340989f,
                 intArrayOf(0xFFFF6A1A.toInt(), 0xFFFFE4AB.toInt())),
             34 to fitted(R.drawable.head_geometric, R.drawable.body_geometric, R.drawable.tail_geometric, R.drawable.card_geometric,
-                0.28918f, 2.671351f, 0.864449f, 0.270042f,
+                0.28918f, 2.67135f, 0.685149f, 0.380198f,
                 intArrayOf(0xFF15DDE8.toInt(), 0xFF6230D9.toInt(), 0xFFFF729D.toInt())),
             35 to fitted(R.drawable.head_orange_crab, R.drawable.body_orange_crab, R.drawable.tail_orange_crab, R.drawable.card_orange_crab,
-                0.3424f, 2.325581f, 0.87123f, 0.272277f,
+                0.3424f, 2.32558f, 0.603839f, 0.335951f,
                 intArrayOf(0xFFFF831F.toInt(), 0xFFFFDA73.toInt())),
             36 to fitted(R.drawable.head_pink_python, R.drawable.body_pink_python, R.drawable.tail_pink_python, R.drawable.card_pink_python,
-                0.250718f, 2.534177f, 0.886067f, 0.276901f,
+                0.250718f, 2.53418f, 0.637868f, 0.354779f,
                 intArrayOf(0xFFFF4F9F.toInt(), 0xFFFFD4E5.toInt())),
             37 to fitted(R.drawable.head_retro_lcd, R.drawable.body_retro_lcd, R.drawable.tail_retro_lcd, R.drawable.card_retro_lcd,
-                0.277228f, 1.820845f, 0.878588f, 0.274678f,
+                0.277228f, 1.82085f, 0.729958f, 0.405063f,
                 intArrayOf(0xFFCEC146.toInt(), 0xFF9C9439.toInt())),
             38 to fitted(R.drawable.head_sharkbite, R.drawable.body_sharkbite, R.drawable.tail_sharkbite, R.drawable.card_sharkbite,
-                0.281256f, 2.642562f, 0.873806f, 0.272984f,
+                0.281256f, 2.64256f, 0.676413f, 0.376218f,
                 intArrayOf(0xFF85C5E8.toInt(), 0xFF387BB7.toInt())),
             39 to fitted(R.drawable.head_soldier_armor, R.drawable.body_soldier_armor, R.drawable.tail_soldier_armor, R.drawable.card_soldier_armor,
-                0.330621f, 2.290832f, 0.820842f, 0.256667f,
+                0.330621f, 2.29083f, 0.685149f, 0.381188f,
                 intArrayOf(0xFFACA773.toInt(), 0xFFFFBB39.toInt())),
             40 to fitted(R.drawable.head_magma_titan, R.drawable.body_magma_titan, R.drawable.tail_magma_titan, R.drawable.card_magma_titan,
-                0.233061f, 2.478409f, 0.78696f, 0.245925f,
+                0.233061f, 2.47841f, 0.690583f, 0.383408f,
                 intArrayOf(0xFFFF6A1A.toInt(), 0xFFFFB13D.toInt(), 0xFFE0281E.toInt())),
             41 to fitted(R.drawable.head_frost_wyrm, R.drawable.body_frost_wyrm, R.drawable.tail_frost_wyrm, R.drawable.card_frost_wyrm,
-                0.499523f, 3.799778f, 0.732315f, 0.267685f,
+                0.499523f, 3.79978f, 0.508489f, 0.282683f,
                 intArrayOf(0xFF7FE8FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF3D9BFF.toInt())),
             42 to fitted(R.drawable.head_piranha_commander, R.drawable.body_piranha_commander, R.drawable.tail_piranha_commander, R.drawable.card_piranha_commander,
-                0.411638f, 3.671652f, 0.796377f, 0.248744f,
+                0.411638f, 3.67165f, 0.787611f, 0.438053f,
                 intArrayOf(0xFFFF2A35.toInt(), 0xFFFFC23D.toInt(), 0xFF8A0F1A.toInt()), tubeTop = 0.088235f, tubeBottom = 0.911765f),
             43 to fitted(R.drawable.head_astro_mech, R.drawable.body_astro_mech, R.drawable.tail_astro_mech, R.drawable.card_astro_mech,
-                0.483f, 4.661538f, 0.890294f, 0.365686f,
+                0.483f, 4.66154f, 0.890294f, 0.365686f,
                 intArrayOf(0xFF3DE8FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF1E9BFF.toInt()),
-                tubeTop = 0.0775f, tubeBottom = 0.9275f, tubeStart = -0.114154f)
+                tubeTop = 0.0775f, tubeBottom = 0.9275f, tubeStart = -0.114154f),
+            44 to fitted(R.drawable.head_jungle_python, R.drawable.body_jungle_python, R.drawable.tail_jungle_python, R.drawable.card_jungle_python,
+                0.341794f, 2.44251f, 0.817863f, 0.454466f,
+                intArrayOf(0xFF6B7D3A.toInt(), 0xFFD4B86A.toInt(), 0xFF3A2A1A.toInt()),
+                tubeTop = 0.0f, tubeBottom = 0.998145f),
+            // Worms Zone style: the head is fitted by its neck band, not its skull, and its round front sits on the
+            // head point, so head, body and tail are all exactly one body width across with no step between them.
+            45 to fitted(R.drawable.head_sapphire_scale, R.drawable.body_sapphire_scale, R.drawable.tail_sapphire_scale, R.drawable.card_sapphire_scale,
+                0.67834f, 2.61356f, 0.818966f, 0.454741f,
+                intArrayOf(0xFF2E86F0.toInt(), 0xFF8FD2FF.toInt(), 0xFF1B3FC8.toInt()),
+                tubeTop = 0f, tubeBottom = 1f)
         )
 
         // [neckLength] is the head image's width in body radii when its neck is exactly as wide as the body.
@@ -339,8 +362,9 @@ class SkinSprites(private val res: Resources) {
             return SPECS[look.id]?.glow?.takeIf { it.isNotEmpty() }
         }
 
-        // Skins with painted parts, which the Skin Studio can mix.
-        val PAINTED: List<Int> get() = SPECS.keys.sorted()
+        // Skins with painted parts the Skin Studio can mix: the shipping list only, so a Studio worm can never be
+        // built from a head or tail that does not match a body.
+        val PAINTED: List<Int> get() = Look.READY.filter { SPECS.containsKey(it) }
 
         // A painted skin's head, first body piece and tail images, for the Studio's part tiles.
         fun partImages(id: Int): IntArray? = SPECS[id]?.let { intArrayOf(it.head, it.bodies[0], it.tail) }

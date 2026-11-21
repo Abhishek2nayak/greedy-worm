@@ -78,3 +78,72 @@ Save as `art/icons-src/<name>.png`. Use the same style as `theme.png` and `watch
 - **BODY**: Seamless royal snake body section as a horizontal tile. The pattern runs straight off the LEFT and RIGHT edges with no outline there, so copies join with no seam. The band fills the middle half of the image height, with a dark outline only on its top and bottom edges. Purple scales with a gold trim stripe along the top and bottom edges, one row of small red ruby gems set in gold along the middle, evenly spaced, shading top to bottom only, no round ball shading. Small gold crown-point spikes poke out of the top and bottom edges, evenly spaced. + STYLE LOCK.
 - **HEAD**: Cute round royal snake head seen from directly above, facing RIGHT, mirror-symmetric top to bottom. The head is a ROUND disc about 1.3 times the body width and as long as it is wide, no long snout. A short stub of the attached body tile (same height, gold trim, ruby row, outline) enters the head from the LEFT edge, cut straight and flat. A small golden crown with red rubies sits on top of the head, seen from above as a ring of gold points. Two big confident eyes near the front edge, a small curled gold royal moustache under them. + STYLE LOCK.
 - **TAIL**: Short tapered royal snake tail facing LEFT, mirror-symmetric top to bottom. The base on the RIGHT edge is a straight flat cut with exactly the same height, purple scales, gold trim, ruby row and outline as the attached body tile. It narrows quickly and ends in a small round gold orb with a ruby, like the tip of a king's sceptre. + STYLE LOCK.
+
+## 4. Little Big Snake–style skins (tube body, head same width as body)
+
+These skins look like Little Big Snake: the head is the same width as the body — just the rounded front end of the tube, NOT a separate big ball. The body is a seamless horizontal tube tile. The tail tapers short. All three share the same texture so the worm reads as one creature.
+
+Generate **BODY first**, then HEAD and TAIL each with the body image attached as reference.
+
+**Shared prefix for all parts:**
+
+> Top-down orthographic sprite for a mobile snake battle game, viewed straight from above. Polished stylized 3D-cartoon render, smooth round surfaces, glossy specular highlights, thick clean dark outline, vibrant saturated colours, NOT pixel art, smooth anti-aliased edges. Transparent background, no shadow, no text, centred, 1024x1024.
+
+**Head rule (ALL skins below):** The head faces RIGHT and is mirror-symmetric top to bottom. The neck on the LEFT edge is a straight flat cut with EXACTLY the same height and style as the body tile — same scales, colours, outline — so the body continues straight into the head with no change. The skull then grows only a TINY bit wider (barely noticeable), then rounds off smoothly at the front into a short blunt snout. NOT a big circle, NOT a lollipop — just the rounded front end of a sausage. Two eyes, one on each side (top and bottom in this top-down view), near the front.
+
+**Tail rule (ALL skins below):** The tail faces LEFT, mirror-symmetric top to bottom. The base on the RIGHT is a straight flat cut with EXACTLY the same height, texture and outline as the body tile. It narrows quickly over a short distance to a rounded tip. No fins, no flourishes.
+
+---
+
+### 4a. jungle-python
+
+**STYLE LOCK:**
+> Olive-green and dark-brown python scales with large tan-gold diamond patches along the centre, thick dark outline. Exactly these colours: olive green (#6B7D3A), dark brown (#3A2A1A), tan gold (#D4B86A), cream (#F0E8C8). Smooth 3D cartoon render, NOT pixel art, smooth anti-aliased edges, 1024x1024, transparent background, seen straight from above, light from the top.
+
+- **BODY**: Seamless python snake body section as a horizontal tile. The pattern runs straight off the LEFT and RIGHT edges with no outline there, so copies join with no seam. The band fills the middle half of the image height, with a dark outline only on its top and bottom edges. Olive-green scales on the sides, a row of large tan-gold diamond-shaped patches running along the centre of the band with dark brown borders around each diamond, shading top to bottom only, no round ball shading. + STYLE LOCK.
+- **HEAD**: Python snake head facing RIGHT, mirror-symmetric top to bottom. The neck on the LEFT edge is a straight flat cut with EXACTLY the same height, olive-green scales, dark-brown zigzag, diamond pattern and outline as the attached body tile — the body continues into the head with no width change. The skull grows only slightly wider than the neck, then rounds off at the front into a short blunt snout — like the rounded end of a sausage, NOT a big circle. Same olive-green scales on the head, one tan-gold diamond patch between the eyes. Two round eyes with a golden iris, one on the top side and one on the bottom side of the head, near the front. + STYLE LOCK.
+- **TAIL**: Python snake tail facing LEFT, mirror-symmetric top to bottom. The base on the RIGHT edge is a straight flat cut with EXACTLY the same height, olive scales, diamond pattern and outline as the attached body tile. It tapers quickly over a short length to a rounded dark-brown tip. + STYLE LOCK.
+
+---
+
+### 4b. kala-naag (Black Snake)
+
+**STYLE LOCK:**
+> Glossy jet-black scales with a subtle dark-purple sheen, faint charcoal scale edges, two thin blood-red racing stripes along the sides, thick dark outline. Exactly these colours: jet black (#1A1A1A), charcoal (#2E2E2E), dark purple sheen (#3A1A4A), blood red (#CC1A1A). Smooth 3D cartoon render, NOT pixel art, smooth anti-aliased edges, 1024x1024, transparent background, seen straight from above, light from the top.
+
+- **BODY**: Seamless black snake body section as a horizontal tile. The pattern runs straight off the LEFT and RIGHT edges with no outline there, so copies join with no seam. The band fills the middle half of the image height, with a dark outline only on its top and bottom edges. Jet-black glossy scales with a faint purple sheen, charcoal edges barely visible, one thin blood-red stripe running near the top edge and one near the bottom edge, shading top to bottom only, no round ball shading. + STYLE LOCK.
+- **HEAD**: Black snake head facing RIGHT, mirror-symmetric top to bottom. The neck on the LEFT edge is a straight flat cut with EXACTLY the same height, black scales, red stripes and outline as the attached body tile — the body continues into the head with no width change. The skull grows only slightly wider, then rounds off at the front into a short blunt snout — like the end of a sausage, NOT a big circle. Same glossy black scales on the head. Two glowing red eyes, one on the top side and one on the bottom side, near the front. The red stripes curve around the back of the head. + STYLE LOCK.
+- **TAIL**: Black snake tail facing LEFT, mirror-symmetric top to bottom. The base on the RIGHT edge is a straight flat cut matching the body tile exactly (same black scales, red stripes, outline). It tapers quickly to a sharp pointed tip. + STYLE LOCK.
+
+---
+
+### 4c. chain-link
+
+**STYLE LOCK:**
+> Polished chrome-silver chain links with dark gunmetal gaps between them, small gold rivets at each link joint, thick dark outline. Exactly these colours: chrome silver (#C8D0D8), gunmetal grey (#3A3E44), gold (#FFD43B), dark steel (#2A2E34). Smooth 3D cartoon render, NOT pixel art, smooth anti-aliased edges, 1024x1024, transparent background, seen straight from above, light from the top.
+
+- **BODY**: Seamless chain snake body section as a horizontal tile. The pattern runs straight off the LEFT and RIGHT edges with no outline there, so copies join with no seam. The band fills the middle half of the image height, with a dark outline only on its top and bottom edges. Repeating thick oval chrome-silver chain links laid end to end horizontally, each link's hole shows the dark gunmetal gap, a small gold rivet dot at the top and bottom where links connect, metallic glossy reflection on each link, shading top to bottom only, no round ball shading. + STYLE LOCK.
+- **HEAD**: Chain snake head facing RIGHT, mirror-symmetric top to bottom. The neck on the LEFT edge is a straight flat cut with EXACTLY the same height, chain link pattern, gold rivets and outline as the attached body tile — the body continues into the head with no width change. The skull grows only slightly wider, then rounds off at the front into a short blunt snout — like the end of a sausage, NOT a big circle. The head surface is one smooth domed chrome plate. Two round dark eyes with a gold iris, one on the top side and one on the bottom side, near the front. + STYLE LOCK.
+- **TAIL**: Chain snake tail facing LEFT, mirror-symmetric top to bottom. The base on the RIGHT edge is a straight flat cut matching the body tile exactly (same chain links, rivets, outline). The links get smaller as it tapers, ending in one tiny round link at the tip. + STYLE LOCK.
+
+---
+
+### 4d. narangi (Orange Snake)
+
+**STYLE LOCK:**
+> Bright warm orange scales with a lighter peach-cream belly stripe along the centre, faint darker orange scale edges, thick dark outline. Exactly these colours: bright orange (#FF8A1F), dark orange (#E06A0A), peach cream (#FFD8A8), warm yellow (#FFB84D). Smooth 3D cartoon render, NOT pixel art, smooth anti-aliased edges, 1024x1024, transparent background, seen straight from above, light from the top.
+
+- **BODY**: Seamless orange snake body section as a horizontal tile. The pattern runs straight off the LEFT and RIGHT edges with no outline there, so copies join with no seam. The band fills the middle half of the image height, with a dark outline only on its top and bottom edges. Bright orange scales on the outer thirds with darker orange edges, a lighter peach-cream stripe running along the centre, warm yellow highlights near the top, shading top to bottom only, no round ball shading. + STYLE LOCK.
+- **HEAD**: Orange snake head facing RIGHT, mirror-symmetric top to bottom. The neck on the LEFT edge is a straight flat cut with EXACTLY the same height, orange scales, cream stripe and outline as the attached body tile — the body continues into the head with no width change. The skull grows only slightly wider, then rounds off at the front into a short blunt snout — like the end of a sausage, NOT a big circle. Same bright orange scales on the head, peach-cream colour on the cheeks. Two big round happy dark eyes with a white shine, one on the top side and one on the bottom side, near the front. + STYLE LOCK.
+- **TAIL**: Orange snake tail facing LEFT, mirror-symmetric top to bottom. The base on the RIGHT edge is a straight flat cut matching the body tile exactly (same orange scales, cream stripe, outline). It tapers quickly to a rounded warm-yellow tip. + STYLE LOCK.
+
+---
+
+### 4e. peela-saanp (Yellow Snake)
+
+**STYLE LOCK:**
+> Bright sunny yellow scales with a lemon-white glossy centre stripe, golden-amber scale edges, thick dark outline. Exactly these colours: sunny yellow (#FFD43B), golden amber (#E6A817), lemon white (#FFF8D6), warm gold (#FFC21A). Smooth 3D cartoon render, NOT pixel art, smooth anti-aliased edges, 1024x1024, transparent background, seen straight from above, light from the top.
+
+- **BODY**: Seamless yellow snake body section as a horizontal tile. The pattern runs straight off the LEFT and RIGHT edges with no outline there, so copies join with no seam. The band fills the middle half of the image height, with a dark outline only on its top and bottom edges. Bright sunny yellow scales with golden-amber edges, a lighter lemon-white glossy stripe along the centre, warm gold highlights near the edges, shading top to bottom only, no round ball shading. + STYLE LOCK.
+- **HEAD**: Yellow snake head facing RIGHT, mirror-symmetric top to bottom. The neck on the LEFT edge is a straight flat cut with EXACTLY the same height, yellow scales, lemon stripe and outline as the attached body tile — the body continues into the head with no width change. The skull grows only slightly wider, then rounds off at the front into a short blunt snout — like the end of a sausage, NOT a big circle. Same sunny yellow scales on the head. Two big round cute dark eyes with a bright white shine, one on the top side and one on the bottom side, near the front. + STYLE LOCK.
+- **TAIL**: Yellow snake tail facing LEFT, mirror-symmetric top to bottom. The base on the RIGHT edge is a straight flat cut matching the body tile exactly (same yellow scales, lemon stripe, outline). It tapers quickly to a rounded warm-gold tip. + STYLE LOCK.

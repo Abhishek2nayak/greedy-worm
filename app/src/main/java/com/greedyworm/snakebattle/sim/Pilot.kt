@@ -15,7 +15,7 @@ class Pilot(private val rng: Random) {
 
     var kind = Kind.COMMON
         private set
-    // A sharp bot (about one in five) watches its path every step, dodges bodies ahead, reaches further for food
+    // A sharp bot (about three in ten) watches its path every step, dodges bodies ahead, reaches further for food
     // and cuts off the player at any size. It stays sharp for every life of this slot.
     var sharp = false
         private set
@@ -285,38 +285,26 @@ class Pilot(private val rng: Random) {
         return best < far * far && best > reach * reach
     }
 
-    // Only bodies whose box overlaps this bot's own box along X (widened by part of the margin) are considered,
-    // so a body met side-on is often noticed too late.
     private fun bounceBodies(arena: Arena, me: Snake) {
         val hx = me.hx
         val hy = me.hy
-        // Clearance scales with how much wider worms are than they used to be, so bots keep the same room to turn.
         val margin = me.radius + trait[1] * maxOf(1f, me.girth / Tune.slimGirth(me.mass))
         val k = if (hunting) trait[2] else Tune.BOT_PUSH
-        for (o in arena.snakes) {
-            if (o === me || !o.alive || o.guarded) continue
-            val r = margin + o.radius
-            val pad = r * Tune.BOT_BLIND_PAD
-            if (!sharp && (o.boxMaxX < me.boxMinX - pad || o.boxMinX > me.boxMaxX + pad)) continue
-            if (o.boxMaxX < hx - r || o.boxMinX > hx + r || o.boxMaxY < hy - r || o.boxMinY > hy + r) continue
-            var best = Float.MAX_VALUE
-            var bxp = 0f
-            var byp = 0f
-            for (i in 0 until o.length) {
-                val d = Mathx.d2(hx, hy, o.bx[i], o.by[i])
-                if (d < best) {
-                    best = d
-                    bxp = o.bx[i]
-                    byp = o.by[i]
+        val b = arena.bodies
+        val query = margin + b.widest
+        b.forEachNear(hx, hy, query) { idx ->
+            val o = b.owner[idx]
+            if (o != null && o !== me && o.alive && !o.guarded) {
+                val r = margin + b.pr[idx]
+                val r2 = r * r
+                val d2 = Mathx.d2(hx, hy, b.px[idx], b.py[idx])
+                if (d2 < r2 && d2 > 0f) {
+                    val d = sqrt(d2)
+                    val s = (1f - d2 / r2) * k
+                    forceX += (hx - b.px[idx]) / d * s
+                    forceY += (hy - b.py[idx]) / d * s
+                    forceOn = true
                 }
-            }
-            val r2 = r * r
-            if (best < r2 && best > 0f) {
-                val d = sqrt(best)
-                val s = (1f - best / r2) * k
-                forceX += (hx - bxp) / d * s
-                forceY += (hy - byp) / d * s
-                forceOn = true
             }
         }
     }
@@ -398,7 +386,7 @@ class Pilot(private val rng: Random) {
         if (!forceOn) return
         forceOn = false
         val agile = if (me.has(Perk.AGILITY)) Tune.AGILITY_FACTOR else 1f
-        val turn = Tune.turnRate(me.girth) * agile
+        val turn = Tune.turnRate(me.mass) * agile
         me.aim = atan2(sin(me.heading) + forceY * turn * dt, cos(me.heading) + forceX * turn * dt)
         forceX = 0f
         forceY = 0f

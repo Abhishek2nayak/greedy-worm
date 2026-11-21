@@ -59,6 +59,8 @@ class FloorPainter(res: Resources, tileResource: Int, rimColor: Int = 0xFFFF6B5A
         matrix.setScale(k, k)
         matrix.postTranslate(v.sx(0f), v.sy(0f))
         floor.shader?.setLocalMatrix(matrix)
+        c.save()
+        c.clipRect(0f, 0f, v.screenW, v.screenH)
         c.drawCircle(ox, oy, r, floor)
 
         glow.strokeWidth = 90f * v.scale
@@ -67,6 +69,7 @@ class FloorPainter(res: Resources, tileResource: Int, rimColor: Int = 0xFFFF6B5A
         c.drawCircle(ox, oy, r + 13f * v.scale, rim)
         rimCore.strokeWidth = 6f * v.scale
         c.drawCircle(ox, oy, r + 4f * v.scale, rimCore)
+        c.restore()
     }
 
     fun release() {

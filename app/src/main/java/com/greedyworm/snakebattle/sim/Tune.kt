@@ -1,6 +1,7 @@
 package com.greedyworm.snakebattle.sim
 
 import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 object Tune {
@@ -32,7 +33,7 @@ object Tune {
     const val PELLET_GROW_IN = 0.5f
     const val PELLET_EDIBLE_AFTER = 0.35f
 
-    const val FOOD_TARGET = 33_000
+    const val FOOD_TARGET = 32_200
     const val COIN_TARGET = 400
     const val FLASK_TARGET = 290
     const val TREAT_TARGET = 200
@@ -74,8 +75,8 @@ object Tune {
     const val BOT_SPRINT_MASS = 300f
     const val BOT_SPRINT_NEAR_MASS = 2000f
     const val BOT_SPRINT_CUT = 0.3f
-    // Sharp bots: about one in five checks its path every step through the live body grid and swerves early.
-    const val SHARP_SHARE = 0.2f
+    // Sharp bots: about three in ten check its path every step through the live body grid and swerves early.
+    const val SHARP_SHARE = 0.3f
     const val SHARP_LOOKAHEAD = 0.45f
     const val SHARP_PUSH = 120f
     const val SHARP_SEEK = 1.5f
@@ -105,20 +106,33 @@ object Tune {
     const val TURBO_FACTOR = 1.35f
     const val AGILITY_FACTOR = 1.6f
 
-    // Width grows visibly with mass (roughly 3x by 1,000 and 5.5x by 10,000), Wormzilla style.
-    fun girth(mass: Float): Float = minOf(MAX_GIRTH, 1f + 1.25f * ln(1f + mass / 250f))
+    // Width starts thin and grows slowly, then keeps growing as the score climbs instead of levelling off:
+    // about 1.3x at 100, 2.3x at 1,000, 3.5x at 3,000, 6x at 10,000 and the 8x cap near 20,000.
+    fun girth(mass: Float): Float = minOf(MAX_GIRTH, 1f + 0.022f * mass.coerceAtLeast(0f).pow(0.59f))
 
     // The width curve before worms got fatter. Kept so a worm's length along the ground stays what it was: segment
     // spacing grows with the radius, so the segment count shrinks by the same ratio.
     fun slimGirth(mass: Float): Float = minOf(6.5f, 1f + 0.85f * ln(1f + mass / 300f))
 
-    fun segmentsFor(mass: Float): Int =
-        (MIN_SEGMENTS + (sqrt(mass) * 1.45f * slimGirth(mass) / girth(mass)).toInt()).coerceIn(MIN_SEGMENTS, MAX_SEGMENTS)
+    // The body's length in segments, kept fractional so the tail slides out smoothly instead of popping a whole
+    // segment the moment a pellet lands.
+    fun segmentsForF(mass: Float): Float =
+        (MIN_SEGMENTS + sqrt(mass) * 1.45f * slimGirth(mass) / girth(mass))
+            .coerceIn(MIN_SEGMENTS.toFloat(), MAX_SEGMENTS.toFloat())
+
+    fun segmentsFor(mass: Float): Int = segmentsForF(mass).toInt().coerceIn(MIN_SEGMENTS, MAX_SEGMENTS)
+
+    // How fast the tail may catch up with the length the mass asks for: at most this many segments per segment the
+    // head travels, so after a big meal the new tail grows out behind the worm as it moves (Little Big Snake feel).
+    const val TAIL_GROW = 0.55f
+    // A floor on that rate, in segments per second, so a worm that is barely moving still settles.
+    const val TAIL_GROW_MIN = 1.5f
 
     fun spacing(radius: Float): Float = radius * 0.6f
 
-    // Tuned against the wider girth curve so a worm of a given mass turns about as it did before.
-    fun turnRate(girth: Float): Float = TURN_BASE / (0.76f + 0.22f * girth)
+    // Turning is keyed to mass through the old width curve, so every worm turns exactly as it did before worms got
+    // fatter, whatever the width curve is.
+    fun turnRate(mass: Float): Float = TURN_BASE / (0.7f + 0.3f * slimGirth(mass))
 
     fun sprintBurn(mass: Float): Float = 3f + mass * 0.006f
 }

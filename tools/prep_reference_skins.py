@@ -10,12 +10,12 @@ Every head is fitted the same way so all skins share one silhouette rule:
   * the narrow neck stub behind the skull is cut off where the head reaches NECK_CUT of its width,
     and what is left behind the skull fades out over the first body disc;
   * a snout reaching more than MAX_SNOUT radii ahead of the head point is shortened to fit;
-  * a tail longer than MAX_TAIL radii past the last disc is shortened to fit.
+  * a tail longer than TAIL_LEN radii is rebuilt as a short stub the body's own width (see stub_tail).
 """
 import json
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "app/reference/outputs"
@@ -25,7 +25,10 @@ GEOMETRY = ROOT / "art/skins/reference_specs.json"
 SKULL_FIT = 1.12   # skull width in body widths (SkinSprites.SKULL_FIT)
 NECK_CUT = 0.8     # crop the neck where the head is this share of its widest
 MAX_SNOUT = 1.9    # body radii from the head point to the snout tip
-MAX_TAIL = 3.2     # body radii from the last disc's centre to the tail tip
+# Long needle tails read as a separate thing stuck on the back of a fat worm. A tail longer than TAIL_LEN radii is
+# rebuilt as a stub: the body's own width at the joint, sloping gently to TAIL_TIP of that width, with a rounded end.
+TAIL_LEN = 1.8     # body radii from the joint to the tip
+TAIL_TIP = 0.55    # the tip's width as a share of the body's
 FEATHER = 0.45     # share of the part behind the skull that fades in
 
 
@@ -96,19 +99,123 @@ def fit_head(path):
     return head, spec
 
 
+# How far the tail's art must reach past the joint, in radii, so it always tucks under the last body piece instead of
+# meeting it edge to edge and showing a hairline.
+JOINT_OVERLAP = 0.4
+
+
+def full_x(mask):
+    """The right-most column still at the tail's full width: where it meets the last body piece."""
+    heights = column_heights(mask)
+    full = max(heights)
+    return max(x for x, v in enumerate(heights) if v >= 0.98 * full)
+
+
+def anchor_x(mask):
+    return min(full_x(mask), mask.size[0] - JOINT_OVERLAP * mask.size[1] / 2)
+
+
+def stub_tail(tail):
+    """Rebuild a long pointed tail as a short one the body's own width, sloping gently to a rounded tip.
+
+    The rounded end that joins the body is kept at its own scale; only the tapering part is squeezed and then cut to
+    one clean wedge, so every skin's tail ends the same way however its art was drawn."""
+    w, h = tail.size
+    reach = round(TAIL_LEN * h / 2)
+    # Keep at least JOINT_OVERLAP radii of full-width art past the joint, so a tail drawn with a flat cut at its base
+    # still tucks under the last body piece instead of meeting it edge to edge.
+    over = max(w - full_x(solid(tail)), round(JOINT_OVERLAP * h / 2))
+    join = w - over
+    heights = column_heights(solid(tail))
+    # Cut the needle off where the art is already TAIL_TIP of the body's width, then stretch what is left to [reach].
+    start = next((x for x, v in enumerate(heights) if v >= TAIL_TIP * h), 0)
+    if start >= join:
+        start = 0
+    out = Image.new("RGBA", (reach + over, h))
+    out.alpha_composite(tail.crop((start, 0, join, h)).resize((reach, h), Image.Resampling.LANCZOS))
+    out.alpha_composite(tail.crop((join, 0, w, h)), (reach, 0))
+    rim = rim_color(out, reach)
+    slope(out, reach)
+    draw_rim(out, reach, rim)
+    return out, reach
+
+
+def slope(tail, join):
+    """Cut the tapering part to one wedge: the body's full width at the joint, sloping to TAIL_TIP at a rounded tip."""
+    w, h = tail.size
+    mid = h / 2
+    tip = TAIL_TIP * h / 2
+    cap = max(2, round(tip))
+    alpha = tail.getchannel("A")
+    px = alpha.load()
+    for x in range(min(join, w)):
+        limit = tip + (h / 2 - tip) * (x / join)
+        if x < cap:
+            limit *= (1 - ((cap - x) / cap) ** 2) ** 0.5
+        for y in range(h):
+            d = abs(y - mid) - limit
+            if d > 0.5:
+                px[x, y] = 0
+            elif d > -0.5:
+                px[x, y] = round(px[x, y] * (0.5 - d))
+    tail.putalpha(alpha)
+
+
+def draw_rim(tail, join, colour):
+    """Give the cut edge the same outline the rest of the tail has, fading out where it meets the untouched joint."""
+    w, h = tail.size
+    thick = max(2, round(h * 0.035))
+    mask = solid(tail)
+    inner = mask.filter(ImageFilter.MinFilter(2 * thick + 1))
+    edge = Image.new("L", tail.size, 0)
+    ep, mp, ip = edge.load(), mask.load(), inner.load()
+    hold = join * 0.75
+    for x in range(min(join + thick, w)):
+        fade = 1.0 if x <= hold else max(0.0, 1 - (x - hold) / max(1.0, join + thick - hold))
+        for y in range(h):
+            if mp[x, y] and not ip[x, y]:
+                ep[x, y] = round(255 * fade)
+    edge = edge.filter(ImageFilter.GaussianBlur(0.6))
+    paint = Image.new("RGBA", tail.size, colour)
+    paint.putalpha(Image.composite(edge, Image.new("L", tail.size, 0), solid(tail)))
+    tail.alpha_composite(paint)
+
+
+# How far inside the edge the outline colour is read. Art with a real drawn outline is still outline this far in;
+# art with none (a crayon worm) has only a one-pixel dark halo there, which would paint a black crescent on the tip.
+RIM_DEPTH = 3
+
+
+def rim_color(tail, from_x):
+    """The tail's own outline colour, read just inside the top and bottom edge of the part left untouched."""
+    px = tail.load()
+    total = [0, 0, 0]
+    seen = 0
+    for x in range(from_x, min(tail.width, from_x + max(8, tail.width // 4))):
+        ys = [y for y in range(tail.height) if px[x, y][3] == 255]
+        if len(ys) < 2 * RIM_DEPTH + 2:
+            continue
+        for y in (ys[RIM_DEPTH], ys[-1 - RIM_DEPTH]):
+            c = px[x, y]
+            total[0] += c[0]
+            total[1] += c[1]
+            total[2] += c[2]
+            seen += 1
+    if not seen:
+        return (0, 0, 0, 255)
+    return (total[0] // seen, total[1] // seen, total[2] // seen, 255)
+
+
 def fit_tail(path):
     tail = Image.open(path).convert("RGBA")
     tail = tail.crop(solid(tail).getbbox())
-    # Tail points left; its rounded right end joins the last body disc.
+    # Tail points left; its rounded right end joins the last body piece.
     radius = tail.height / 2
-    length = (tail.width - radius) / radius
-    squash = min(1.0, MAX_TAIL / length)
-    if squash < 1.0:
-        tail = tail.resize((round(tail.width * squash), tail.height), Image.Resampling.LANCZOS)
-    radius_x = radius * squash  # the joint is an ellipse after squashing; anchor on its centre
-    spec = dict(tailX=round((tail.width - radius_x) / tail.width, 6), tailR=round(radius / tail.width, 6),
-                tailSquash=round(squash, 3))
-    return tail, spec
+    join = anchor_x(solid(tail))
+    stub = join / radius > TAIL_LEN
+    if stub:
+        tail, join = stub_tail(tail)
+    return tail, dict(tailX=round(join / tail.width, 6), tailR=round(radius / tail.width, 6), tailStub=stub)
 
 
 # Skins whose body art is a seamless horizontal tube tile (pattern runs off the left and right edges, outline only
@@ -120,11 +227,16 @@ def fit_tail(path):
 TUBE = {
     "piranha-commander": dict(upscale=2),
     "astro-mech": dict(upscale=1, plates=4),
+    "jungle-python": dict(upscale=1),
+    "sapphire-scale": dict(upscale=1),
 }
 
 # Heads whose neck is a piece of the tube itself (same band, same plates): drawn so the neck band is exactly the body's
 # width, with the head point [point] of the way along the image. Their numbers come from the neck, not the skull.
-NECK_FIT = {"astro-mech": dict(point=0.483)}
+# [point] is where the head point sits along the image; leave it out and it is measured as the last column still at
+# the full body width, which for a head with a round front puts the head point at that circle's own centre. The head
+# is then exactly as wide as the body all the way back, with no step where the two meet.
+NECK_FIT = {"astro-mech": dict(point=0.483), "sapphire-scale": dict()}
 
 # Tails whose base is a piece of the tube: the band at the base is the body's width, and the base reaches [overlap]
 # radii past the last point so it covers where the strip ends.
@@ -145,11 +257,15 @@ def band_at(image, x):
     return top, bottom - top + 1
 
 
-def fit_neck(path, point):
+def fit_neck(path, point=None):
     head = Image.open(path).convert("RGBA")
     head = head.crop(solid(head).getbbox())
     _, core = band_at(head, 3)
     k = 2 / core  # radii per pixel
+    if point is None:
+        heights = column_heights(solid(head))
+        full = max(heights)
+        point = round((max(x for x, v in enumerate(heights) if v >= 0.99 * full) + 1) / head.width, 6)
     spec = dict(neckX=point, headLength=round(head.width * k, 6),
                 snout=round((1 - point) * head.width * k - 1, 2), headSquash=1.0)
     return head, spec
@@ -161,7 +277,7 @@ def fit_tube_tail(path, overlap):
     _, core = band_at(tail, tail.width - 4)
     radius = core / 2
     spec = dict(tailX=round((tail.width - overlap * radius) / tail.width, 6), tailR=round(radius / tail.width, 6),
-                tailSquash=1.0)
+                tailStub=False)
     return tail, spec
 
 

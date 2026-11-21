@@ -1,6 +1,69 @@
-# Handoff: Greedy Worm sessions (latest 2026-11-21)
+# Handoff: Greedy Worm sessions (latest 2026-11-22)
 
-Android Kotlin snake .io game. Repo: `~/Desktop/greedy-worm`, branch `experiment/disc-worm`.
+Android Kotlin snake .io game. Repo: `~/Desktop/greedy-worm`, branch `perf/game-loop-optimizations`.
+
+## Latest session (2026-11-22), all uncommitted: start here
+
+Four fixes the user asked for after playing: tail pop, tube-skin overlap, mismatched skins, long tails.
+
+### 1. Tail grows out instead of popping
+- `Tune.segmentsForF(mass)` is the old `segmentsFor` kept fractional. `Tune.TAIL_GROW` (0.55) and `TAIL_GROW_MIN` (1.5/s).
+- `Snake.lengthF` is the smooth length; `Snake.tailT` (0..1) is how far the LAST point sits past the one before it.
+  `rebuildBody()` shortens only that last step, so the tail slides out of the worm.
+- `Snake.growTail()` lets `lengthF` chase the mass's length at most `TAIL_GROW` segments per segment the head travels,
+  so a big meal grows the tail over the next few strides rather than in one frame.
+- The straight-back fallback in `rebuildBody()` now follows the body's own last direction, not the trail's wobble, so
+  a fast-growing tail can't kink sideways.
+- `SkinSprites.awayAngle()` steps back past points that are too close together, so the tail sprite's angle is steady
+  while `tailT` is small.
+
+### 2. Tube (pipe) skins stack right
+- `SkinSprites.body()` now draws the tail FIRST for tube skins too, and `tube()` lays its tiles tail-to-head
+  (`tile` counts down, columns run `0..cols`, `k` walks backwards). Where a worm crosses itself the part nearer the
+  head is on top, like the disc skins and `SnakeArt` already did.
+
+### 3 + 4. Only eight skins ship, and their tails are redesigned
+- `Look.READY` = `32, 33, 31, 36, 44, 45, 40, 43` (Doodle Blue starter, Doodle Orange, Cherry Racer, Pink Python,
+  Jungle Python, Sapphire Scale, Magma Titan, Astro Mech). `Look.SHOP` is built from it; everything else stays in
+  `Look.ALL` so saved selections and the art keep working but is out of the shop, off the bots and out of the Studio.
+- Dropped for head/tail mismatch: Fire Dragon (10, head far too small), Bijli (25), Baby Boy (29, its tail art is a
+  rattle on a stalk, not a tail), Galaxy (9), Surya (30), Geometric (34), Retro LCD (37, head unreadable),
+  Sharkbite (38, tiny head + smooth tail on a disc body), Soldier Armor (39), Frost Wyrm (41, head reads as a helmet),
+  Piranha Commander (42, body tile's colour and scale don't match head or tail), Doomsday (19, fine but over the cap).
+- Orange Crab (35) is fine but was bumped to keep the list at eight when Sapphire Scale came in; swap it back by
+  editing `Look.READY` alone.
+- `Arena.BOSS_LOOKS` = `40, 43, 44, 45, 36`. `SkinSprites.PAINTED` (Studio parts) follows `Look.READY`.
+  `Profile.lookId` falls back to `Look.STARTER_ID`, not 0.
+- `SkinsActivity` explore filters are now Featured / Free / All; Featured keeps `Look.READY`'s order.
+- **Tails:** `tools/prep_reference_skins.py` rebuilds any tail longer than `TAIL_LEN` (1.8 radii) as a stub:
+  the rounded joint end is kept at its own scale, the needle is cut where the art is already `TAIL_TIP` (0.55) of the
+  body's width and stretched to fit, then `slope()` cuts it to one clean wedge with a rounded tip and `draw_rim()`
+  paints the skin's own outline colour (read `RIM_DEPTH` = 3 px inside the edge, so crayon art doesn't get a black
+  crescent). `anchor_x()` keeps `JOINT_OVERLAP` = 0.4 radii tucked under the last body piece.
+  Re-run `python3 tools/prep_reference_skins.py` then `python3 tools/compose_cards.py card`, and paste the printed
+  `tailX`/`tailR` into `SkinSprites.fitted(...)`.
+- To check proportions without a device: `python3 tools/compose_cards.py preview out.png`.
+
+### 5. New skin: 45 Sapphire Scale (Worms Zone style, tube)
+- Art from the user in `app/reference/outputs/sapphire-scale-{head,body,tail}.png`; a `TUBE` skin.
+- Its head is fitted by `NECK_FIT`, which now takes no `point`: `fit_neck` measures the head point as the last column
+  still at the full body width, which for a head with a round front puts the head point at that circle's own centre.
+  The head is then exactly one body width all the way back, with no step where it meets the strip — this was the
+  user's main complaint. Use the same recipe for any further Worms Zone style head.
+- `Look(45, "Sapphire Scale", price 3000, snout 0)`: the head reaches no further forward than a plain one, and
+  `Arena` treats a negative snout badly, so it is 0 rather than the -0.16 the script printed.
+- `stub_tail` now keeps at least `JOINT_OVERLAP` radii of full-width art past the joint, so a tail cut flat at its
+  base (this one, Jungle Python) still tucks under the last body piece. `fit_tail` also measures a tail's length from
+  the joint the renderer anchors on, not from the image's right edge, so flat-based tails get stubbed too.
+
+### Not done / next
+- Nothing is checked in a real round yet: install and play before committing.
+- The user wants NEW skins rather than repairs of the dropped ones. Add them through
+  `app/reference/outputs/<skin>-{head,body,tail}.png` + the prep script, then put the id in `Look.READY`.
+  Worms Zone sets (head facing right with the body band running off its left edge, a seamless body tile, a tapered
+  tail) are the shape that works best: add the name to `TUBE` and to `NECK_FIT` with no `point`.
+
+## Earlier sessions
 
 The goal is to make the game stand out for Gen Z (Indian audience).
 
