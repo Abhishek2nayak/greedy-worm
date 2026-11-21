@@ -9,8 +9,8 @@
           <TextView style="@style/ChipText" android:fontFamily="sans-serif-black" android:text="@string/revive_title" android:textColor="@color/sun" android:textSize="28sp" />
           <TextView android:id="@+id/reviveTimer" style="@style/ChipText" android:fontFamily="sans-serif-black" android:textColor="@color/text_main" android:textSize="48sp" />
           <TextView android:id="@+id/reviveInfo" style="@style/ChipText" android:gravity="center" android:textColor="@color/text_soft" />
-          <Button android:id="@+id/reviveButton" style="@style/PillButton" android:layout_width="match_parent" android:layout_marginTop="16dp" android:background="@drawable/pill_sun" android:textColor="@color/ink" android:backgroundTint="@null" android:stateListAnimator="@null" />
-          <Button android:id="@+id/reviveAdButton" style="@style/PillButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:background="@drawable/pill_green" android:text="@string/revive_ad" android:backgroundTint="@null" android:stateListAnimator="@null" />
+          <Button android:id="@+id/reviveButton" style="@style/PillButton" android:layout_width="match_parent" android:layout_marginTop="16dp" android:background="@drawable/btn_gold" android:textColor="@color/cream" android:backgroundTint="@null" android:stateListAnimator="@null" />
+          <Button android:id="@+id/reviveAdButton" style="@style/PillButton" android:layout_width="match_parent" android:layout_marginTop="10dp" android:background="@drawable/btn_green" android:text="@string/revive_ad" android:backgroundTint="@null" android:stateListAnimator="@null" />
           <TextView android:id="@+id/skipButton" style="@style/ChipText" android:layout_height="40dp" android:layout_marginTop="6dp" android:gravity="center" android:paddingStart="18dp" android:paddingEnd="18dp" android:text="@string/skip" android:textColor="@color/text_soft" />
         </LinearLayout>
       </LinearLayout>
@@ -52,10 +52,10 @@
             </LinearLayout>
           </LinearLayout>
           <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="horizontal">
-            <Button android:id="@+id/homeButton" style="@style/PillButton" android:layout_width="0dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/pill_berry" android:text="@string/home" android:backgroundTint="@null" android:stateListAnimator="@null" />
-            <Button android:id="@+id/againButton" style="@style/PillButton" android:layout_width="0dp" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/pill_sun" android:text="@string/play_again" android:textColor="@color/ink" android:backgroundTint="@null" android:stateListAnimator="@null" />
+            <Button android:id="@+id/homeButton" style="@style/PillButton" android:layout_width="0dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/btn_pink" android:text="@string/home" android:backgroundTint="@null" android:stateListAnimator="@null" />
+            <Button android:id="@+id/againButton" style="@style/PillButton" android:layout_width="0dp" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/btn_gold" android:text="@string/play_again" android:textColor="@color/cream" android:backgroundTint="@null" android:stateListAnimator="@null" />
           </LinearLayout>
-          <Button android:id="@+id/powerAgainButton" style="@style/PillButton" android:layout_width="match_parent" android:layout_marginTop="8dp" android:background="@drawable/pill_green" android:text="@string/power_play_again" android:visibility="gone" android:backgroundTint="@null" android:stateListAnimator="@null" />
+          <Button android:id="@+id/powerAgainButton" style="@style/PillButton" android:layout_width="match_parent" android:layout_marginTop="8dp" android:background="@drawable/btn_green" android:text="@string/power_play_again" android:visibility="gone" android:backgroundTint="@null" android:stateListAnimator="@null" />
         </LinearLayout>
       </LinearLayout>
     </ScrollView>

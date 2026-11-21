@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import com.greedyworm.snakebattle.sim.Aura
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Perk
 import com.greedyworm.snakebattle.sim.Snake
@@ -94,7 +95,7 @@ class SnakePainter(res: Resources) {
         }
         if (idx[n - 1] != s.length - 1) put(n++, s.length - 1, s, v)
 
-        paint(c, s.look, s.length, n, s.sprintGlow, s.heading, s.aim, s.aliveFor, s.id)
+        paint(c, s.look, s.length, n, s.sprintGlow, s.heading, s.aim, s.aliveFor, s.id, s.aura)
         if (s.guarded) bubble(c, s, v, r)
         if (showName && sr > 5f) {
             tag.textSize = max(22f, sr * 0.9f)
@@ -137,12 +138,22 @@ class SnakePainter(res: Resources) {
         c.drawCircle(x + k * 0.55f, y - k * 0.12f, k * 0.09f, gem)
     }
 
-    private fun paint(c: Canvas, look: Look, total: Int, n: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int) {
+    private fun paint(c: Canvas, look: Look, total: Int, n: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int,
+                      aura: Aura = Aura.NONE) {
         val vec = look.vec
         // A skin with painted head, body and tail pieces uses them whenever it is big enough on screen to read; its
         // code-drawn parts stay as the small-size fallback and lend it their glow colour.
-        val shine = if (rs[0] >= GLOW_MIN_PX) palette(look) else null
-        val sparks = shine != null && rs[0] >= SPARK_MIN_PX
+        // A worn Glow FX replaces the skin's own glow and lights skins that have none.
+        val worn = aura != Aura.NONE
+        val shine = if (rs[0] < GLOW_MIN_PX) null else if (worn) aura.palette else palette(look)
+        val sparks = shine != null && rs[0] >= SPARK_MIN_PX && (!worn || aura.sparks)
+        if (worn && shine != null && look.vec == null && (rs[0] < SPRITE_MIN_PX || sprites.get(look) == null)) {
+            // Drawn skins have no glow pass of their own, so the worn glow is laid under them here.
+            fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            drawPlain(c, look, total, n, glow, heading, aim, time, seed)
+            if (sparks) fx.sparks(c, shine, n, xs, ys, rs, idx, time, seed, glow)
+            return
+        }
         val pieces = if (rs[0] >= SPRITE_MIN_PX) sprites.get(look) else null
         if (pieces != null) {
             if (shine != null) fx.aura(c, shine, n, xs, ys, rs, idx, time, seed, glow)
@@ -200,6 +211,23 @@ class SnakePainter(res: Resources) {
         sprites.head(c, set, xs[0], ys[0], rs[0], heading)
     }
 
+    // A skin with neither painted pieces nor code-drawn parts: sticker parts if it has them, else the drawn worm.
+    private fun drawPlain(c: Canvas, look: Look, total: Int, n: Int, glow: Float, heading: Float, aim: Float, time: Float, seed: Int) {
+        val parts = look.parts
+        if (parts != null) {
+            val detail = rs[0] >= StickerArt.MIN_PX
+            if (detail) stickers.begin(c, parts, xs, ys, rs, idx, n)
+            art.body(c, look, total, n, xs, ys, rs, idx, glow, time, if (detail) stickers else null)
+            val mask = parts.mask
+            if (mask == null || !detail || !stickers.head(c, mask, xs[0], ys[0], rs[0], heading)) {
+                art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
+            }
+            return
+        }
+        art.body(c, look, total, n, xs, ys, rs, idx, glow, time)
+        art.head(c, look, total, xs[0], ys[0], rs[0], heading, aim, time, seed, glow)
+    }
+
     fun preload(looks: Iterable<Look>) {
         sprites.preload(looks)
         stickers.preload(looks)
@@ -223,7 +251,7 @@ class SnakePainter(res: Resources) {
     }
 
     // Draws a worm from screen points laid head first one segment apart, for previews outside a round.
-    fun preview(c: Canvas, look: Look, px: FloatArray, py: FloatArray, n: Int, r: Float, time: Float) {
+    fun preview(c: Canvas, look: Look, px: FloatArray, py: FloatArray, n: Int, r: Float, time: Float, aura: Aura = Aura.NONE) {
         val count = min(n, xs.size)
         if (count < 2) return
         for (k in 0 until count) {
@@ -233,7 +261,7 @@ class SnakePainter(res: Resources) {
             idx[k] = k
         }
         val heading = atan2(py[0] - py[1], px[0] - px[1])
-        paint(c, look, count, count, 0f, heading, heading, time, PREVIEW_SEED)
+        paint(c, look, count, count, 0f, heading, heading, time, PREVIEW_SEED, aura)
     }
 
     private fun put(k: Int, i: Int, s: Snake, v: Viewport) {

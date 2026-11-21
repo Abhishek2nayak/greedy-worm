@@ -34,7 +34,9 @@ class Look(
     // Code-drawn head, icons and side pieces (sim/Vec.kt). Also drawn as one smooth tube.
     val vec: Vec? = null,
     // Null picks one from the worm's id, so every bot gets its own character.
-    val face: Face? = null
+    val face: Face? = null,
+    // A Skin Studio worm built from painted parts of other skins (paint/SkinSprites).
+    val kitbash: Kitbash? = null
 ) {
     fun faceFor(seed: Int): Face = face ?: Face.values()[Math.floorMod(seed * 7 + id * 3, Face.values().size)]
 
@@ -143,16 +145,16 @@ class Look(
                 vec = Vec(VHead.CYCLOPS, VMotif.DOTS, 0xFFC8FFD8.toInt(), 0.9f, 1.6f, false,
                     null, 0xFF7CF0B0.toInt(), 0xFFB8FF3D.toInt())),
             Look(29, "Baby Boy", intArrayOf(0xFF7CC0F2.toInt(), 0xFF5AA6E6.toInt()), Pattern.FADE,
-                marks = Marks.SPOTS, accent = 0xFFFFFFFF.toInt(), price = 2500),
+                marks = Marks.SPOTS, accent = 0xFFFFFFFF.toInt(), price = 0),
             Look(30, "Surya Dev", intArrayOf(0xFFFFA21F.toInt(), 0xFFFF6A12.toInt()), Pattern.FADE,
                 marks = Marks.NONE, accent = 0xFFFFE680.toInt(), price = 4500),
             // Matching painted triplets imported from app/reference/outputs. Keep IDs stable for saved selections.
             Look(31, "Cherry Racer", intArrayOf(0xFFD90B30.toInt(), 0xFFFFE8BC.toInt()), Pattern.BANDS,
                 marks = Marks.NONE, accent = 0xFFFF3F60.toInt(), price = 2500, snout = 0.9f),
             Look(32, "Doodle Blue", intArrayOf(0xFF27BCEE.toInt(), 0xFF75DCFF.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFFFFFFFF.toInt(), price = 1800, snout = 0.73f),
+                marks = Marks.NONE, accent = 0xFFFFFFFF.toInt(), price = 0, snout = 0.73f),
             Look(33, "Doodle Orange", intArrayOf(0xFFFF5815.toInt(), 0xFFFF8B28.toInt()), Pattern.FADE,
-                marks = Marks.NONE, accent = 0xFFFFF0C8.toInt(), price = 1800, snout = 0.4f),
+                marks = Marks.NONE, accent = 0xFFFFF0C8.toInt(), price = 0, snout = 0.4f),
             Look(34, "Geometric", intArrayOf(0xFF15DDE8.toInt(), 0xFF6230D9.toInt(), 0xFFFF729D.toInt()), Pattern.BANDS,
                 marks = Marks.DIAMONDS, accent = 0xFF33EFFF.toInt(), price = 3500, snout = 0.9f),
             Look(35, "Orange Crab", intArrayOf(0xFFFF831F.toInt(), 0xFFFFB64C.toInt()), Pattern.FADE,
@@ -164,11 +166,23 @@ class Look(
             Look(38, "Sharkbite", intArrayOf(0xFF214A78.toInt(), 0xFF85C5E8.toInt()), Pattern.FADE,
                 marks = Marks.NONE, accent = 0xFFD9F3FF.toInt(), price = 3500, snout = 0.9f),
             Look(39, "Soldier Armor", intArrayOf(0xFF5B623B.toInt(), 0xFFA6A06A.toInt()), Pattern.FADE,
-                marks = Marks.SCALES, accent = 0xFFFFBB39.toInt(), price = 3000, snout = 0.53f)
+                marks = Marks.SCALES, accent = 0xFFFFBB39.toInt(), price = 3000, snout = 0.53f),
+            // Premium painted sets from art/PROMPTS_skin_screen.md, fitted by tools/prep_reference_skins.py.
+            Look(40, "Magma Titan", intArrayOf(0xFF3A2620.toInt(), 0xFFFF7A1A.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFB13D.toInt(), price = 4000, snout = 0.9f),
+            Look(41, "Frost Wyrm", intArrayOf(0xFF7FD8FF.toInt(), 0xFFE6F8FF.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFFFFF.toInt(), price = 4000, snout = 0.9f),
+            Look(42, "Piranha Commander", intArrayOf(0xFF4A5560.toInt(), 0xFFD8262E.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFFFFC23D.toInt(), price = 4000, snout = 1.16f),
+            Look(43, "Astro Mech", intArrayOf(0xFFE8ECF2.toInt(), 0xFF3DE8FF.toInt()), Pattern.FADE,
+                marks = Marks.NONE, accent = 0xFF3DE8FF.toInt(), price = 4000, snout = 1.41f)
         )
 
         // The player's own skin from the Skin Studio. It isn't in ALL, so bots never wear it and the shop never sells it.
         const val CUSTOM_ID = 100
+
+        // Painted skins every player owns from the start (price 0); a new player wears the first.
+        const val STARTER_ID = 32
         var custom: Look = Look(CUSTOM_ID, "My Worm", intArrayOf(0xFFB54BFF.toInt(), 0xFF1FA2FF.toInt()), Pattern.FADE,
             marks = Marks.NONE, parts = Parts())
 
@@ -207,6 +221,12 @@ class Look(
             return (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
         }
     }
+}
+
+// A Studio worm made of painted parts: the head, body and tail of the skins with these ids, repainted so their main
+// colour is [hue] degrees, or in their own colours when [hue] is ORIGINAL.
+data class Kitbash(val head: Int, val body: Int, val tail: Int, val hue: Int = ORIGINAL) {
+    companion object { const val ORIGINAL = -1 }
 }
 
 // How special a skin is, shown as a coloured tag in the shop. Read from its price so the two never disagree.

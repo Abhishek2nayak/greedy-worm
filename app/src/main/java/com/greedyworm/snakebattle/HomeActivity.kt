@@ -1,9 +1,12 @@
 package com.greedyworm.snakebattle
 
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import androidx.core.content.ContextCompat
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -12,8 +15,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import com.greedyworm.snakebattle.audio.Music
 import com.greedyworm.snakebattle.databinding.ActivityHomeBinding
-import com.greedyworm.snakebattle.paint.SkinSprites
-import com.greedyworm.snakebattle.paint.StickerArt
+import com.greedyworm.snakebattle.paint.SnakePainter
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.store.Grants
 import com.greedyworm.snakebattle.store.PlayStore
@@ -22,8 +24,6 @@ import com.greedyworm.snakebattle.ui.Juice
 import com.greedyworm.snakebattle.ui.Kit
 import com.greedyworm.snakebattle.ui.Profile
 
-// The lobby: the player's worm crawling about a disco floor, Shop and Skins on the left, and one PLAY button with the
-// ad and daily chips above it. PLAY opens the mode picker, which holds PLAY and PLAY WITH POWER.
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var ui: ActivityHomeBinding
@@ -31,6 +31,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var music: Music
     private lateinit var kit: Kit
     private lateinit var modeCards: List<FrameLayout>
+    private var spinPulse: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,36 +41,52 @@ class HomeActivity : AppCompatActivity() {
         kit = Kit(this)
         music = Music(this, R.raw.music_home, 0.6f)
         goFullscreen(ui.root)
+        protectCutout(ui.lobby)
+        protectCutout(ui.modeSheet)
+        protectCutout(ui.settingsSheet)
+        protectCutout(ui.dailySheet)
         Grants.sync(profile)
         PlayStore.start(this)
 
+        ui.root.isFocusableInTouchMode = true
         ui.nameInput.setText(profile.nickname)
-        ui.avatar.boxed = false
+        ui.avatar.painter = SnakePainter(resources)
+        ui.avatar.headOnly = true
         ui.avatar.setOnClickListener { openSkins(SkinsActivity.TAB_MINE) }
         ui.playButton.setOnClickListener { openModes() }
-        ui.coinPlus.setOnClickListener { openSkins(TAB_FREE) }
-        ui.shopButton.setOnClickListener { openSkins(SkinsActivity.TAB_EXPLORE) }
+        ui.coinPlus.setOnClickListener { openSkins(SkinsActivity.TAB_STORE) }
+        ui.shopButton.setOnClickListener { openSkins(SkinsActivity.TAB_STORE) }
         ui.skinsButton.setOnClickListener { openSkins(SkinsActivity.TAB_EXPLORE) }
         ui.adChip.setOnClickListener { watchAdForCoins() }
         ui.dailyChip.setOnClickListener { openDaily() }
         ui.spinButton.setOnClickListener { startActivity(Intent(this, SpinActivity::class.java)) }
-        Juice.pressable(ui.playButton, ui.shopButton, ui.skinsButton, ui.coinPlus, ui.settingsButton, ui.adChip, ui.dailyChip, ui.spinButton)
-        // The breathing goes on the button's holder so it doesn't fight the press squash on the button itself.
-        Juice.breathe(ui.playButton, 1.035f, 900)
-        val slide = 160f * resources.displayMetrics.density
-        Juice.enter(ui.sideColumn, -slide, 0f, 80)
-        Juice.enter(ui.playColumn, 0f, slide, 200)
-        Juice.enter(ui.profileBlock, 0f, -slide * 0.6f, 0)
-        Juice.enter(ui.walletBlock, 0f, -slide * 0.6f, 0)
-        Juice.float(ui.logoImage, 5f * resources.displayMetrics.density)
+        Juice.pressable(ui.playButton, ui.shopButton, ui.skinsButton, ui.themesButton, ui.coinPlus, ui.settingsButton, ui.adChip, ui.dailyChip, ui.spinButton)
+        ui.themesButton.setOnClickListener { openSkins(SkinsActivity.TAB_BACKGROUNDS) }
+        icon(ui.skinsButton, R.drawable.icon_tshirt)
+        icon(ui.shopButton, R.drawable.pic_chest)
+        icon(ui.dailyChip, R.drawable.icon_streak)
+        icon(ui.themesButton, R.drawable.icon_themes)
+        icon(ui.adChip, R.drawable.icon_watch_ad)
+        icon(ui.playButton, R.drawable.icon_play_tri, scale = .5f)
 
         // Mode picker.
         modeCards = listOf(ui.modeClassic, ui.modeTimeRush, ui.modeZone)
-        modeCards.forEachIndexed { i, card -> card.setOnClickListener { pickMode(i) } }
+        modeCards.forEachIndexed { i, card ->
+            card.setOnClickListener { pickMode(i) }
+            // Clip the art to the rounded card so the selection ring, drawn on top, always follows the corners.
+            card.outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, 18 * kit.dp)
+            }
+            card.clipToOutline = true
+            card.setBackgroundColor(0xFF1A0E1A.toInt())
+        }
+        icon(ui.modePlayButton, R.drawable.icon_play_tri, scale = .5f)
+        icon(ui.powerButton, R.drawable.bottle_speedup)
         ui.modePlayButton.setOnClickListener { play() }
         ui.powerButton.setOnClickListener { powerPlay() }
-        ui.modeClose.setOnClickListener { ui.modeSheet.visibility = View.GONE }
-        Juice.pressable(*modeCards.toTypedArray(), ui.modePlayButton, ui.powerButton, ui.modeClose)
+        ui.powerAdTab.setOnClickListener { powerPlay() }
+        ui.modeClose.setOnClickListener { closeModes() }
+        Juice.pressable(ui.modePlayButton, ui.powerButton, ui.modeClose)
 
         // Daily challenge.
         ui.dailyGo.setOnClickListener {
@@ -109,7 +126,7 @@ class HomeActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    ui.modeSheet.visibility == View.VISIBLE -> ui.modeSheet.visibility = View.GONE
+                    ui.modeSheet.visibility == View.VISIBLE -> closeModes()
                     ui.dailySheet.visibility == View.VISIBLE -> ui.dailySheet.visibility = View.GONE
                     ui.settingsSheet.visibility == View.VISIBLE -> ui.settingsSheet.visibility = View.GONE
                     else -> finish()
@@ -128,6 +145,7 @@ class HomeActivity : AppCompatActivity() {
         music.enabled = profile.musicOn
         refreshAdChip()
         showDaily()
+        showSpin()
         // A purchase of "No Ads" may have just happened in the shop.
         if (profile.noAds) ui.bannerContainer.removeAllViews()
     }
@@ -136,9 +154,11 @@ class HomeActivity : AppCompatActivity() {
         super.onPause()
         profile.nickname = ui.nameInput.text?.toString().orEmpty()
         music.pause()
+        spinPulse?.cancel()
     }
 
     override fun onDestroy() {
+        ui.avatar.painter.release()
         music.release()
         super.onDestroy()
     }
@@ -170,12 +190,11 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun showAvatar() {
-        val look = Look.byId(profile.lookId)
-        if (ui.avatar.look.id != look.id || ui.avatar.card == null) {
-            ui.avatar.look = look
-            ui.avatar.card = SkinSprites.card(resources, look) ?: StickerArt.card(resources, look)
-        }
-        ui.room.look = look
+        ui.avatar.look = Look.byId(profile.lookId)
+        ui.bestScore.text = groupDigits(profile.bestLength)
+        // Best kills started being recorded after many players already had rounds, so show a dash until one is saved.
+        ui.bestKills.text = if (profile.hasBestKills) groupDigits(profile.bestKills) else "—"
+        ui.takedowns.text = groupDigits(profile.takedowns)
     }
 
     private fun showLevel() {
@@ -192,8 +211,39 @@ class HomeActivity : AppCompatActivity() {
 
     private fun openModes() {
         showMode()
+        // Android 12+ blurs the live lobby with RenderEffect below; older phones get a blurred snapshot of it instead.
+        if (android.os.Build.VERSION.SDK_INT < 31) ui.modeSheet.background = android.graphics.drawable.LayerDrawable(arrayOf(
+            blurredSnapshot(), android.graphics.drawable.ColorDrawable(0x80000000.toInt())))
         ui.modeSheet.visibility = View.VISIBLE
-        Juice.pop(ui.modeCard)
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val radius = 23f * kit.dp
+            val blur = android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP)
+            ui.lobby.setRenderEffect(blur)
+            ui.lobbyBackdrop.setRenderEffect(blur)
+        } else ui.lobby.visibility = View.INVISIBLE
+        ui.lobby.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        ui.modeSheet.requestFocus()
+    }
+
+    // Shrinks the lobby to a tiny bitmap and lets it be stretched back with filtering, which reads as a soft blur.
+    private fun blurredSnapshot(): android.graphics.drawable.Drawable {
+        val w = ui.root.width.coerceAtLeast(1)
+        val h = ui.root.height.coerceAtLeast(1)
+        val shot = android.graphics.Bitmap.createBitmap((w / 4).coerceAtLeast(1), (h / 4).coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(shot).apply { scale(.25f, .25f); ui.root.draw(this) }
+        val tiny = android.graphics.Bitmap.createScaledBitmap(shot, (w / 40).coerceAtLeast(1), (h / 40).coerceAtLeast(1), true)
+        shot.recycle()
+        return android.graphics.drawable.BitmapDrawable(resources, tiny).apply { isFilterBitmap = true }
+    }
+
+    private fun closeModes() {
+        ui.modeSheet.visibility = View.GONE
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            ui.lobby.setRenderEffect(null)
+            ui.lobbyBackdrop.setRenderEffect(null)
+        }
+        ui.lobby.visibility = View.VISIBLE
+        ui.lobby.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
 
     private fun pickMode(i: Int) {
@@ -206,23 +256,25 @@ class HomeActivity : AppCompatActivity() {
         val m = profile.mode.coerceIn(0, modeCards.size - 1)
         modeCards.forEachIndexed { i, card ->
             val chosen = i == m
-            card.background = if (chosen) kit.card(0xFFFFE8B4.toInt(), ring = Kit.SUN, ringWidth = 4) else kit.card(0xFFE5C38B.toInt(), ring = 0xFFAC731C.toInt())
-            card.alpha = if (chosen) 1f else 0.82f
-            card.animate().translationY(if (chosen) -6f * kit.dp else 0f).setDuration(120).start()
+            card.foreground = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 18 * kit.dp
+                setStroke(((if (chosen) 4f else 1.5f) * kit.dp).toInt(), if (chosen) Kit.SUN else 0x59FFFFFF)
+            }
+            card.alpha = if (chosen) 1f else 0.8f
+            card.scaleX = if (chosen) 1.03f else 1f
+            card.scaleY = card.scaleX
             card.isSelected = chosen
         }
         listOf(ui.modeClassicCheck, ui.modeTimeRushCheck, ui.modeZoneCheck).forEachIndexed { i, v ->
             v.visibility = if (i == m) View.VISIBLE else View.GONE
         }
-        val modeName = arrayOf("CLASSIC", "TIME RUSH", "ZONE ROYALE")[m]
-        ui.modePlayButton.text = "▶ PLAY ${modeName.uppercase()}"
         // Keep clickable while loading so the existing ad-not-ready message explains the state.
         ui.powerButton.isEnabled = true
     }
 
     private fun play() {
         profile.nickname = ui.nameInput.text?.toString().orEmpty()
-        ui.modeSheet.visibility = View.GONE
+        closeModes()
         startActivity(Intent(this, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_MODE, profile.mode))
     }
 
@@ -233,11 +285,77 @@ class HomeActivity : AppCompatActivity() {
         }
         Ads.current.showPowerReward(this, rewarded = {
             profile.nickname = ui.nameInput.text?.toString().orEmpty()
-            ui.modeSheet.visibility = View.GONE
+            closeModes()
             startActivity(Intent(this, PlayActivity::class.java)
                 .putExtra(PlayActivity.EXTRA_AD_POWER, true)
                 .putExtra(PlayActivity.EXTRA_MODE, profile.mode))
         }, closed = { showMode() })
+    }
+
+    // Puts an icon at the left of a lobby button, sized to the button, with the label kept centred.
+    private fun icon(v: TextView, res: Int, scale: Float = .62f) {
+        v.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top == oldBottom - oldTop) return@addOnLayoutChangeListener
+            val h = bottom - top
+            val d = ContextCompat.getDrawable(this, res) ?: return@addOnLayoutChangeListener
+            val size = (h * scale).toInt()
+            d.setBounds(0, 0, size, size)
+            v.setCompoundDrawables(d, null, null, null)
+            val pad = (h * .3f).toInt()
+            // The 3D button face sits above its bottom lip, so nudge content up a little.
+            v.setPadding(pad, 0, pad + size, (h * .08f).toInt())
+            // Re-run auto-sizing now that the text area is narrower, so labels shrink instead of wrapping out of view.
+            v.post {
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                    v, 10, (v.textSize / resources.displayMetrics.scaledDensity).toInt().coerceAtLeast(11), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            }
+        }
+    }
+
+    // ---- Daily spin ----
+
+    // While a spin is waiting, the halo breathes and the wheel rocks to draw the eye; otherwise it rests and shows the wait.
+    private fun showSpin() {
+        spinPulse?.cancel()
+        val ready = profile.canSpin || profile.spinPending
+        ui.spinGlow.visibility = if (ready) View.VISIBLE else View.INVISIBLE
+        ui.spinGlow.post { glowBackground() }
+        if (!ready) {
+            val mins = profile.nextSpinMillis / 60_000
+            ui.spinLabel.text = if (mins >= 60) "NEXT IN ${mins / 60}H ${mins % 60}M" else "NEXT IN ${mins}M"
+            ui.spinWheel.wheelAngle = 0f
+            ui.spinLabel.scaleX = 1f; ui.spinLabel.scaleY = 1f
+            return
+        }
+        ui.spinLabel.text = "DAILY SPIN"
+        spinPulse = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 950
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                ui.spinGlow.alpha = .45f + .55f * t
+                ui.spinGlow.scaleX = .9f + .16f * t
+                ui.spinGlow.scaleY = ui.spinGlow.scaleX
+                ui.spinWheel.wheelAngle = -8f + 16f * t
+                ui.spinLabel.scaleX = 1f + .06f * t
+                ui.spinLabel.scaleY = ui.spinLabel.scaleX
+            }
+            start()
+        }
+    }
+
+    // A radial halo sized to the view; an XML radial gradient cannot follow the view's size.
+    private fun glowBackground() {
+        val r = minOf(ui.spinGlow.width, ui.spinGlow.height) / 2f
+        if (r <= 0f) return
+        ui.spinGlow.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = r
+            colors = intArrayOf(0xF2FFE070.toInt(), 0xCCFFB02E.toInt(), 0x66FF6A3D, 0x00FF4A8A)
+        }
     }
 
     // ---- Daily ----
@@ -269,15 +387,14 @@ class HomeActivity : AppCompatActivity() {
         ui.dailyReward.text = getString(R.string.daily_reward, d.reward)
         ui.dailyStreak.text = getString(R.string.daily_streak_days, d.streak)
         ui.dailyGo.visibility = if (d.done) View.GONE else View.VISIBLE
-        // The chip's corner: a red "!" while the challenge is open, a green tick once it is done.
-        ui.dailyDot.text = if (d.done) "✓" else "!"
-        ui.dailyDot.background = kit.pill(if (d.done) 0xFF2FD36A.toInt() else 0xFFFF4A4A.toInt())
+        ui.dailyChip.text = if (d.done) "Challenges ✓" else "Challenges"
+
     }
 
     // ---- Coins for an ad ----
 
     private fun refreshAdChip() {
-        ui.adChipText.text = getString(R.string.lobby_ad, Profile.AD_COIN_REWARD)
+        ui.adChip.text = "Watch Ad +${Profile.AD_COIN_REWARD}"
         val can = profile.canWatchAdForCoins
         ui.adChip.isEnabled = can
         ui.adChip.alpha = if (can) 1f else 0.55f
@@ -298,8 +415,4 @@ class HomeActivity : AppCompatActivity() {
         }, closed = { refreshAdChip() })
     }
 
-    private companion object {
-        const val TAB_FREE = 3
-        val MODE_COLORS = intArrayOf(0xFFFFD23D.toInt(), 0xFF2FA8FF.toInt(), 0xFFFF5A5A.toInt())
-    }
 }

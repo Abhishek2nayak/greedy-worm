@@ -67,6 +67,8 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
     var peakMass = 0f
 
     var pilot: Pilot? = null
+    // A glow worn over the skin (Skins → Glow FX); NONE keeps the skin's own.
+    var aura: Aura = Aura.NONE
     var respawnIn = 0f
     var sprintGlow = 0f
         private set
@@ -84,7 +86,8 @@ class Snake(val id: Int, var name: String, var look: Look, val isPlayer: Boolean
             return v
         }
 
-    val eatReach: Float get() = radius * (if (isPlayer) Tune.EAT_REACH else Tune.BOT_EAT_REACH) * (if (has(Perk.MAGNET)) Tune.MAGNET_REACH else 1f)
+    // Measured from the pre-fattening width, so wider worms don't also sweep a wider path of food.
+    val eatReach: Float get() = Tune.BASE_RADIUS * minOf(girth, Tune.slimGirth(mass)) * (if (isPlayer) Tune.EAT_REACH else Tune.BOT_EAT_REACH) * (if (has(Perk.MAGNET)) Tune.MAGNET_REACH else 1f)
 
     fun spawn(x: Float, y: Float, dir: Float, startMass: Float) {
         alive = true

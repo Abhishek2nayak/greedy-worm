@@ -90,7 +90,7 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
 
     private fun setupArena() {
         val name = profile.nickname.ifBlank { getString(R.string.default_name) }
-        ui.arena.setup(name, profile.lookId, profile.bestLength, profile.soundOn)
+        ui.arena.setup(name, profile.lookId, profile.bestLength, profile.soundOn, profile.aura)
     }
 
     // Test builds: the volume keys resize the player's worm, to check how skins look from tiny to huge.
@@ -165,6 +165,7 @@ class PlayActivity : AppCompatActivity(), ArenaSurface.Host {
         ui.reviveCard.visibility = View.GONE
         val s = last ?: return
         profile.rounds += 1
+        profile.bestKills = maxOf(profile.bestKills, s.takedowns)
         profile.takedowns += s.takedowns
         profile.addXp(Profile.roundXp(s.length, s.takedowns))
         if (s.length > profile.bestLength) profile.bestLength = s.length

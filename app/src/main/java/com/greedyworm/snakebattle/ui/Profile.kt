@@ -3,6 +3,8 @@ package com.greedyworm.snakebattle.ui
 import android.content.Context
 import com.greedyworm.snakebattle.BuildConfig
 import com.greedyworm.snakebattle.sim.Face
+import com.greedyworm.snakebattle.sim.Aura
+import com.greedyworm.snakebattle.sim.Kitbash
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.VHead
 
@@ -26,7 +28,10 @@ class Profile(context: Context) {
             motifColor = sp.getInt("design_motif_color", 0xFFFFFFFF.toInt()),
             spikes = sp.getString("design_spikes", null) ?: sp.getString("design_fin", null)?.let { "s:$it" },
             finColor = sp.getInt("design_fin_color", 0xFFFFFFFF.toInt()),
-            face = enumOrNull<Face>(sp.getString("design_face", null)) ?: Face.ROUND
+            face = enumOrNull<Face>(sp.getString("design_face", null)) ?: Face.ROUND,
+            kitbash = if (sp.getInt("kit_body", -1) < 0) null else Kitbash(
+                sp.getInt("kit_head", 0), sp.getInt("kit_body", 0), sp.getInt("kit_tail", 0),
+                sp.getInt("kit_hue", Kitbash.ORIGINAL))
         )
         set(d) {
             sp.edit()
@@ -40,6 +45,10 @@ class Profile(context: Context) {
                 .remove("design_fin")
                 .putInt("design_fin_color", d.finColor)
                 .putString("design_face", d.face.name)
+                .putInt("kit_head", d.kitbash?.head ?: -1)
+                .putInt("kit_body", d.kitbash?.body ?: -1)
+                .putInt("kit_tail", d.kitbash?.tail ?: -1)
+                .putInt("kit_hue", d.kitbash?.hue ?: Kitbash.ORIGINAL)
                 .apply()
             Look.custom = d.toLook()
         }
@@ -53,7 +62,8 @@ class Profile(context: Context) {
 
     var lookId: Int
         get() {
-            val look = Look.byId(sp.getInt("look", 0))
+            // New players start in a painted premium skin instead of a plain striped worm.
+            val look = Look.byId(sp.getInt("look", Look.STARTER_ID))
             val offered = look.id == Look.CUSTOM_ID || look in Look.SHOP
             return if (offered && owns(look)) look.id else 0
         }
@@ -154,6 +164,49 @@ class Profile(context: Context) {
     var coins: Int
         get() = sp.getInt("coins", 0)
         set(v) = sp.edit().putInt("coins", v.coerceAtLeast(0)).apply()
+
+    val arenaBackground: ArenaBackground
+        get() = enumOrNull<ArenaBackground>(sp.getString("arena_background", null))
+            ?.takeIf(::ownsBackground) ?: ArenaBackground.CLASSIC
+
+    fun ownsBackground(floor: ArenaBackground) = floor.price == 0 ||
+        sp.getBoolean("owns_bg_${floor.name}", false) ||
+        (floor == ArenaBackground.CIRCUIT && sp.getBoolean("owns_circuit", false))
+
+    // Buys the floor if needed, then wears it. False when the player can't afford it.
+    fun equipBackground(floor: ArenaBackground): Boolean {
+        val edit = sp.edit()
+        if (!ownsBackground(floor)) {
+            if (coins < floor.price) return false
+            edit.putInt("coins", coins - floor.price).putBoolean("owns_bg_${floor.name}", true)
+        }
+        edit.putString("arena_background", floor.name).apply()
+        return true
+    }
+
+    // The glow worn over the skin (Skins → Glow FX).
+    var aura: Aura
+        get() = Aura.byName(sp.getString("aura", null)).takeIf(::ownsAura) ?: Aura.NONE
+        set(v) = sp.edit().putString("aura", v.name).apply()
+
+    fun ownsAura(a: Aura) = a.price == 0 || sp.getBoolean("owns_aura_${a.name}", false)
+
+    // Buys the glow if needed, then wears it. False when the player can't afford it.
+    fun equipAura(a: Aura): Boolean {
+        val edit = sp.edit()
+        if (!ownsAura(a)) {
+            if (coins < a.price) return false
+            edit.putInt("coins", coins - a.price).putBoolean("owns_aura_${a.name}", true)
+        }
+        edit.putString("aura", a.name).apply()
+        return true
+    }
+
+    val hasBestKills: Boolean get() = sp.contains("best_kills")
+
+    var bestKills: Int
+        get() = sp.getInt("best_kills", 0)
+        set(value) = sp.edit().putInt("best_kills", value).apply()
 
     var bestLength: Int
         get() = sp.getInt("best_length", 0)

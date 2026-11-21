@@ -1,8 +1,98 @@
-# Handoff: Greedy Worm session (2026-11-13)
+# Handoff: Greedy Worm sessions (latest 2026-11-21)
 
 Android Kotlin snake .io game. Repo: `~/Desktop/greedy-worm`, branch `experiment/disc-worm`.
 
 The goal is to make the game stand out for Gen Z (Indian audience).
+
+## Gameplay tuning (2026-11-21, uncommitted)
+- **Fatter worms:** `Tune.girth` = 1 + 1.25·ln(1 + m/250), MAX_GIRTH 8. `Tune.slimGirth` keeps the old curve for three things: segment count (so length on the ground is unchanged), `Snake.eatReach`, and bot clearance in `Pilot.bounceBodies`. The `Viewport` zoom factor dropped from 0.6 to 0.4, so worms read thicker on screen. `turnRate` was retuned to 0.76 + 0.22g.
+- **Sharp bots:** `Pilot.sharp` (20%, `SHARP_*` in Tune). They are always alert, have no box blind spot, use 3-point `dodgeAhead` through `arena.bodies`, get 1.5x food/drop seek, cut off the player above mass 150, and are preferred as hunters.
+- **Food:** `FOOD_TARGET` went from 35k to 33k. 31.5k failed the empty-screen test.
+- **Head-on fix:** `Arena.pairHeadOns()`. The bigger worm's snout used to touch first and it died alone. Now it is settled by `keeps()`.
+- BalanceProbe is at baseline: 47 deaths/min, 16 food on screen, 2% empty.
+
+## Latest session (2026-11-21), all uncommitted: start here
+The user is fixing the game UI screen by screen: Home, then the Mode sheet, then the Skins screen.
+Later sections below are older and partly stale. In particular, the old code-drawn Customize (Face/Head/Pattern/Spikes) is gone.
+
+### Home and Mode sheet (done, approved)
+- **Home** (`activity_home.xml` + `HomeActivity`) uses `ui/LobbyLayout`, which places children from a percent tag `"left,top,width,height"`.
+  - Side shades, a head-only avatar (`LookSwatch.headOnly`) and a name box.
+  - A PERSONAL BESTS card: Top kills shows "—" until `best_kills` exists.
+  - Menu buttons with icons (`icon_themes`, `icon_watch_ad` webp from the user's PNGs in `art/icons-src/`).
+  - A pulsing Daily Spin and a PLAY button in place of the old mode dropdown.
+- **Mode sheet:**
+  - Blur is done at runtime (RenderEffect on API 31+, a downscaled snapshot below that).
+  - The selection ring is a foreground stroke inside a rounded outline clip.
+  - POWER PLAY is yellow, with the "Watch Ad" tab (`power_ad_tab`) attached under it.
+
+### Skins screen (`SkinsActivity`)
+- **Rail:** Explore · My Skins · Glow FX · Backgrounds · Free.
+  - Active tab styling comes from `Kit.tabFace()` / `Kit.styleTab()`: gold with dark ink when active, dim glass otherwise. It is used by every `kit.tabs`.
+  - `Kit.heavy` = sans-serif-black + BOLD.
+- **Tab ids:** EXPLORE 0, MINE 1, CUSTOMIZE 2, FREE 3, BACKGROUNDS 4, STORE 5, GLOW 6.
+  - Customize is opened from the "My Worm" card in My Skins.
+- **Skin tap** opens an in-page detail panel (`detailPanel()` / `showDetail()`), not an AlertDialog. Back closes it.
+- **SkinCard:** a rarity pill (STARTER for price 0) and a state bar (green equipped, dim owned, gold price).
+- **Starter skins:** 29 Baby Boy, 32 Doodle Blue and 33 Doodle Orange are now price 0. New players default to `Look.STARTER_ID` = 32.
+- **Glow FX** (`sim/Aura.kt`, `ui/GlowPage.kt`):
+  - Glows are worn over any skin. The worn glow is stored in `Profile.aura` / `equipAura`, using the `owns_aura_<NAME>` keys.
+  - The aura is threaded through `ArenaSurface.setup`, then `Arena.start(aura=)`, then `Snake.aura`, then `SnakePainter.paint(aura)`.
+  - About 12% of bots wear a random aura.
+  - `LookSwatch.aura` animates while shown.
+- **Backgrounds** (`ui/ArenaBackground.kt`, `ui/BackgroundPage.kt`, `ui/OptionCard.kt`):
+  - Each theme has a tile name, price and rim colour. A tile is looked up by name with `getIdentifier`, and themes without a tile are hidden.
+  - `res/raw/keep.xml` keeps `floor_*` from the release shrinker.
+  - Ownership uses the `owns_bg_<NAME>` keys (with legacy `owns_circuit`).
+  - `FloorPainter` takes the rim colour.
+- **Customize = painted-parts Studio:**
+  - Pick the head, body and tail from any painted skin (`SkinSprites.PAINTED`), plus one colour for the whole worm.
+  - The model is `sim/Kitbash(head, body, tail, hue)` in `Look.kitbash` and `Design.kitbash`, saved in the `kit_*` prefs.
+  - `SkinSprites.kit()` merges the three specs, and `paint/Recolor` hue-rotates the bitmaps. It measures each part's dominant hue, then applies a luminance-preserving matrix.
+  - Up to 3 kits are cached and the evicted ones are recycled.
+  - Parts from unowned skins show a lock and price, and a tap opens the detail panel.
+  - The part tiles are built lazily (`buildStudio()`).
+
+### New art pipeline (prompts: `art/PROMPTS_skin_screen.md`)
+- **Backgrounds:** the user's PNGs go in `art/backgrounds/<name>.png`. Then run `python3 tools/prep_floors.py`.
+  - It blends the edges seamless, dims per `BRIGHTNESS`, and writes `floor_<name>.webp` at 1024.
+  - Done: lava, frozen, ocean, space, jungle, crystal.
+- **Skins:** the user's transparent triplets go in `app/reference/outputs/<skin>-{head,body,tail}.png`.
+  1. Run `python3 tools/prep_reference_skins.py`. Incomplete sets are skipped. `HEAD_OVERRIDES` holds hand-measured fits for heads the auto skull-finder misreads (frost-wyrm).
+  2. Run `python3 tools/compose_cards.py card` to make the cards.
+  3. Add a `Look` in `sim/Look.kt` and a `fitted(...)` entry in `SkinSprites.SPECS`, using the printed numbers and a glow palette.
+  4. Add the skin to `featured` / `monsters` in `SkinsActivity.fillExplore`, and to `BOSS_LOOKS` if it's a boss.
+- **Added:** 40 Magma Titan and 41 Frost Wyrm (4000 each, featured, boss looks).
+- **Added:** 42 Piranha Commander (PixelLab Pro, 256px; 4000, featured first, boss look).
+- **Tube bodies (new, for the Little Big Snake feel):** the user felt round body discs read as beads or a coin stack. A tube skin's body is a seamless horizontal tile (pattern runs off left/right, outline only top/bottom).
+  - The prep script's `TUBE` set crops it, upscales it 2x nearest, and writes `tubeTop`/`tubeBottom`. `HEAD_SCALE` makes the piranha head 1.3x.
+  - `SkinSprites.tube()` wraps the tile along the worm with `drawBitmapMesh`, pinned to segment idx from the head. The tail is drawn over the strip's end. `compose_cards.py` mimics it with thin strips.
+  - The old ball body is kept as `app/reference/outputs/_piranha-commander-body-ball.png`.
+  - **43 Astro Mech** (robot, tube skin, 4000, featured first). Source art was ChatGPT-size RGB with a fake checkerboard; the cutout was done by flood-fill from the borders (a scratch script), and the tail's cyan-line hole was filled.
+    - Head and tail use `NECK_FIT` / `TAIL_FIT`: they are scaled by the band height at the neck and base, not by the skull.
+    - The body tile is 4 plates, cut joint-centre to joint-centre. `tubeStart` shifts the strip so a joint lands at the head image's back edge.
+    - Installed over Wi-Fi.
+- **Wireless adb:** the phone ZD222HYLL9 is paired with this laptop. adb is at `~/Android/Sdk/platform-tools/adb` (not on PATH).
+  - The connect port changes whenever Wireless debugging restarts. mDNS doesn't advertise it, so scan 30000-49999 on the phone's IP with a quick Python socket probe, then run `adb connect IP:port`.
+  - The phone's IP was 192.168.1.7.
+  - Installed, but not yet checked in a real round. The body tile is lighter grey with chevrons, while the head/tail have darker round scales: a colour/scale mismatch the user may want to regenerate.
+- The user does use PixelLab (pixellab.ai, "Create image" → Pro, Remove background on).
+
+### Pending / next
+1. **Abyss Eel:** only the head is in `app/reference/outputs/`. The body and tail are still needed.
+2. **Skins not made yet:** astro-mech, jungle-viper, golden-pharaoh, neon-phantom, thunder-tiger.
+3. **Animated backgrounds**, promised to the user and not started:
+   - Lava: pulse the bright (emissive) pixels taken from the tile, plus rising embers.
+   - Ocean: moving caustics.
+   - Space: twinkling stars and a parallax layer.
+   - Frozen: sparkles.
+   - A slight vignette.
+   Do this in `FloorPainter`.
+4. **Not checked in a real round:** the new floors (tile scale is `tileWorld = 480`, which may need tuning for the detailed art), Studio kitbash worms, and Glow FX in game.
+5. **Optional rail icons** (tab_explore etc.): prompts are in the prompts file. The rail currently uses `pic_chest`, `icon_tshirt`, `icon_streak`, `icon_themes` and `icon_watch_ad`.
+6. **Phone notes:** the user also uses the phone during testing. Don't buy things with their coins.
+   - `SkinsActivity` is not exported, so open it via Home and tap the Skins button (about 1220,450 on a 2400×1080 screen).
+   - The emulator can't start because the disk is full.
 
 ## About the user
 - Prefers replies in Hinglish.
@@ -12,8 +102,8 @@ The goal is to make the game stand out for Gen Z (Indian audience).
 - The user makes skin art in PixelLab. Claude writes the prompts, one skin at a time, as 3 prompts: head, then body disc, then tail.
 
 ## Commit state
-- Last commit: `39a73e2` (Space home, Skin Studio, code-drawn skins, Time Rush, Zone Royale).
-- Everything below is uncommitted.
+- Last commit: `e975563` (Checkpoint Android game updates and redesign previews).
+- Everything from the 2026-11-21 session is uncommitted.
 
 ## Done since 39a73e2, all uncommitted
 

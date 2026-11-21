@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import com.greedyworm.snakebattle.R
+import com.greedyworm.snakebattle.sim.Kitbash
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Tune
 import kotlin.math.atan2
@@ -30,23 +31,64 @@ class SkinSprites(private val res: Resources) {
         val pieceGap: Float = 1.2f,
         val tailCoreX: Float = 0.767f,
         val tailCoreR: Float = 0.169f,
+        // A tube skin's body is one seamless tile wrapped along the worm (see tube()); these are the top and bottom of
+        // its core band (outline to outline) as shares of the tile height. Zero for skins made of round pieces.
+        val tubeTop: Float = 0f,
+        val tubeBottom: Float = 0f,
+        // Where the strip's first tile starts, in tile widths ahead of the head point (0 or negative), so a joint of a
+        // plated tube lands exactly at the back edge of a head built from the same plates.
+        val tubeStart: Float = 0f,
         // Colours of the living glow round the worm (GlowFx), head colour first; empty for no glow.
         val glow: IntArray = intArrayOf()
     )
 
-    class Set(val spec: Spec, val head: Bitmap, val bodies: Array<Bitmap>, val tail: Bitmap)
+    // [owned] sets made their own bitmaps (Studio repaints) and recycle them; others share the skins' own.
+    class Set(val spec: Spec, val head: Bitmap, val bodies: Array<Bitmap>, val tail: Bitmap, val owned: Boolean = false)
 
     private val loaded = HashMap<Int, Set?>()
     private val m = Matrix()
     private val blit = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
+    // Studio worms built from parts, newest last; only a few are kept, since every colour change makes a new one.
+    private val kits = LinkedHashMap<Kitbash, Set?>()
+
     fun get(look: Look): Set? {
+        look.kitbash?.let { return kit(it) }
         val spec = SPECS[look.id] ?: return null
         return loaded.getOrPut(look.id) { load(spec) }
     }
 
     fun preload(looks: Iterable<Look>) {
         for (l in looks) get(l)
+    }
+
+    private fun kit(k: Kitbash): Set? {
+        kits[k]?.let { return it }
+        val h = SPECS[k.head] ?: return null
+        val b = SPECS[k.body] ?: return null
+        val t = SPECS[k.tail] ?: return null
+        val head = get(Look.byId(k.head))?.head ?: return null
+        val bodies = get(Look.byId(k.body))?.bodies ?: return null
+        val tail = get(Look.byId(k.tail))?.tail ?: return null
+        val spec = Spec(head = h.head, bodies = b.bodies, tail = t.tail, card = b.card, bodyCore = b.bodyCore,
+            headNeckX = h.headNeckX, headLength = h.headLength, headBack = h.headBack, pieceGap = b.pieceGap,
+            tailCoreX = t.tailCoreX, tailCoreR = t.tailCoreR, tubeTop = b.tubeTop, tubeBottom = b.tubeBottom, tubeStart = b.tubeStart,
+            glow = if (k.hue == Kitbash.ORIGINAL) b.glow else IntArray(b.glow.size) { Recolor.color(b.glow[it], k.hue) })
+        val set = if (k.hue == Kitbash.ORIGINAL) Set(spec, head, bodies, tail)
+        else Set(spec, Recolor.copy(head, k.hue), Array(bodies.size) { Recolor.copy(bodies[it], k.hue) }, Recolor.copy(tail, k.hue), owned = true)
+        while (kits.size >= MAX_KITS) {
+            val oldest = kits.keys.first()
+            kits.remove(oldest)?.let(::free)
+        }
+        kits[k] = set
+        return set
+    }
+
+    private fun free(s: Set) {
+        if (!s.owned) return
+        s.head.recycle()
+        s.tail.recycle()
+        for (b in s.bodies) b.recycle()
     }
 
     private fun load(spec: Spec): Set? {
@@ -62,6 +104,12 @@ class SkinSprites(private val res: Resources) {
         val tail = set.tail
         val tailScale = rs[last] / (spec.tailCoreR * tail.width)
         val away = atan2(ys[last] - ys[last - 1], xs[last] - xs[last - 1])
+        if (spec.tubeBottom > 0f) {
+            // The tail goes over the strip so its round base hides where the strip ends.
+            tube(c, set, n, xs, ys, rs, idx)
+            place(c, tail, spec.tailCoreX * tail.width, tail.height * 0.5f, tailScale, away + PI, xs[last], ys[last])
+            return
+        }
         place(c, tail, spec.tailCoreX * tail.width, tail.height * 0.5f, tailScale, away + PI, xs[last], ys[last])
 
         // Pieces sit about 1.2 radii apart, so each scale ball and its frills read separately instead of merging.
@@ -87,6 +135,59 @@ class SkinSprites(private val res: Resources) {
             }
         }
     }
+
+    // Lays the tube tile along the body as a bent strip, one bitmap mesh per tile length, with the tile's right side
+    // toward the head. The pattern is pinned to segment positions counted from the head, like the round pieces, so it
+    // travels with the worm and stays put when a busy frame samples the body more coarsely.
+    private fun tube(c: Canvas, set: Set, n: Int, xs: FloatArray, ys: FloatArray, rs: FloatArray, idx: IntArray) {
+        val spec = set.spec
+        val bmp = set.bodies[0]
+        val tw = bmp.width.toFloat()
+        val th = bmp.height.toFloat()
+        val core = (spec.tubeBottom - spec.tubeTop) * th
+        val mid = (spec.tubeTop + spec.tubeBottom) * 0.5f * th
+        // Segments sit Tune.spacing(1) radii apart and the core band is two radii across.
+        val perIdx = Tune.spacing(1f) * core * 0.5f
+        val last = n - 1
+        val end = (idx[last] - idx[0]) * perIdx
+        val cols = TUBE_COLS
+        val row = cols + 1
+        var k = 0
+        // Tiles that start ahead of the head point fold onto it; the head is drawn over that part anyway.
+        var start = spec.tubeStart * tw
+        while (start < end) {
+            // Bitmap column i sits (tw - i * tw / cols) tile pixels behind this chunk's start; walk tail-ward so k only grows.
+            for (i in cols downTo 0) {
+                val f = (start + tw - i * tw / cols).coerceIn(0f, end) / perIdx + idx[0]
+                while (k < last - 1 && idx[k + 1] < f) k++
+                val span = (idx[k + 1] - idx[k]).toFloat()
+                val t = if (span > 0f) ((f - idx[k]) / span).coerceIn(0f, 1f) else 0f
+                val x = xs[k] + (xs[k + 1] - xs[k]) * t
+                val y = ys[k] + (ys[k + 1] - ys[k]) * t
+                val r = rs[k] + (rs[k + 1] - rs[k]) * t
+                // Forward direction, blended between the two points' own directions so bends stay smooth.
+                var fx = ahead(xs, k, last) * (1f - t) + ahead(xs, k + 1, last) * t
+                var fy = ahead(ys, k, last) * (1f - t) + ahead(ys, k + 1, last) * t
+                val len = kotlin.math.sqrt(fx * fx + fy * fy)
+                if (len > 1e-4f) { fx /= len; fy /= len } else { fx = 1f; fy = 0f }
+                val s = 2f * r / core
+                // The tile's downward side is to the right of forward on screen.
+                val nx = -fy
+                val ny = fx
+                mesh[2 * i] = x - nx * mid * s
+                mesh[2 * i + 1] = y - ny * mid * s
+                mesh[2 * (row + i)] = x + nx * (th - mid) * s
+                mesh[2 * (row + i) + 1] = y + ny * (th - mid) * s
+            }
+            c.drawBitmapMesh(bmp, cols, 1, mesh, 0, null, 0, blit)
+            start += tw
+        }
+    }
+
+    // Unnormalised direction toward the head at point j of a body sampled head-first.
+    private fun ahead(v: FloatArray, j: Int, last: Int): Float = v[maxOf(j - 1, 0)] - v[minOf(j + 1, last)]
+
+    private val mesh = FloatArray(2 * 2 * (TUBE_COLS + 1))
 
     fun head(c: Canvas, set: Set, x: Float, y: Float, r: Float, heading: Float) {
         val spec = set.spec
@@ -114,10 +215,14 @@ class SkinSprites(private val res: Resources) {
             for (b in s.bodies) b.recycle()
         }
         loaded.clear()
+        for (k in kits.values) k?.let(::free)
+        kits.clear()
     }
 
     companion object {
         private const val PI = 3.1415927f
+        private const val MAX_KITS = 3
+        private const val TUBE_COLS = 16 // mesh columns per tile length; enough for smooth bends
 
         private val SPECS: Map<Int, Spec> = mapOf(
             10 to Spec(
@@ -185,7 +290,20 @@ class SkinSprites(private val res: Resources) {
                 intArrayOf(0xFF85C5E8.toInt(), 0xFF387BB7.toInt())),
             39 to fitted(R.drawable.head_soldier_armor, R.drawable.body_soldier_armor, R.drawable.tail_soldier_armor, R.drawable.card_soldier_armor,
                 0.330621f, 2.290832f, 0.820842f, 0.256667f,
-                intArrayOf(0xFFACA773.toInt(), 0xFFFFBB39.toInt()))
+                intArrayOf(0xFFACA773.toInt(), 0xFFFFBB39.toInt())),
+            40 to fitted(R.drawable.head_magma_titan, R.drawable.body_magma_titan, R.drawable.tail_magma_titan, R.drawable.card_magma_titan,
+                0.233061f, 2.478409f, 0.78696f, 0.245925f,
+                intArrayOf(0xFFFF6A1A.toInt(), 0xFFFFB13D.toInt(), 0xFFE0281E.toInt())),
+            41 to fitted(R.drawable.head_frost_wyrm, R.drawable.body_frost_wyrm, R.drawable.tail_frost_wyrm, R.drawable.card_frost_wyrm,
+                0.499523f, 3.799778f, 0.732315f, 0.267685f,
+                intArrayOf(0xFF7FE8FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF3D9BFF.toInt())),
+            42 to fitted(R.drawable.head_piranha_commander, R.drawable.body_piranha_commander, R.drawable.tail_piranha_commander, R.drawable.card_piranha_commander,
+                0.411638f, 3.671652f, 0.796377f, 0.248744f,
+                intArrayOf(0xFFFF2A35.toInt(), 0xFFFFC23D.toInt(), 0xFF8A0F1A.toInt()), tubeTop = 0.088235f, tubeBottom = 0.911765f),
+            43 to fitted(R.drawable.head_astro_mech, R.drawable.body_astro_mech, R.drawable.tail_astro_mech, R.drawable.card_astro_mech,
+                0.483f, 4.661538f, 0.890294f, 0.365686f,
+                intArrayOf(0xFF3DE8FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF1E9BFF.toInt()),
+                tubeTop = 0.0775f, tubeBottom = 0.9275f, tubeStart = -0.114154f)
         )
 
         // [neckLength] is the head image's width in body radii when its neck is exactly as wide as the body.
@@ -199,18 +317,32 @@ class SkinSprites(private val res: Resources) {
             tailCoreX = tailX, tailCoreR = tailR, glow = glow)
 
         // A fitted head: [neckX] is its skull centre across the image, [length] the image width in body radii.
+        // [tubeTop] and [tubeBottom] are set for a tube body (prep_reference_skins.py TUBE) and left at 0 otherwise.
         private fun fitted(
             head: Int, body: Int, tail: Int, card: Int, neckX: Float, length: Float, tailX: Float, tailR: Float,
-            glow: IntArray
+            glow: IntArray, tubeTop: Float = 0f, tubeBottom: Float = 0f, tubeStart: Float = 0f
         ) = Spec(head = head, bodies = intArrayOf(body), tail = tail, card = card, bodyCore = 0.962f,
             headNeckX = neckX, headLength = length, headBack = 0f, pieceGap = 0.9f,
-            tailCoreX = tailX, tailCoreR = tailR, glow = glow)
+            tailCoreX = tailX, tailCoreR = tailR, tubeTop = tubeTop, tubeBottom = tubeBottom, tubeStart = tubeStart, glow = glow)
 
         // How wide the skull is drawn, in body widths. Bigger made the head look like a helmet on a thin body.
         private const val HEAD_FIT = 1.1f
 
         fun card(res: Resources, look: Look): Bitmap? = SPECS[look.id]?.let { Art.load(res, it.card) }
 
-        fun glow(look: Look): IntArray? = SPECS[look.id]?.glow?.takeIf { it.isNotEmpty() }
+        fun glow(look: Look): IntArray? {
+            val k = look.kitbash
+            if (k != null) {
+                val g = SPECS[k.body]?.glow ?: return null
+                return if (k.hue == Kitbash.ORIGINAL) g else IntArray(g.size) { Recolor.color(g[it], k.hue) }
+            }
+            return SPECS[look.id]?.glow?.takeIf { it.isNotEmpty() }
+        }
+
+        // Skins with painted parts, which the Skin Studio can mix.
+        val PAINTED: List<Int> get() = SPECS.keys.sorted()
+
+        // A painted skin's head, first body piece and tail images, for the Studio's part tiles.
+        fun partImages(id: Int): IntArray? = SPECS[id]?.let { intArrayOf(it.head, it.bodies[0], it.tail) }
     }
 }

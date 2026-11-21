@@ -11,7 +11,7 @@ object Tune {
     const val ARENA_SIZE = ARENA_RADIUS * 2f
 
     const val BASE_RADIUS = 17f
-    const val MAX_GIRTH = 6.5f
+    const val MAX_GIRTH = 8f
     const val MIN_SEGMENTS = 8
     const val MAX_SEGMENTS = 320
     const val TRAIL_CAPACITY = 2048
@@ -32,7 +32,7 @@ object Tune {
     const val PELLET_GROW_IN = 0.5f
     const val PELLET_EDIBLE_AFTER = 0.35f
 
-    const val FOOD_TARGET = 35_000
+    const val FOOD_TARGET = 33_000
     const val COIN_TARGET = 400
     const val FLASK_TARGET = 290
     const val TREAT_TARGET = 200
@@ -74,6 +74,12 @@ object Tune {
     const val BOT_SPRINT_MASS = 300f
     const val BOT_SPRINT_NEAR_MASS = 2000f
     const val BOT_SPRINT_CUT = 0.3f
+    // Sharp bots: about one in five checks its path every step through the live body grid and swerves early.
+    const val SHARP_SHARE = 0.2f
+    const val SHARP_LOOKAHEAD = 0.45f
+    const val SHARP_PUSH = 120f
+    const val SHARP_SEEK = 1.5f
+    const val SHARP_CUT_MASS = 150f
     const val HUNT_CLOSE = 500f
     const val HUNT_LEAD = 150f
     const val HUNT_LEAD_SCALE = 0.3f
@@ -99,14 +105,20 @@ object Tune {
     const val TURBO_FACTOR = 1.35f
     const val AGILITY_FACTOR = 1.6f
 
-    fun girth(mass: Float): Float = minOf(MAX_GIRTH, 1f + 0.85f * ln(1f + mass / 300f))
+    // Width grows visibly with mass (roughly 3x by 1,000 and 5.5x by 10,000), Wormzilla style.
+    fun girth(mass: Float): Float = minOf(MAX_GIRTH, 1f + 1.25f * ln(1f + mass / 250f))
+
+    // The width curve before worms got fatter. Kept so a worm's length along the ground stays what it was: segment
+    // spacing grows with the radius, so the segment count shrinks by the same ratio.
+    fun slimGirth(mass: Float): Float = minOf(6.5f, 1f + 0.85f * ln(1f + mass / 300f))
 
     fun segmentsFor(mass: Float): Int =
-        (MIN_SEGMENTS + (sqrt(mass) * 1.45f).toInt()).coerceIn(MIN_SEGMENTS, MAX_SEGMENTS)
+        (MIN_SEGMENTS + (sqrt(mass) * 1.45f * slimGirth(mass) / girth(mass)).toInt()).coerceIn(MIN_SEGMENTS, MAX_SEGMENTS)
 
     fun spacing(radius: Float): Float = radius * 0.6f
 
-    fun turnRate(girth: Float): Float = TURN_BASE / (0.7f + 0.3f * girth)
+    // Tuned against the wider girth curve so a worm of a given mass turns about as it did before.
+    fun turnRate(girth: Float): Float = TURN_BASE / (0.76f + 0.22f * girth)
 
     fun sprintBurn(mass: Float): Float = 3f + mass * 0.006f
 }

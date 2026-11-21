@@ -41,6 +41,8 @@ if reference_specs.exists():
         # Fitted heads: the skull's centre sits on the head point and the numbers are final (see prep_reference_skins.py).
         SPECS[name] = dict(headNeckX=m["neckX"], headLength=m["headLength"], headBack=0.0, bodyCore=0.962,
                            pieceGap=0.9, tailCoreX=m["tailX"], tailCoreR=m["tailR"])
+        if "tubeTop" in m:
+            SPECS[name]["tube"] = (m["tubeTop"], m["tubeBottom"], m.get("tubeStart", 0.0))
         REFERENCE_NAMES.add(name)
 
 
@@ -56,6 +58,34 @@ def place(canvas, img, ax, ay, scale, angle, x, y):
     pad.paste(im, (int(side / 2 - ax), int(side / 2 - ay)))
     rot = pad.rotate(-math.degrees(angle), resample=Image.BICUBIC)
     canvas.alpha_composite(rot, (int(x - side / 2), int(y - side / 2)))
+
+
+def tube(c, body, band, pts, step, r):
+    """Wraps a seamless tube tile along the points as one strip (SkinSprites.tube), its right side toward the head."""
+    tw, th = body.size
+    scale = 2 * r / ((band[1] - band[0]) * th)
+    # Scale the tile once and lay three copies side by side, so thin strips cut from it never wrap or get soft edges.
+    tile = body.resize((max(1, round(tw * scale)), max(1, round(th * scale))), Image.LANCZOS)
+    tw, th = tile.size
+    wide = Image.new("RGBA", (tw * 3, th))
+    for i in range(3):
+        wide.paste(tile, (tw * i, 0))
+    mid = (band[0] + band[1]) / 2 * th
+    sw = 4
+    start = band[2] * tw  # tile phase at the head point (see SkinSprites.Spec.tubeStart)
+    d = 0.0
+    end = (len(pts) - 1) * step
+    while d < end:
+        x0 = 2 * tw - ((d - start) % tw)
+        strip = wide.crop((round(x0 - sw - 2), 0, round(x0 + 2), th))  # overlap hides the joins
+        f = (d + sw / 2) / step
+        k = min(int(f), len(pts) - 2)
+        t = f - k
+        x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t
+        y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t
+        ang = math.atan2(pts[k][1] - pts[k + 1][1], pts[k][0] - pts[k + 1][0])
+        place(c, strip, strip.width / 2, mid, 1.0, ang, x, y)
+        d += sw
 
 
 def worm(name, W, H, r, n, wave):
@@ -77,9 +107,12 @@ def worm(name, W, H, r, n, wave):
     lx, ly = pts[-1]
     px, py = pts[-2]
     away = math.atan2(ly - py, lx - px)
+    if "tube" in s:
+        tube(c, body, s["tube"], pts, step * 0.97, r)
     place(c, tail, s["tailCoreX"] * tail.width, tail.height / 2, r / (s["tailCoreR"] * tail.width), away + math.pi, lx, ly)
     gap = s["pieceGap"] / 0.6
-    j = math.ceil((n - 1) / gap) - 1
+    # Disc skins stamp separate pieces; a tube skin's body is already laid above.
+    j = -1 if "tube" in s else math.ceil((n - 1) / gap) - 1
     while j >= 0:
         f = j * gap
         k = int(f)

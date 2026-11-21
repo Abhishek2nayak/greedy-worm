@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.greedyworm.snakebattle.paint.SkinSprites
+import com.greedyworm.snakebattle.paint.SnakePainter
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.store.Catalog
 import com.greedyworm.snakebattle.store.Kind
@@ -27,7 +27,7 @@ import com.greedyworm.snakebattle.ui.Profile
 
 /** Existing billing/reward pages, hosted by the unified shop. Purchase grants stay in Store. */
 class ShopPanel(private val activity: AppCompatActivity, private val profile: Profile,
-                private val kit: Kit, private val onChanged: () -> Unit) : android.content.ContextWrapper(activity) {
+                private val kit: Kit, private val snakePainter: SnakePainter, private val onChanged: () -> Unit) : android.content.ContextWrapper(activity) {
     private val store: Store = PlayStore.start(activity)
     private val buttons = HashMap<String, TextView>()
     private lateinit var adButton: TextView
@@ -171,9 +171,8 @@ class ShopPanel(private val activity: AppCompatActivity, private val profile: Pr
             for (id in p.looks) {
                 val look = Look.byId(id)
                 skins.addView(LookSwatch(this).apply {
-                    boxed = false
+                    painter = snakePainter
                     this.look = look
-                    card = SkinSprites.card(resources, look)?.takeIf { it.hasAlpha() && look.id != DOOMSDAY }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             }
             show.addView(skins, match())
@@ -264,5 +263,4 @@ class ShopPanel(private val activity: AppCompatActivity, private val profile: Pr
 
     private fun match() = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
-    private companion object { const val DOOMSDAY = 19 }
 }

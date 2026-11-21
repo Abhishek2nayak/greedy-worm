@@ -32,14 +32,14 @@
     <string name="rarity_epic">Spotlight</string>
     <string name="rarity_legendary">Headliner</string>
     <string name="studio_title">🎨  SKIN STUDIO</string>
-    <string name="studio_random">🎲  RANDOM</string>
-    <string name="studio_save">✓  SAVE</string>
-    <string name="studio_tab_head">😎 HEAD</string>
+    <string name="studio_random">Random</string>
+    <string name="studio_save">Save</string>
+    <string name="studio_tab_head">Head</string>
     <string name="studio_head">HEAD</string>
     <string name="studio_classic_head">Classic</string>
-    <string name="studio_tab_body">🪱 BODY</string>
-    <string name="studio_tab_pattern">⚡ PATTERN</string>
-    <string name="studio_tab_spikes">🔺 SPIKES</string>
+    <string name="studio_tab_body">Body</string>
+    <string name="studio_tab_pattern">Pattern</string>
+    <string name="studio_tab_spikes">Spikes</string>
     <string name="studio_body_colour">BODY COLOUR</string>
     <string name="studio_body_style">BODY STYLE</string>
     <string name="studio_smooth">Smooth</string>
@@ -149,7 +149,7 @@
     <string name="skins_mine">MY SKINS</string>
     <string name="skins_customize">CUSTOMIZE</string>
     <string name="filter_all">Lineup</string>
-    <string name="studio_tab_face">FACE</string>
+    <string name="studio_tab_face">Face</string>
     <string name="studio_face">FACE</string>
     <string name="skin_buy_short">BUY  %1$s</string>
     <string name="skin_get_coins">GET COINS</string>
@@ -180,4 +180,6 @@
     <string name="shop_unlocked">%1$s unlocked!</string>
     <string name="shop_pending">Payment pending. Your coins arrive once it is paid.</string>
     <string name="shop_failed">Couldn\'t start the purchase. Try again later.</string>
+    <string name="lobby_player">Player</string>
+    <string name="lobby_power_action">Play with Powers\nWatch ad</string>
 </resources>

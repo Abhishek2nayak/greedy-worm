@@ -47,20 +47,34 @@ def column_heights(mask):
     return out
 
 
+# Heads the automatic skull finder misreads (horns or a scaly neck wider than the face), measured by hand as shares
+# of the trimmed head image: where to cut the neck, the skull's centre, and the face's width over the image height.
+HEAD_OVERRIDES = {
+    "frost-wyrm": dict(cut=0.36, skull_at=0.68, skull=0.48),
+}
+
+
 def fit_head(path):
+    big = HEAD_SCALE.get(path.stem.removesuffix("-head"), 1.0)
     head = Image.open(path).convert("RGBA")
     head = head.crop(solid(head).getbbox())
     heights = column_heights(solid(head))
-    widest = max(heights)
-    wide = [x for x, v in enumerate(heights) if v >= 0.97 * widest]
-    skull_x = sum(wide) / len(wide)
-    cut = next(x for x, v in enumerate(heights) if v >= NECK_CUT * widest)
+    manual = HEAD_OVERRIDES.get(path.stem.removesuffix("-head"))
+    if manual:
+        widest = manual["skull"] * head.height
+        skull_x = manual["skull_at"] * head.width
+        cut = round(manual["cut"] * head.width)
+    else:
+        widest = max(heights)
+        wide = [x for x, v in enumerate(heights) if v >= 0.97 * widest]
+        skull_x = sum(wide) / len(wide)
+        cut = next(x for x, v in enumerate(heights) if v >= NECK_CUT * widest)
     head = head.crop((cut, 0, head.width, head.height))
     skull_x -= cut
     # Radii per pixel when the skull is SKULL_FIT body widths wide.
-    k = 2 * SKULL_FIT / widest
+    k = 2 * SKULL_FIT * big / widest
     reach = (head.width - skull_x) * k
-    squash = min(1.0, MAX_SNOUT / reach)
+    squash = min(1.0, MAX_SNOUT * big / reach)
     if squash < 1.0:
         head = head.resize((round(head.width * squash), head.height), Image.Resampling.LANCZOS)
         skull_x *= squash
@@ -76,7 +90,7 @@ def fit_head(path):
     spec = dict(
         neckX=round(skull_x / head.width, 6),
         headLength=round(head.width * k, 6),
-        snout=round(max(0.0, min(reach, MAX_SNOUT) - 1.0), 2),
+        snout=round(max(0.0, min(reach, MAX_SNOUT * big) - 1.0), 2),
         headSquash=round(squash, 3),
     )
     return head, spec
@@ -97,6 +111,87 @@ def fit_tail(path):
     return tail, spec
 
 
+# Skins whose body art is a seamless horizontal tube tile (pattern runs off the left and right edges, outline only
+# along the top and bottom) instead of a round disc. The game wraps the tile along the worm as one continuous strip,
+# so the body reads as one creature rather than a string of beads. The tile's right side faces the head.
+# upscale: small pixel-art tiles are enlarged with hard pixels so the game's smoothing keeps them crisp.
+# plates: how many repeats (plates, joint centre to joint centre) the tile holds, for skins whose head carries the same
+#   plates; the strip is then shifted so a joint lands exactly where the head image begins.
+TUBE = {
+    "piranha-commander": dict(upscale=2),
+    "astro-mech": dict(upscale=1, plates=4),
+}
+
+# Heads whose neck is a piece of the tube itself (same band, same plates): drawn so the neck band is exactly the body's
+# width, with the head point [point] of the way along the image. Their numbers come from the neck, not the skull.
+NECK_FIT = {"astro-mech": dict(point=0.483)}
+
+# Tails whose base is a piece of the tube: the band at the base is the body's width, and the base reaches [overlap]
+# radii past the last point so it covers where the strip ends.
+TAIL_FIT = {"astro-mech": dict(overlap=0.3)}
+
+# Heads drawn bigger than SKULL_FIT for a bolder, more characterful face.
+HEAD_SCALE = {"piranha-commander": 1.3}
+
+
+def band_at(image, x):
+    """Top and height of the unbroken opaque run through the middle row of column x (fins beside it are skipped)."""
+    px = solid(image).load()
+    top = bottom = image.height // 2
+    while top > 0 and px[x, top - 1]:
+        top -= 1
+    while bottom < image.height - 1 and px[x, bottom + 1]:
+        bottom += 1
+    return top, bottom - top + 1
+
+
+def fit_neck(path, point):
+    head = Image.open(path).convert("RGBA")
+    head = head.crop(solid(head).getbbox())
+    _, core = band_at(head, 3)
+    k = 2 / core  # radii per pixel
+    spec = dict(neckX=point, headLength=round(head.width * k, 6),
+                snout=round((1 - point) * head.width * k - 1, 2), headSquash=1.0)
+    return head, spec
+
+
+def fit_tube_tail(path, overlap):
+    tail = Image.open(path).convert("RGBA")
+    tail = tail.crop(solid(tail).getbbox())
+    _, core = band_at(tail, tail.width - 4)
+    radius = core / 2
+    spec = dict(tailX=round((tail.width - overlap * radius) / tail.width, 6), tailR=round(radius / tail.width, 6),
+                tailSquash=1.0)
+    return tail, spec
+
+
+def fit_tube(path, upscale):
+    tile = Image.open(path).convert("RGBA")
+    a = solid(tile)
+    left, top, right, bottom = a.getbbox()
+    tile = tile.crop((0, top, tile.width, bottom))  # keep the full width: the art repeats across it
+    heights = column_heights(solid(tile))
+    # The core band (outline to outline) is the narrowest column; spikes and fins stick out past it.
+    core = min(h for h in heights if h)
+    x = heights.index(core)
+    px = solid(tile).load()
+    core_top = next(y for y in range(tile.height) if px[x, y])
+    spec = dict(tubeTop=round(core_top / tile.height, 6), tubeBottom=round((core_top + core) / tile.height, 6),
+                tubeCoreW=core / tile.width)
+    if upscale > 1:
+        tile = tile.resize((tile.width * upscale, tile.height * upscale), Image.Resampling.NEAREST)
+    return tile, spec
+
+
+def tube_start(spec, plates):
+    """Where the strip's first joint sits, as a share of the tile width before the head point (0 or negative), so a
+    joint lands exactly at the back edge of a head built from the same plates."""
+    behind = spec["neckX"] * spec["headLength"]   # radii from the head point back to the head image's edge
+    tiles = behind * spec["tubeCoreW"] / 2        # the same distance in tile widths (the core band is 2 radii)
+    period = 1 / plates
+    return round(tiles % period - period, 6)
+
+
 def fit_body(path):
     body = Image.open(path).convert("RGBA")
     bounds = solid(body).getbbox()
@@ -114,11 +209,30 @@ def prepare():
     for path in sorted(SOURCE.glob("*-head.png")):
         source_name = path.stem.removesuffix("-head")
         name = source_name.replace("-", "_")
-        head, spec = fit_head(path)
-        tail, tspec = fit_tail(SOURCE / f"{source_name}-tail.png")
+        missing = [p for p in ("tail", "body") if not (SOURCE / f"{source_name}-{p}.png").exists()]
+        if missing:
+            print("skip", source_name, "- missing", ", ".join(missing))
+            continue
+        if source_name in NECK_FIT:
+            head, spec = fit_neck(path, **NECK_FIT[source_name])
+        else:
+            head, spec = fit_head(path)
+        if source_name in TAIL_FIT:
+            tail, tspec = fit_tube_tail(SOURCE / f"{source_name}-tail.png", **TAIL_FIT[source_name])
+        else:
+            tail, tspec = fit_tail(SOURCE / f"{source_name}-tail.png")
         spec.update(tspec)
-        body = fit_body(SOURCE / f"{source_name}-body.png")
-        for part, image, limit in (("head", head, 768), ("body", body, 384), ("tail", tail, 768)):
+        if source_name in TUBE:
+            tube = TUBE[source_name]
+            body, bspec = fit_tube(SOURCE / f"{source_name}-body.png", tube["upscale"])
+            spec.update(bspec)
+            if "plates" in tube:
+                spec["tubeStart"] = tube_start(spec, tube["plates"])
+            del spec["tubeCoreW"]
+        else:
+            body = fit_body(SOURCE / f"{source_name}-body.png")
+        body_limit = 1024 if source_name in TUBE else 384
+        for part, image, limit in (("head", head, 768), ("body", body, body_limit), ("tail", tail, 768)):
             image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
             image.save(RES / f"{part}_{name}.webp", "WEBP", lossless=True, method=6)
         specs[name] = spec

@@ -23,7 +23,7 @@ class SpinWheel @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         c.save(); c.rotate(wheelAngle, cx, cy)
         rect.set(cx-r, cy-r, cx+r, cy+r)
         for (i in SpinRules.rewards.indices) {
-            paint.color = if (i % 2 == 0) 0xFF98172B.toInt() else 0xFFFFE6AF.toInt()
+            paint.color = if (i % 2 == 0) 0xFF813BC2.toInt() else 0xFFC58BFA.toInt()
             c.drawArc(rect, -112.5f + i * 45, 45f, true, paint)
             paint.style = Paint.Style.STROKE; paint.strokeWidth = r * .012f; paint.color = Kit.SUN
             c.drawArc(rect, -112.5f + i * 45, 45f, true, paint); paint.style = Paint.Style.FILL

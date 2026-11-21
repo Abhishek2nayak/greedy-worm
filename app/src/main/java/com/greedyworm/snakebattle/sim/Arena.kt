@@ -1,5 +1,6 @@
 package com.greedyworm.snakebattle.sim
 
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -80,7 +81,7 @@ class Arena(seed: Long) {
 
     val playerGone: Boolean get() = !player.alive
 
-    fun start(name: String, lookId: Int, warmup: Boolean = true, mode: Mode = Mode.CLASSIC) {
+    fun start(name: String, lookId: Int, warmup: Boolean = true, mode: Mode = Mode.CLASSIC, aura: Aura = Aura.NONE) {
         this.mode = mode
         zone.reset()
         redZone.reset()
@@ -107,6 +108,7 @@ class Arena(seed: Long) {
         nextId = 0
 
         player = Snake(nextId++, name, Look.byId(lookId), true)
+        player.aura = aura
         snakes.add(player)
         crowdTarget = if (mode.bots > 0) mode.bots else Tune.BOTS_LOW + rng.nextInt(Tune.BOTS_HIGH - Tune.BOTS_LOW + 1)
         repeat(crowdTarget) { spawnBot(newBot(), firstWave = true) }
@@ -309,6 +311,8 @@ class Arena(seed: Long) {
         }
         s.name = Nicknames.make(rng)
         s.look = Look.wild(rng)
+        // A few bots show off a glow, so players see what Glow FX look like in a real round.
+        s.aura = if (rng.nextFloat() < 0.12f) Aura.values()[1 + rng.nextInt(Aura.values().size - 1)] else Aura.NONE
         s.pilot?.respawn()
         s.spawn(spot[0], spot[1], rng.nextFloat() * Mathx.TAU, mass)
     }
@@ -386,11 +390,33 @@ class Arena(seed: Long) {
             val d = sqrt(nearestD2).coerceAtLeast(1e-3f)
             doomedRam.add(((bodies.px[nearest] - hx) * cos(s.heading) + (bodies.py[nearest] - hy) * sin(s.heading)) / d)
         }
+        pairHeadOns()
         for (i in doomed.indices) {
             val s = doomed[i]
             val by = doomedBy[i] ?: continue
             val j = doomed.indexOf(by)
             if (j >= 0 && doomedBy[j] === s && keeps(s, i, by, j)) spared.add(s)
+        }
+    }
+
+    // A wider worm's snout sits further ahead, so in a head-on it touches the other head a step before the other
+    // touches it back. When a nose struck a head whose own nose is that snout gap short of contact, the struck worm is
+    // counted as crashing too, so keeps() settles it like any other head-on.
+    private fun pairHeadOns() {
+        val n = doomed.size
+        for (i in 0 until n) {
+            if (doomedAt[i] != 0) continue
+            val s = doomed[i]
+            val o = doomedBy[i] ?: continue
+            if (!o.alive || o.guarded || o in doomed) continue
+            val lim = (s.radius + o.radius) * Tune.HIT_FACTOR + abs(s.radius - o.radius) * Tune.SNOUT
+            val d2 = Mathx.d2(o.noseX, o.noseY, s.hx, s.hy)
+            if (d2 >= lim * lim) continue
+            val d = sqrt(d2).coerceAtLeast(1e-3f)
+            doomed.add(o)
+            doomedBy.add(s)
+            doomedAt.add(0)
+            doomedRam.add(((s.hx - o.noseX) * cos(o.heading) + (s.hy - o.noseY) * sin(o.heading)) / d)
         }
     }
 
@@ -591,6 +617,7 @@ class Arena(seed: Long) {
             var score = Mathx.d2(x, y, s.hx, s.hy)
             if (score > range * range) continue
             if (pilot.kind == Pilot.Kind.BULLY) score *= 0.25f
+            if (pilot.sharp) score *= 0.5f
             if (score < bestScore) {
                 bestScore = score
                 best = s
@@ -774,6 +801,6 @@ class Arena(seed: Long) {
         const val BOSS_COINS = 100
         const val BOSS_MAX_MASS = 30_000f
         private val BOSS_NAMES = arrayOf("BOSS Kaal", "BOSS Raavan", "BOSS Titan", "BOSS Bhaukaal", "BOSS Dracula")
-        private val BOSS_LOOKS = intArrayOf(19, 10, 25, 11, 8)
+        private val BOSS_LOOKS = intArrayOf(19, 10, 25, 11, 8, 40, 41, 42)
     }
 }

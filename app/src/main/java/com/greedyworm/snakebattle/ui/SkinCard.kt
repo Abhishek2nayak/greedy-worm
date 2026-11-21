@@ -2,112 +2,78 @@ package com.greedyworm.snakebattle.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
+import com.greedyworm.snakebattle.paint.SnakePainter
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.greedyworm.snakebattle.R
 import com.greedyworm.snakebattle.groupDigits
 import com.greedyworm.snakebattle.sim.Look
-import com.greedyworm.snakebattle.sim.Rarity
 
 // One skin in the collection: its name in heavy ink type on a loud flat card, the worm standing on an ink shadow,
 // and a footer with its rarity and price (or a tick once it is yours).
 @SuppressLint("ViewConstructor")
-class SkinCard(context: Context, private val kit: Kit, val look: Look, art: Bitmap?, title: String = look.title) :
+class SkinCard(context: Context, private val kit: Kit, val look: Look, painter: SnakePainter, title: String = look.title) :
     FrameLayout(context) {
 
-    private val face = Kit.cardColor(look.id, look.colors[0])
-    private val price: TextView
-    private val coin: ImageView
-    private val badge: TextView
-    private val lock: ImageView
+    private val price = kit.text("", 13f)
+    private val badge = kit.text("✓", 12f)
+    private val rarity = kit.text("", 10f, Kit.WHITE, shadow = false)
 
     init {
-        clipChildren = false
-        val col = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(kit.px(10), kit.px(6), kit.px(10), kit.px(10))
-        }
-        col.addView(kit.text(title.uppercase(), 12f, Kit.INK, false).apply {
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, 0, kit.px(20), 0)
-            setLineSpacing(0f, 0.9f)
-        })
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val stage = FrameLayout(context)
-        stage.addView(Shadow(context), LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, kit.px(14), Gravity.BOTTOM).apply {
-            setMargins(kit.px(14), 0, kit.px(14), kit.px(2))
-        })
         stage.addView(LookSwatch(context).apply {
-            boxed = false
+            this.painter = painter
             this.look = this@SkinCard.look
-            card = art
-            isClickable = false
-        }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { bottomMargin = kit.px(4) })
-        col.addView(stage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        val footer = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val rarity = look.rarity
-        footer.addView(kit.text(rarityName(rarity), 9f, Kit.WHITE, false).apply {
-            background = kit.pill(0xFF932030.toInt())
-            setPadding(kit.px(7), kit.px(2), kit.px(7), kit.px(2))
-        })
-        footer.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        lock = ImageView(context).apply { setImageResource(R.drawable.icon_lock) }
-        footer.addView(lock, LinearLayout.LayoutParams(kit.px(16), kit.px(16)).apply { marginEnd = kit.px(2) })
-        coin = ImageView(context).apply { setImageResource(R.drawable.coin) }
-        footer.addView(coin, LinearLayout.LayoutParams(kit.px(18), kit.px(18)))
-        price = kit.text("", 10f, Kit.INK, false)
-        footer.addView(price, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            marginStart = kit.px(3)
-        })
-        col.addView(footer)
-        addView(col, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        badge = kit.text("✓", 15f, Kit.WHITE).apply {
-            gravity = Gravity.CENTER
-            background = kit.pill(0xFF2FD36A.toInt())
-            visibility = View.GONE
-        }
-        addView(badge, LayoutParams(kit.px(28), kit.px(28), Gravity.TOP or Gravity.END).apply { setMargins(0, kit.px(4), kit.px(4), 0) })
+        }, LayoutParams(-1, -1))
+        rarity.text = if (look.price == 0) "STARTER" else look.rarity.name
+        rarity.background = kit.pill(if (look.price == 0) 0xFF2FAE4E.toInt() else look.rarity.color)
+        rarity.setPadding(kit.px(7), kit.px(2), kit.px(7), kit.px(2))
+        rarity.visibility = if (look.id == Look.CUSTOM_ID) View.GONE else View.VISIBLE
+        stage.addView(rarity, LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(kit.px(6), kit.px(6), 0, 0) })
+        stage.addView(kit.text(title,15f).apply {
+            setBackgroundResource(R.drawable.card_caption)
+            setPadding(kit.px(6),kit.px(8),kit.px(4),kit.px(4))
+        }, LayoutParams(-1,-2,Gravity.BOTTOM))
+        column.addView(stage, LinearLayout.LayoutParams(-1,0,1f))
+        price.gravity = Gravity.CENTER
+        price.setBackgroundResource(R.drawable.arcade_gold)
+        column.addView(price, LinearLayout.LayoutParams(-1,kit.px(32)))
+        addView(column,LayoutParams(-1,-1))
+        badge.gravity=Gravity.CENTER
+        badge.background=kit.pill(0xFF487139.toInt())
+        addView(badge, LayoutParams(kit.px(22), kit.px(22), Gravity.TOP or Gravity.END))
+        clipToOutline=true
+        contentDescription=title
         Juice.pressable(this)
-        contentDescription = title
-        show(owned = false, equipped = false, selected = false)
+        show(false,false,false)
     }
 
     fun show(owned: Boolean, equipped: Boolean, selected: Boolean) {
-        background = if (selected) kit.card(face, ring = Kit.SUN, ringWidth = 4) else kit.card(face)
-        lock.visibility = if (owned) View.GONE else View.VISIBLE
-        coin.visibility = if (owned || look.price == 0) View.GONE else View.VISIBLE
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = kit.px(8).toFloat()
+            setColor(0xFF302437.toInt())
+            setStroke(kit.px(if (selected || equipped) 3 else 2), if (selected) Kit.SUN else if (equipped) 0xFF4FD16E.toInt() else 0xFF635163.toInt())
+        }
+        setPadding(kit.px(2),kit.px(2),kit.px(2),kit.px(2))
         price.text = when {
-            equipped -> context.getString(R.string.skin_equipped).uppercase()
+            equipped -> "✓ " + context.getString(R.string.skin_equipped).uppercase()
             owned -> context.getString(R.string.skin_owned).uppercase()
             look.price == 0 -> context.getString(R.string.skin_free).uppercase()
-            else -> groupDigits(look.price)
+            else -> "● ${groupDigits(look.price)}"
         }
+        // Equipped green, owned dim, for sale gold with dark type: the state reads from the colour alone.
+        when {
+            equipped -> { price.setBackgroundResource(R.drawable.arcade_green); price.setTextColor(Kit.WHITE) }
+            owned -> { price.setBackgroundResource(R.drawable.lobby_glass); price.setTextColor(0xCCFFF1CF.toInt()) }
+            else -> { price.setBackgroundResource(R.drawable.arcade_yellow); price.setTextColor(Kit.ACTIVE_INK) }
+        }
+        price.setShadowLayer(if (equipped) 0.01f else 0f, 0f, if (equipped) 2f * kit.dp else 0f, Kit.INK)
         badge.visibility = if (equipped) View.VISIBLE else View.GONE
         isSelected = selected
     }
 
-    private fun rarityName(r: Rarity): String = context.getString(when (r) {
-        Rarity.COMMON -> R.string.rarity_common
-        Rarity.RARE -> R.string.rarity_rare
-        Rarity.EPIC -> R.string.rarity_epic
-        Rarity.LEGENDARY -> R.string.rarity_legendary
-    })
-
-    // The flat ink ellipse every character stands on.
-    private class Shadow(context: Context) : View(context) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44400D16 }
-        override fun onDraw(canvas: Canvas) {
-            canvas.drawOval(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        }
-    }
 }

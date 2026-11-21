@@ -31,7 +31,8 @@ class Viewport {
     }
 
     private fun wanted(s: Snake): Float {
-        var v = BASE_SPAN * (1f + 0.6f * (s.girth - 1f))
+        // Zooms out more slowly than the body widens, so a growing worm looks thicker on screen.
+        var v = BASE_SPAN * (1f + 0.4f * (s.girth - 1f))
         if (s.has(Perk.EAGLE_EYE)) v *= 1.18f
         if (!s.alive) v *= 1.3f
         return v

@@ -1,67 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#FF07050D" android:clipChildren="false">
-  <com.greedyworm.snakebattle.ui.CarnivalRoom android:id="@+id/room" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" />
-  <LinearLayout android:id="@+id/profileBlock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|start" android:layout_marginStart="14dp" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
-    <FrameLayout android:layout_width="@dimen/avatar_size" android:layout_height="@dimen/avatar_size" android:background="@drawable/avatar_ring" android:elevation="4dp">
-      <com.greedyworm.snakebattle.ui.LookSwatch android:id="@+id/avatar" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_margin="8dp" />
-    </FrameLayout>
-    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="-12dp" android:background="@drawable/pill_profile" android:orientation="vertical" android:paddingStart="22dp" android:paddingTop="4dp" android:paddingEnd="14dp" android:paddingBottom="6dp">
-      <LinearLayout android:layout_width="wrap_content" android:layout_height="30dp" android:gravity="center_vertical" android:orientation="horizontal">
-        <EditText android:id="@+id/nameInput" android:layout_width="@dimen/home_name_width" android:layout_height="match_parent" android:background="@android:color/transparent" android:fontFamily="sans-serif-black" android:hint="@string/nickname_hint" android:imeOptions="actionDone" android:importantForAutofill="no" android:inputType="textPersonName|textNoSuggestions" android:maxLength="16" android:padding="0dp" android:shadowColor="#CC400D16" android:shadowDy="2" android:shadowRadius="1" android:singleLine="true" android:textColor="@color/text_main" android:textColorHint="@color/text_soft" android:textSize="17sp" android:textStyle="bold" />
-        <ImageView android:id="@+id/nameEdit" android:layout_width="20dp" android:layout_height="20dp" android:contentDescription="@string/edit_name" android:src="@drawable/ic_pencil" />
-      </LinearLayout>
-      <LinearLayout android:layout_width="wrap_content" android:layout_height="22dp" android:gravity="center_vertical" android:orientation="horizontal">
-        <TextView android:id="@+id/levelBadge" android:layout_width="wrap_content" android:layout_height="22dp" android:background="@drawable/badge_level" android:fontFamily="sans-serif-black" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:textColor="#FF5A1E00" android:textSize="12sp" android:textStyle="bold" tools:text="Lv.1" />
-        <FrameLayout android:layout_width="@dimen/home_xp_width" android:layout_height="16dp" android:layout_marginStart="6dp">
-          <ProgressBar android:id="@+id/xpBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:max="1000" android:progressDrawable="@drawable/bar_xp" />
-          <TextView android:id="@+id/xpText" android:layout_width="match_parent" android:layout_height="match_parent" android:fontFamily="sans-serif-black" android:gravity="center" android:shadowColor="#CC000000" android:shadowDy="1" android:shadowRadius="1" android:textColor="@color/text_main" android:textSize="10sp" tools:text="0 / 1,000" />
-        </FrameLayout>
-      </LinearLayout>
+    <ImageView android:id="@+id/lobbyBackdrop" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/lobby_skins" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+    <View android:layout_width="match_parent" android:layout_height="match_parent" android:background="#40000000"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:importantForAccessibility="no">
+      <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" android:background="@drawable/home_shade_left"/>
+      <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="20"/>
+      <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="40" android:background="@drawable/home_shade_right"/>
     </LinearLayout>
-  </LinearLayout>
-  <ImageView android:id="@+id/logoImage" android:layout_width="@dimen/home_logo_width" android:layout_height="@dimen/home_logo_height" android:layout_gravity="top|center_horizontal" android:layout_marginTop="5dp" android:adjustViewBounds="true" android:contentDescription="@string/app_name" android:src="@drawable/carnival_logo" />
-  <LinearLayout android:id="@+id/walletBlock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="12dp" android:layout_marginEnd="14dp" android:gravity="center_vertical" android:orientation="horizontal">
-    <LinearLayout android:layout_width="wrap_content" android:layout_height="46dp" android:background="@drawable/pill_profile" android:gravity="center_vertical" android:minWidth="@dimen/home_wallet_width" android:orientation="horizontal" android:paddingStart="5dp" android:paddingEnd="5dp">
-      <ImageView android:layout_width="36dp" android:layout_height="36dp" android:importantForAccessibility="no" android:src="@drawable/coin" />
-      <TextView android:id="@+id/coinsValue" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:fontFamily="sans-serif-black" android:gravity="center" android:shadowColor="#CC400D16" android:shadowDy="2" android:shadowRadius="1" android:textColor="@color/text_main" android:textSize="20sp" android:textStyle="bold" />
-      <TextView android:id="@+id/coinPlus" android:layout_width="34dp" android:layout_height="38dp" android:background="@drawable/btn_round_green" android:contentDescription="@string/get_coins" android:fontFamily="sans-serif-black" android:gravity="center" android:paddingBottom="5dp" android:text="+" android:textColor="@color/text_main" android:textSize="22sp" android:textStyle="bold" />
-    </LinearLayout>
-    <ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:layout_marginStart="10dp" android:background="@drawable/btn_red" android:contentDescription="@string/settings" android:scaleType="fitCenter" android:src="@drawable/ic_carnival_gear" android:padding="12dp" />
-  </LinearLayout>
-  <LinearLayout android:id="@+id/sideColumn" android:layout_width="@dimen/home_side_width" android:layout_height="wrap_content" android:layout_gravity="start|center_vertical" android:layout_marginStart="24dp" android:layout_marginTop="20dp" android:clipChildren="false" android:orientation="vertical">
-    <LinearLayout android:id="@+id/skinsButton" style="@style/SideDoor" android:layout_marginTop="0dp" android:background="@drawable/btn_red" android:contentDescription="@string/tile_skins" android:layout_width="match_parent" android:layout_height="65dp" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingBottom="5dp">
-      <ImageView android:layout_width="32dp" android:layout_height="32dp" android:importantForAccessibility="no" android:src="@drawable/ic_carnival_hanger" app:tint="@color/cream" />
-      <TextView style="@style/StickerText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/tile_skins" android:textSize="20sp" android:layout_marginStart="10dp" />
-    </LinearLayout>
-    <LinearLayout android:id="@+id/shopButton" style="@style/SideDoor" android:background="@drawable/btn_red" android:contentDescription="@string/shop_title" android:layout_width="match_parent" android:layout_height="65dp" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingBottom="5dp" android:layout_marginTop="14dp">
-      <ImageView android:layout_width="32dp" android:layout_height="32dp" android:importantForAccessibility="no" android:src="@drawable/ic_carnival_shop" app:tint="@color/cream" />
-      <TextView style="@style/StickerText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/tile_shop" android:textSize="20sp" android:layout_marginStart="10dp" />
-    </LinearLayout>
-  </LinearLayout>
-  <LinearLayout android:layout_width="@dimen/home_rewards_width" android:layout_height="wrap_content" android:layout_gravity="end|center_vertical" android:layout_marginEnd="24dp" android:layout_marginTop="24dp" android:orientation="vertical" android:gravity="center_horizontal">
-    <LinearLayout android:id="@+id/spinButton" android:layout_width="match_parent" android:layout_height="@dimen/home_spin_height" android:orientation="vertical" android:gravity="center" android:background="@drawable/panel_modal" android:padding="8dp" android:contentDescription="Daily Spin">
-      <com.greedyworm.snakebattle.ui.SpinWheel android:layout_width="@dimen/home_wheel_size" android:layout_height="@dimen/home_wheel_size" android:importantForAccessibility="no" />
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="DAILY SPIN" android:textSize="19sp" android:fontFamily="sans-serif-black" android:textColor="@color/cream" android:gravity="center" />
-    </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:orientation="vertical" android:gravity="center_horizontal" android:layout_marginTop="8dp">
-      <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="0dp" android:clipChildren="false">
-        <LinearLayout android:id="@+id/dailyChip" style="@style/LobbyChip" android:background="@drawable/btn_gold" android:contentDescription="@string/daily_sheet_title" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center">
-          <ImageView android:layout_width="30dp" android:layout_height="30dp" android:importantForAccessibility="no" android:src="@drawable/icon_streak" />
-          <TextView style="@style/StickerText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/lobby_daily" android:textSize="13sp" />
-        </LinearLayout>
-        <TextView android:id="@+id/dailyDot" android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="top|end" android:layout_marginTop="0dp" android:layout_marginEnd="4dp" android:background="@drawable/badge_ad" android:fontFamily="sans-serif-black" android:gravity="center" android:importantForAccessibility="no" android:textColor="@color/text_main" android:textSize="11sp" />
+  <com.greedyworm.snakebattle.ui.LobbyLayout android:id="@+id/lobby" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/profileBlock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:tag="1,3,30,19" android:gravity="center_vertical" android:orientation="horizontal">
+      <FrameLayout android:layout_width="62dp" android:layout_height="62dp" android:background="@drawable/avatar_ring" android:elevation="4dp">
+        <com.greedyworm.snakebattle.ui.LookSwatch android:id="@+id/avatar" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_margin="3dp"/>
       </FrameLayout>
-      <LinearLayout android:id="@+id/adChip" style="@style/LobbyChip" android:background="@drawable/btn_power" android:contentDescription="@string/lobby_watch_ad" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center" android:layout_marginTop="6dp">
-        <TextView android:layout_width="30dp" android:layout_height="30dp" android:background="@drawable/badge_ad" android:fontFamily="sans-serif-black" android:gravity="center" android:importantForAccessibility="no" android:text="▶" android:textColor="@color/text_main" android:textSize="13sp" />
-        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_marginStart="8dp" android:importantForAccessibility="no" android:src="@drawable/coin" />
-        <TextView android:id="@+id/adChipText" style="@style/StickerText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:textSize="18sp" tools:text="+50" />
+      <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:orientation="vertical">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="32dp" android:background="@drawable/name_box" android:paddingStart="10dp" android:paddingEnd="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+          <EditText android:id="@+id/nameInput" android:layout_width="wrap_content" android:layout_height="match_parent" android:minWidth="60dp" android:maxWidth="170dp" android:background="@android:color/transparent" android:fontFamily="sans-serif-black" android:hint="@string/lobby_player" android:imeOptions="actionDone" android:importantForAutofill="no" android:inputType="textPersonName|textNoSuggestions" android:maxLength="16" android:padding="0dp" android:shadowColor="#E6000000" android:shadowDy="2" android:shadowRadius="3" android:singleLine="true" android:textColor="@color/text_main" android:textColorHint="@color/text_soft" android:textSize="20sp"/>
+          <ImageView android:id="@+id/nameEdit" android:layout_width="26dp" android:layout_height="26dp" android:layout_marginStart="4dp" android:padding="4dp" android:contentDescription="@string/edit_name" android:src="@drawable/ic_pencil"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+          <TextView android:id="@+id/levelBadge" android:layout_width="wrap_content" android:layout_height="22dp" android:background="@drawable/pill_level" android:fontFamily="sans-serif-black" android:gravity="center" android:includeFontPadding="false" android:paddingStart="9dp" android:paddingEnd="9dp" android:textColor="#FF5A1E00" android:textSize="12sp" tools:text="Lv.1"/>
+          <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="16dp" android:layout_marginStart="6dp">
+            <ProgressBar android:id="@+id/xpBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:max="1000" android:progressDrawable="@drawable/bar_xp"/>
+            <TextView android:id="@+id/xpText" android:layout_width="match_parent" android:layout_height="match_parent" android:fontFamily="sans-serif-black" android:gravity="center" android:includeFontPadding="false" android:shadowColor="#E6000000" android:shadowDy="1" android:shadowRadius="2" android:textColor="@color/text_main" android:textSize="10sp" tools:text="0 / 1,000"/>
+          </FrameLayout>
+        </LinearLayout>
       </LinearLayout>
     </LinearLayout>
-  </LinearLayout>
-  <LinearLayout android:id="@+id/playColumn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="54dp" android:clipChildren="false" android:gravity="center_horizontal" android:orientation="vertical">
-    <TextView android:id="@+id/playButton" style="@style/StickerText" android:layout_width="@dimen/home_play_width" android:layout_height="@dimen/home_play_height" android:layout_marginTop="0dp" android:background="@drawable/btn_green" android:paddingBottom="6dp" android:shadowDy="4" android:text="@string/lobby_play" android:textSize="34sp" />
-  </LinearLayout>
-  <FrameLayout android:id="@+id/bannerContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="2dp" />
+    <LinearLayout android:id="@+id/walletBlock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="12dp" android:layout_marginEnd="14dp" android:gravity="center_vertical" android:orientation="horizontal">
+      <LinearLayout android:layout_width="wrap_content" android:layout_height="46dp" android:background="@drawable/lobby_glass" android:gravity="center_vertical" android:minWidth="@dimen/home_wallet_width" android:orientation="horizontal" android:paddingStart="5dp" android:paddingEnd="5dp">
+        <ImageView android:layout_width="36dp" android:layout_height="36dp" android:importantForAccessibility="no" android:src="@drawable/coin"/>
+        <TextView android:id="@+id/coinsValue" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:fontFamily="sans-serif-black" android:gravity="center" android:shadowColor="#CC400D16" android:shadowDy="2" android:shadowRadius="1" android:textColor="@color/text_main" android:textSize="20sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/coinPlus" android:layout_width="34dp" android:layout_height="38dp" android:background="@drawable/btn_round_green" android:contentDescription="@string/get_coins" android:fontFamily="sans-serif-black" android:gravity="center" android:paddingBottom="5dp" android:text="+" android:textColor="@color/text_main" android:textSize="22sp" android:textStyle="bold"/>
+      </LinearLayout>
+      <ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:layout_marginStart="10dp" android:background="@drawable/lobby_glass" android:contentDescription="@string/settings" android:scaleType="fitCenter" android:src="@drawable/icon_settings" android:padding="5dp"/>
+    </LinearLayout>
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:tag="35,6,30,25" android:src="@drawable/carnival_logo" android:contentDescription="@string/app_name"/>
+    <TextView android:id="@+id/skinsButton" style="@style/LobbyMenuButton" android:tag="38,37,24,9.5" android:text="Skins" android:background="@drawable/arcade_purple"/>
+    <TextView android:id="@+id/themesButton" style="@style/LobbyMenuButton" android:tag="38,47.5,24,9.5" android:text="Themes" android:background="@drawable/arcade_teal"/>
+    <TextView android:id="@+id/shopButton" style="@style/LobbyMenuButton" android:tag="38,58,24,9.5" android:text="Shop" android:background="@drawable/arcade_gold"/>
+    <TextView android:id="@+id/dailyChip" style="@style/LobbyMenuButton" android:tag="38,68.5,24,9.5" android:text="Challenges" android:background="@drawable/arcade_rose"/>
+    <TextView android:id="@+id/adChip" style="@style/LobbyMenuButton" android:tag="38,79,24,9.5" android:text="Watch Ads" android:background="@drawable/arcade_yellow" android:textColor="#FF5A2A00" android:shadowColor="#80FFF6C0" android:shadowDy="1.5"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:tag="1,26,28,32" android:orientation="vertical" android:background="@drawable/stats_card" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="9dp" android:paddingBottom="9dp">
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="PERSONAL BESTS" android:fontFamily="sans-serif-black" android:letterSpacing="0.12" android:textColor="#FFFFC857" android:textSize="12sp" android:includeFontPadding="false"/>
+      <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="6dp" android:layout_marginBottom="2dp" android:background="#40FFC857"/>
+      <LinearLayout style="@style/LobbyStatRow">
+        <ImageView style="@style/LobbyStatIcon" android:src="@drawable/icon_trophy"/>
+        <TextView style="@style/LobbyStatName" android:text="Best score"/>
+        <TextView android:id="@+id/bestScore" style="@style/LobbyStatValue" tools:text="12"/>
+      </LinearLayout>
+      <LinearLayout style="@style/LobbyStatRow">
+        <ImageView style="@style/LobbyStatIcon" android:src="@drawable/icon_skull"/>
+        <TextView style="@style/LobbyStatName" android:text="Top kills"/>
+        <TextView android:id="@+id/bestKills" style="@style/LobbyStatValue" tools:text="12"/>
+      </LinearLayout>
+      <LinearLayout style="@style/LobbyStatRow">
+        <ImageView style="@style/LobbyStatIcon" android:src="@drawable/icon_crown"/>
+        <TextView style="@style/LobbyStatName" android:text="Takedowns"/>
+        <TextView android:id="@+id/takedowns" style="@style/LobbyStatValue" tools:text="12"/>
+      </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/spinButton" android:layout_width="match_parent" android:layout_height="match_parent" android:tag="77.5,19,20,42" android:orientation="vertical" android:gravity="center_horizontal" android:clipChildren="false" android:contentDescription="Daily Spin">
+      <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:clipChildren="false">
+        <View android:id="@+id/spinGlow" android:layout_width="match_parent" android:layout_height="match_parent"/>
+        <com.greedyworm.snakebattle.ui.SpinWheel android:id="@+id/spinWheel" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_margin="22dp"/>
+      </FrameLayout>
+      <TextView android:id="@+id/spinLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="-14dp" android:background="@drawable/spin_label" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:paddingStart="14dp" android:paddingTop="5dp" android:paddingEnd="14dp" android:paddingBottom="6dp" android:shadowColor="#B3000000" android:shadowDy="1.5" android:shadowRadius="2" android:text="DAILY SPIN" android:letterSpacing="0.06" android:textColor="#FFFFFF" android:textSize="14sp"/>
+    </LinearLayout>
+    <TextView android:id="@+id/playButton" style="@style/LobbyMenuButton" android:tag="74,67,24,16" android:text="PLAY" android:background="@drawable/arcade_green" android:textSize="28sp" app:autoSizeMaxTextSize="28sp" android:letterSpacing="0.04"/>
+    <FrameLayout android:id="@+id/bannerContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|start"/>
+  </com.greedyworm.snakebattle.ui.LobbyLayout>
   <FrameLayout android:id="@+id/settingsSheet" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#CD21040B" android:clickable="true" android:focusable="true" android:visibility="gone">
     <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipToPadding="false" android:paddingTop="8dp" android:paddingBottom="8dp">
       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
@@ -89,46 +96,33 @@
       </LinearLayout>
     </ScrollView>
   </FrameLayout>
-  <FrameLayout android:id="@+id/modeSheet" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#CD21040B" android:clickable="true" android:focusable="true" android:visibility="gone">
-    <FrameLayout android:id="@+id/modeCard" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center" android:clipChildren="false" android:layout_marginStart="44dp" android:layout_marginEnd="44dp" android:layout_marginTop="10dp" android:layout_marginBottom="10dp">
-      <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="20dp" android:background="@drawable/panel_modal" android:clipChildren="false" android:clipToPadding="false" android:orientation="vertical" android:paddingStart="20dp" android:paddingTop="36dp" android:paddingEnd="20dp" android:paddingBottom="14dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:clipChildren="false" android:orientation="horizontal" android:layout_weight="1">
-          <FrameLayout android:id="@+id/modeClassic" style="@style/ModeCard" android:contentDescription="@string/mode_classic">
-            <LinearLayout android:orientation="vertical" style="@style/ModeCardColumn" android:paddingTop="6dp" android:paddingBottom="8dp" android:paddingStart="6dp" android:paddingEnd="6dp">
-              <ImageView style="@style/ModeCardIcon" android:src="@drawable/mode_classic" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerCrop" />
-              <TextView style="@style/ModeCardName" android:text="CLASSIC" android:layout_width="match_parent" android:gravity="center" android:background="@drawable/carnival_red" android:textColor="@color/cream" android:padding="5dp" android:textSize="17sp" />
-              <TextView style="@style/ModeCardHint" android:text="@string/mode_classic_hint" android:textSize="11sp" android:maxLines="2" android:layout_marginTop="3dp" />
-            </LinearLayout>
-            <TextView android:id="@+id/modeClassicCheck" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="top|end" android:background="@drawable/btn_green" android:text="✓" android:textColor="@color/cream" android:gravity="center" android:textSize="18sp" android:visibility="gone" />
-          </FrameLayout>
-          <FrameLayout android:id="@+id/modeTimeRush" style="@style/ModeCard" android:layout_marginStart="12dp" android:contentDescription="@string/mode_time_rush">
-            <LinearLayout android:orientation="vertical" style="@style/ModeCardColumn" android:paddingTop="6dp" android:paddingBottom="8dp" android:paddingStart="6dp" android:paddingEnd="6dp">
-              <ImageView style="@style/ModeCardIcon" android:src="@drawable/mode_rush" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerCrop" />
-              <TextView style="@style/ModeCardName" android:text="TIME RUSH" android:layout_width="match_parent" android:gravity="center" android:background="@drawable/carnival_red" android:textColor="@color/cream" android:padding="5dp" android:textSize="17sp" />
-              <TextView style="@style/ModeCardHint" android:text="@string/mode_time_rush_hint" android:textSize="11sp" android:maxLines="2" android:layout_marginTop="3dp" />
-            </LinearLayout>
-            <TextView android:id="@+id/modeTimeRushCheck" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="top|end" android:background="@drawable/btn_green" android:text="✓" android:textColor="@color/cream" android:gravity="center" android:textSize="18sp" android:visibility="gone" />
-          </FrameLayout>
-          <FrameLayout android:id="@+id/modeZone" style="@style/ModeCard" android:layout_marginStart="12dp" android:contentDescription="@string/mode_zone">
-            <LinearLayout android:orientation="vertical" style="@style/ModeCardColumn" android:paddingTop="6dp" android:paddingBottom="8dp" android:paddingStart="6dp" android:paddingEnd="6dp">
-              <ImageView style="@style/ModeCardIcon" android:src="@drawable/mode_royale" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerCrop" />
-              <TextView style="@style/ModeCardName" android:text="ZONE ROYALE" android:layout_width="match_parent" android:gravity="center" android:background="@drawable/carnival_red" android:textColor="@color/cream" android:padding="5dp" android:textSize="17sp" />
-              <TextView style="@style/ModeCardHint" android:text="@string/mode_zone_hint" android:textSize="11sp" android:maxLines="2" android:layout_marginTop="3dp" />
-            </LinearLayout>
-            <TextView android:id="@+id/modeZoneCheck" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="top|end" android:background="@drawable/btn_green" android:text="✓" android:textColor="@color/cream" android:gravity="center" android:textSize="18sp" android:visibility="gone" />
-          </FrameLayout>
-        </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:clipChildren="false" android:orientation="horizontal">
-          <TextView android:id="@+id/modePlayButton" style="@style/StickerText" android:layout_width="0dp" android:layout_height="54dp" android:layout_marginStart="0dp" android:layout_weight="1" android:background="@drawable/btn_green" android:paddingBottom="6dp" android:text="@string/modes_play" android:textSize="22sp" />
-          <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:clipChildren="false" android:layout_marginStart="12dp">
-            <TextView android:id="@+id/powerButton" style="@style/StickerText" android:layout_width="match_parent" android:layout_height="54dp" android:background="@drawable/btn_power" android:lineSpacingMultiplier="0.9" android:paddingBottom="6dp" android:text="⚡ PLAY WITH POWERS&#10;▶ WATCH AD" android:textSize="16sp" />
-          </FrameLayout>
-        </LinearLayout>
-      </LinearLayout>
-      <TextView style="@style/PopupRibbon" android:background="@drawable/ribbon_blue" android:text="@string/modes_title" />
-      <TextView android:id="@+id/modeClose" style="@style/PopupClose" />
+  <com.greedyworm.snakebattle.ui.LobbyLayout android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/modeSheet" android:background="#80000000" android:clickable="true" android:focusable="true" android:visibility="gone">
+    <TextView android:layout_width="match_parent" android:layout_height="match_parent" android:tag="4,4,33,10" android:text="SELECT MODE" android:letterSpacing="0.06" android:gravity="center_vertical" android:textColor="#FFFFFF" android:fontFamily="sans-serif-black" android:textStyle="bold" android:shadowColor="#E6000000" android:shadowDy="2" android:shadowRadius="3" android:textSize="22sp"/>
+    <FrameLayout android:id="@+id/modeClassic" android:layout_width="match_parent" android:layout_height="match_parent" android:tag="4,17,31,22" android:contentDescription="Classic">
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="centerCrop" android:src="@drawable/mode_classic"/>
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:paddingStart="14dp" android:paddingTop="10dp" android:paddingBottom="8dp" android:text="Classic" android:fontFamily="sans-serif-black" android:textStyle="bold" android:shadowColor="#E6000000" android:shadowDy="2" android:shadowRadius="3" android:textColor="#FFFFFF" android:textSize="19sp" android:background="@drawable/card_caption"/>
+      <TextView android:id="@+id/modeClassicCheck" android:layout_width="wrap_content" android:layout_height="24dp" android:layout_gravity="top|end" android:layout_marginTop="8dp" android:layout_marginEnd="10dp" android:background="@drawable/pill_level" android:gravity="center" android:includeFontPadding="false" android:paddingStart="10dp" android:paddingEnd="10dp" android:fontFamily="sans-serif-black" android:textStyle="bold" android:textColor="#FF4A1A00" android:text="✓ SELECTED" android:textSize="11sp"/>
     </FrameLayout>
-  </FrameLayout>
+    <FrameLayout android:id="@+id/modeTimeRush" android:layout_width="match_parent" android:layout_height="match_parent" android:tag="4,43,31,22" android:contentDescription="Time Rush">
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="centerCrop" android:src="@drawable/mode_rush"/>
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:paddingStart="14dp" android:paddingTop="10dp" android:paddingBottom="8dp" android:text="Time Rush" android:fontFamily="sans-serif-black" android:textStyle="bold" android:shadowColor="#E6000000" android:shadowDy="2" android:shadowRadius="3" android:textColor="#FFFFFF" android:textSize="19sp" android:background="@drawable/card_caption"/>
+      <TextView android:id="@+id/modeTimeRushCheck" android:layout_width="wrap_content" android:layout_height="24dp" android:layout_gravity="top|end" android:layout_marginTop="8dp" android:layout_marginEnd="10dp" android:background="@drawable/pill_level" android:gravity="center" android:includeFontPadding="false" android:paddingStart="10dp" android:paddingEnd="10dp" android:fontFamily="sans-serif-black" android:textStyle="bold" android:textColor="#FF4A1A00" android:text="✓ SELECTED" android:textSize="11sp"/>
+    </FrameLayout>
+    <FrameLayout android:id="@+id/modeZone" android:layout_width="match_parent" android:layout_height="match_parent" android:tag="4,69,31,22" android:contentDescription="Zone Royale">
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="centerCrop" android:src="@drawable/mode_royale"/>
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:paddingStart="14dp" android:paddingTop="10dp" android:paddingBottom="8dp" android:text="Zone Royale" android:fontFamily="sans-serif-black" android:textStyle="bold" android:shadowColor="#E6000000" android:shadowDy="2" android:shadowRadius="3" android:textColor="#FFFFFF" android:textSize="19sp" android:background="@drawable/card_caption"/>
+      <TextView android:id="@+id/modeZoneCheck" android:layout_width="wrap_content" android:layout_height="24dp" android:layout_gravity="top|end" android:layout_marginTop="8dp" android:layout_marginEnd="10dp" android:background="@drawable/pill_level" android:gravity="center" android:includeFontPadding="false" android:paddingStart="10dp" android:paddingEnd="10dp" android:fontFamily="sans-serif-black" android:textStyle="bold" android:textColor="#FF4A1A00" android:text="✓ SELECTED" android:textSize="11sp"/>
+    </FrameLayout>
+    <TextView android:id="@+id/modeClose" android:layout_width="match_parent" android:layout_height="match_parent" android:tag="93,4,5,11" android:text="✕" android:gravity="center" android:paddingBottom="3dp" android:background="@drawable/btn_close_round" android:contentDescription="@string/close" android:textSize="20sp" android:textColor="#FFFFFF" android:fontFamily="sans-serif-black" android:textStyle="bold" android:shadowColor="#99000000" android:shadowDy="1.5" android:shadowRadius="1"/>
+    <TextView android:id="@+id/modePlayButton" style="@style/LobbyMenuButton" android:tag="70,42,26,15" android:text="PLAY" android:background="@drawable/arcade_green" android:textSize="26sp" app:autoSizeMaxTextSize="26sp" android:letterSpacing="0.04"/>
+    <TextView android:id="@+id/powerButton" style="@style/LobbyMenuButton" android:tag="70,60,26,13" android:text="POWER PLAY" android:background="@drawable/arcade_yellow" android:textColor="#FF141414" android:shadowColor="#66FFF6C0" android:shadowDy="1.5" android:shadowRadius="1" android:textSize="21sp" app:autoSizeMaxTextSize="21sp"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:tag="70,71.5,26,7" android:importantForAccessibility="no">
+      <LinearLayout android:id="@+id/powerAdTab" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/power_ad_tab" android:gravity="center" android:orientation="horizontal" android:paddingStart="10dp" android:paddingEnd="14dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/icon_watch_ad" android:importantForAccessibility="no"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:includeFontPadding="false" android:text="Watch Ad" android:fontFamily="sans-serif-black" android:textStyle="bold" android:textColor="#FFFFE7A3" android:textSize="14sp"/>
+      </LinearLayout>
+    </FrameLayout>
+  </com.greedyworm.snakebattle.ui.LobbyLayout>
   <FrameLayout android:id="@+id/dailySheet" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#CD21040B" android:clickable="true" android:focusable="true" android:visibility="gone">
     <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipToPadding="false" android:paddingTop="8dp" android:paddingBottom="8dp">
       <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">

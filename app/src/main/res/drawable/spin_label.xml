@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Badge under the spin wheel. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <gradient android:angle="270" android:startColor="#FFC04BF0" android:endColor="#FF6A1BA8" />
+    <stroke android:width="2dp" android:color="#FFFFD24C" />
+</shape>

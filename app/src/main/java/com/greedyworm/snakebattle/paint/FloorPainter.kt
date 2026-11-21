@@ -7,13 +7,12 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
-import com.greedyworm.snakebattle.R
 import com.greedyworm.snakebattle.sim.Tune
 import com.greedyworm.snakebattle.stage.Viewport
 
-class FloorPainter(res: Resources) {
+class FloorPainter(res: Resources, tileResource: Int, rimColor: Int = 0xFFFF6B5A.toInt()) {
 
-    private val tile: Bitmap = Art.load(res, R.drawable.floor_tile) ?: plainTile()
+    private val tile: Bitmap = Art.load(res, tileResource) ?: plainTile()
     private val tileWorld = 480f
     private val floor = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
@@ -23,11 +22,12 @@ class FloorPainter(res: Resources) {
     private val outside = darkened(tile)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = 0x66FF4D6D
+        // The edge glows in the floor's own theme colour.
+        color = (rimColor and 0xFFFFFF) or 0x66000000
     }
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = 0xFFFF6B5A.toInt()
+        color = rimColor
     }
     private val rimCore = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE

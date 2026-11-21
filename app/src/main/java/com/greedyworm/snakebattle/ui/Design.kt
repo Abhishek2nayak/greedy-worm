@@ -1,6 +1,8 @@
 package com.greedyworm.snakebattle.ui
 
+import com.greedyworm.snakebattle.paint.Recolor
 import com.greedyworm.snakebattle.sim.Face
+import com.greedyworm.snakebattle.sim.Kitbash
 import com.greedyworm.snakebattle.sim.Fin
 import com.greedyworm.snakebattle.sim.Look
 import com.greedyworm.snakebattle.sim.Marks
@@ -22,7 +24,10 @@ data class Design(
     val motifColor: Int = 0xFFFFFFFF.toInt(),
     val spikes: String? = null,
     val finColor: Int = 0xFFFFFFFF.toInt(),
-    val face: Face = Face.ROUND
+    val face: Face = Face.ROUND,
+    // Painted parts (Skin Studio): the skins whose head, body and tail this worm wears, and its colour. When set,
+    // these replace everything above.
+    val kitbash: Kitbash? = null
 ) {
     val vMotif: VMotif? get() = pattern.part("v:") { VMotif.valueOf(it) }
     val sMotif: Motif? get() = pattern.part("s:") { Motif.valueOf(it) }
@@ -30,6 +35,12 @@ data class Design(
     val sFin: Fin? get() = spikes.part("s:") { Fin.valueOf(it) }
 
     fun toLook(): Look {
+        kitbash?.let { k ->
+            val body = Look.byId(k.body)
+            val colors = if (k.hue == Kitbash.ORIGINAL) body.colors else IntArray(body.colors.size) { Recolor.color(body.colors[it], k.hue) }
+            return Look(Look.CUSTOM_ID, "My Worm", colors, Pattern.FADE, marks = Marks.NONE,
+                snout = Look.byId(k.head).snout, kitbash = k)
+        }
         val colors = BODIES[body.coerceIn(0, BODIES.size - 1)]
         val vm = vMotif
         val ve = vEdge
@@ -59,6 +70,9 @@ data class Design(
             intArrayOf(0xFF8FB339.toInt(), 0xFF2E3B12.toInt()),
             intArrayOf(0xFFFF7A1A.toInt(), 0xFFE0281E.toInt())
         )
+
+        // Studio colours: hue in degrees, ORIGINAL first (each part keeps its own colours).
+        val HUES: IntArray = intArrayOf(Kitbash.ORIGINAL, 0, 22, 45, 80, 125, 160, 188, 212, 240, 268, 292, 325)
 
         // Tints for icons and spikes.
         val TINTS: IntArray = intArrayOf(

@@ -57,7 +57,7 @@ class ArenaSurface @JvmOverloads constructor(
     var host: Host? = null
 
     private val view = Viewport()
-    private val floor = FloorPainter(resources)
+    private val floor = com.greedyworm.snakebattle.ui.Profile(context).arenaBackground.let { FloorPainter(resources, it.tile(resources), it.rim) }
     private val snakes = SnakePainter(resources)
     private val pellets = PelletPainter(resources)
     private val overlay = Overlay(resources)
@@ -77,6 +77,7 @@ class ArenaSurface @JvmOverloads constructor(
 
     private var nickname = "Wormy"
     private var lookId = 0
+    private var aura = com.greedyworm.snakebattle.sim.Aura.NONE
     private var best = 0
     private val stock = IntArray(3)
     private var quality = 1
@@ -99,9 +100,10 @@ class ArenaSurface @JvmOverloads constructor(
 
     fun setSoundEnabled(enabled: Boolean) { sfx?.enabled = enabled }
 
-    fun setup(name: String, look: Int, bestLength: Int, sound: Boolean) {
+    fun setup(name: String, look: Int, bestLength: Int, sound: Boolean, glow: com.greedyworm.snakebattle.sim.Aura = com.greedyworm.snakebattle.sim.Aura.NONE) {
         nickname = name
         lookId = look
+        aura = glow
         best = bestLength
         if (sfx == null) sfx = Sfx(context)
         sfx?.enabled = sound
@@ -267,7 +269,7 @@ class ArenaSurface @JvmOverloads constructor(
     private fun startRound() {
         arena = null
         val a = Arena(System.nanoTime())
-        a.start(nickname, lookId, mode = mode)
+        a.start(nickname, lookId, mode = mode, aura = aura)
         lastBeep = -1
         pellets.clear()
         snakes.clearGhosts()

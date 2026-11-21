@@ -1,4 +1,16 @@
 {
+  "astro_mech": {
+    "neckX": 0.483,
+    "headLength": 4.661538,
+    "snout": 1.41,
+    "headSquash": 1.0,
+    "tailX": 0.890294,
+    "tailR": 0.365686,
+    "tailSquash": 1.0,
+    "tubeTop": 0.0775,
+    "tubeBottom": 0.9275,
+    "tubeStart": -0.114154
+  },
   "cherry_racer": {
     "neckX": 0.304263,
     "headLength": 2.729038,
@@ -26,6 +38,15 @@
     "tailR": 0.272984,
     "tailSquash": 0.465
   },
+  "frost_wyrm": {
+    "neckX": 0.499523,
+    "headLength": 3.799778,
+    "snout": 0.9,
+    "headSquash": 0.926,
+    "tailX": 0.732315,
+    "tailR": 0.267685,
+    "tailSquash": 1.0
+  },
   "geometric": {
     "neckX": 0.28918,
     "headLength": 2.671351,
@@ -34,6 +55,15 @@
     "tailX": 0.864449,
     "tailR": 0.270042,
     "tailSquash": 0.502
+  },
+  "magma_titan": {
+    "neckX": 0.233061,
+    "headLength": 2.478409,
+    "snout": 0.9,
+    "headSquash": 0.864,
+    "tailX": 0.78696,
+    "tailR": 0.245925,
+    "tailSquash": 0.866
   },
   "orange_crab": {
     "neckX": 0.3424,
@@ -52,6 +82,17 @@
     "tailX": 0.886067,
     "tailR": 0.276901,
     "tailSquash": 0.411
+  },
+  "piranha_commander": {
+    "neckX": 0.411638,
+    "headLength": 3.671652,
+    "snout": 1.16,
+    "headSquash": 1.0,
+    "tailX": 0.796377,
+    "tailR": 0.248744,
+    "tailSquash": 0.819,
+    "tubeTop": 0.088235,
+    "tubeBottom": 0.911765
   },
   "retro_lcd": {
     "neckX": 0.277228,

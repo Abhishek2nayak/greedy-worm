@@ -15,3 +15,13 @@ fun Activity.goFullscreen(root: View) {
 }
 
 fun groupDigits(n: Int): String = "%,d".format(n)
+
+/** Keep interactive content clear of the camera while the landscape system bars are hidden. */
+fun protectCutout(root: View) {
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        val safe = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+        insets
+    }
+    androidx.core.view.ViewCompat.requestApplyInsets(root)
+}

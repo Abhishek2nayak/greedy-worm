@@ -15,6 +15,10 @@ class Pilot(private val rng: Random) {
 
     var kind = Kind.COMMON
         private set
+    // A sharp bot (about one in five) watches its path every step, dodges bodies ahead, reaches further for food
+    // and cuts off the player at any size. It stays sharp for every life of this slot.
+    var sharp = false
+        private set
     var hunting = false
         private set
     private var huntLeft = 0f
@@ -51,6 +55,13 @@ class Pilot(private val rng: Random) {
             Kind.COMMON -> roll(100f, 300f, 100f, 150f, 35f, 60f)
             Kind.GLUTTON -> roll(100f, 300f, 80f, 120f, 35f, 60f)
             Kind.BULLY -> roll(150f, 300f, 100f, 150f, 45f, 60f)
+        }
+        sharp = rng.nextFloat() < Tune.SHARP_SHARE
+        if (sharp) {
+            trait[0] = maxOf(trait[0], 250f)
+            traitMax[0] = maxOf(traitMax[0], 400f)
+            trait[1] = maxOf(trait[1], 130f)
+            traitMax[1] = maxOf(traitMax[1], 180f)
         }
         traitCursor = 0
         respawn()
@@ -125,7 +136,7 @@ class Pilot(private val rng: Random) {
             needTarget = false
         }
 
-        var alert = alert(arena, me)
+        var alert = sharp || alert(arena, me)
         if (hunting) {
             if (!moveToPlayer(arena, me)) needTarget = true
             alert = true
@@ -145,6 +156,7 @@ class Pilot(private val rng: Random) {
         }
 
         if (alert) bounceBodies(arena, me)
+        if (sharp) dodgeAhead(arena, me)
         sprint(arena, me, dt)
         bounceRim(arena, me)
         fleeRedZone(arena, me)
@@ -167,9 +179,10 @@ class Pilot(private val rng: Random) {
     }
 
     private fun pickTarget(arena: Arena, me: Snake) {
-        if (seek(arena, me, Tune.BOT_DROP_SEEK, LOOK_DROPS)) return
+        val sense = if (sharp) Tune.SHARP_SEEK else 1f
+        if (seek(arena, me, Tune.BOT_DROP_SEEK * sense, LOOK_DROPS)) return
         if (seek(arena, me, Tune.BOT_LOOT_SEEK, LOOK_LOOT)) return
-        var reach = me.radius * Tune.BOT_FOOD_SEEK
+        var reach = me.radius * Tune.BOT_FOOD_SEEK * sense
         if (kind == Kind.GLUTTON) reach *= Tune.GLUTTON_SEEK
         if (me.has(Perk.MAGNET) || me.has(Perk.FEAST5) || me.has(Perk.FEAST10)) reach *= Tune.PERK_SEEK
         if (seek(arena, me, reach, LOOK_FOOD)) return
@@ -250,7 +263,11 @@ class Pilot(private val rng: Random) {
         if (me.mass <= Tune.BOT_SPRINT_MASS) return false
         if (chasing) return true
         val p = arena.player
-        val heavy = if (kind == Kind.BULLY) Tune.BOT_SPRINT_NEAR_MASS * 0.5f else Tune.BOT_SPRINT_NEAR_MASS
+        val heavy = when {
+            sharp -> Tune.SHARP_CUT_MASS
+            kind == Kind.BULLY -> Tune.BOT_SPRINT_NEAR_MASS * 0.5f
+            else -> Tune.BOT_SPRINT_NEAR_MASS
+        }
         if (!p.alive || p.mass <= heavy) return false
         val reach = trait[0]
         if (Mathx.d2(me.hx, me.hy, p.hx, p.hy) >= reach * reach) return false
@@ -273,13 +290,14 @@ class Pilot(private val rng: Random) {
     private fun bounceBodies(arena: Arena, me: Snake) {
         val hx = me.hx
         val hy = me.hy
-        val margin = me.radius + trait[1]
+        // Clearance scales with how much wider worms are than they used to be, so bots keep the same room to turn.
+        val margin = me.radius + trait[1] * maxOf(1f, me.girth / Tune.slimGirth(me.mass))
         val k = if (hunting) trait[2] else Tune.BOT_PUSH
         for (o in arena.snakes) {
             if (o === me || !o.alive || o.guarded) continue
             val r = margin + o.radius
             val pad = r * Tune.BOT_BLIND_PAD
-            if (o.boxMaxX < me.boxMinX - pad || o.boxMinX > me.boxMaxX + pad) continue
+            if (!sharp && (o.boxMaxX < me.boxMinX - pad || o.boxMinX > me.boxMaxX + pad)) continue
             if (o.boxMaxX < hx - r || o.boxMinX > hx + r || o.boxMaxY < hy - r || o.boxMinY > hy + r) continue
             var best = Float.MAX_VALUE
             var bxp = 0f
@@ -299,6 +317,39 @@ class Pilot(private val rng: Random) {
                 forceX += (hx - bxp) / d * s
                 forceY += (hy - byp) / d * s
                 forceOn = true
+            }
+        }
+    }
+
+    // Probes three points along the path ahead in the body grid (last step's bodies) and pushes sideways, away
+    // from any body found there; nearer probes push harder.
+    private fun dodgeAhead(arena: Arena, me: Snake) {
+        val b = arena.bodies
+        val cx = cos(me.heading)
+        val cy = sin(me.heading)
+        val look = me.speed * Tune.SHARP_LOOKAHEAD + me.radius * 2f
+        val room = me.radius * 1.6f
+        for (step in 1..3) {
+            val f = look * step / 3f
+            val px = me.hx + cx * f
+            val py = me.hy + cy * f
+            b.forEachNear(px, py, room + b.widest) { k ->
+                val o = b.owner[k]
+                if (o != null && o !== me && o.alive && !o.guarded) {
+                    val lim = room + b.pr[k]
+                    val dx = px - b.px[k]
+                    val dy = py - b.py[k]
+                    val d2 = dx * dx + dy * dy
+                    if (d2 < lim * lim) {
+                        // Which side of our path the body sits on; swerve to the other side.
+                        val side = -cy * (b.px[k] - me.hx) + cx * (b.py[k] - me.hy)
+                        val away = if (side > 0f) -1f else 1f
+                        val s = (1f - sqrt(d2) / lim) * Tune.SHARP_PUSH / step
+                        forceX += -cy * away * s
+                        forceY += cx * away * s
+                        forceOn = true
+                    }
+                }
             }
         }
     }
@@ -329,7 +380,7 @@ class Pilot(private val rng: Random) {
     private fun fleeRedZone(arena: Arena, me: Snake) {
         val z = arena.redZone
         if (!z.showing) return
-        if (kind == Kind.GLUTTON && (z.phase == RedZone.Phase.WARN || z.left > GLUTTON_STAYS)) return
+        if (kind == Kind.GLUTTON && !sharp && (z.phase == RedZone.Phase.WARN || z.left > GLUTTON_STAYS)) return
         val dx = me.hx - z.x
         val dy = me.hy - z.y
         val d = sqrt(dx * dx + dy * dy)
