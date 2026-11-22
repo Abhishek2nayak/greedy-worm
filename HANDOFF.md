@@ -1,8 +1,116 @@
 # Handoff: Greedy Worm sessions (latest 2026-11-22)
 
 Android Kotlin snake .io game. Repo: `~/Desktop/greedy-worm`, branch `perf/game-loop-optimizations`.
+Also: Godot 4.x prototype on branch `feat/godot-snake-game`.
 
-## Latest session (2026-11-22), all uncommitted: start here
+## Latest session (2026-11-22d): faithful Godot rewrite — START HERE
+
+User decision: migrate fully to Godot (branch `feat/godot-snake-game`) and make it play and look exactly like the
+Kotlin game. Codex's port drifted from Kotlin, so it was replaced (backup: `work/godot-snake-codex-backup-2026-11-22.tgz`).
+
+**Architecture (godot-snake/):**
+- `native/` — C++ GDExtension `WormSim` (godot-cpp, scons). `src/sim.{h,cpp}` is a line-for-line port of Kotlin
+  `sim/` (Tune, Snake, Pilot, Pantry, BodyIndex, Feed, Zone, RedZone, Arena). User chose C++ because the same sim in
+  GDScript cost 17 ms/step; native is 0.3 ms. `src/worm_sim.cpp` exposes packed-array getters + hue tools.
+  Build: `cd godot-snake/native && PATH=$HOME/.local/bin:$PATH scons platform=linux target=template_debug custom_api_file=extension_api.json`
+  and for Android `platform=android arch=arm64|arm32|x86_64 target=template_release ndk_version=27.1.12297006`
+  (ANDROID_HOME=~/Android/Sdk). Libs land in `godot-snake/bin/`; Gradle copies the release ones into jniLibs.
+- `sim/` — GDScript data mirrors for drawing only: Tune (+math), Look catalog (all 46 + wild), Perk, Treat, Aura, enums.
+- `game/` — painters ported from Kotlin `paint/` + `stage/`: SnakeArt, WormFace, SkinSprites (tube mesh), GlowFx
+  (additive layers), SnakePainter/SnakeSlot, PelletPainter, FloorPainter, Popups, Overlay (HUD), WormView (camera,
+  BASE_SPAN 460), SteerPad, Score, Fonts (Space Grotesk pulled from the phone — the font Kotlin showed there).
+- `app/game.gd` autoload `Game` — Profile/Daily/Spin/Sfx/Music port. On Android it reads/writes the SAME
+  SharedPreferences keys (`greedy_profile`) via the `WormAndroid` plugin (GodotGameActivity), so saves carry over.
+  Desktop: `user://greedy_profile.cfg` (or env GREEDY_WORM_SAVE).
+- `app/play.gd` — ArenaSurface + PlayActivity port (60 Hz fixed step, pause/revive/summary cards).
+- `ui/` — `drawable.gd` renders Kotlin drawables converted by `tools/convert_drawables.py` (shapes→JSON, vectors→SVG,
+  9-patch→PNG in assets/ui); DButton/DPanel/UI helpers in dp (density 400 → 2.5 px/dp).
+- `assets/res/` = copy of `app/src/main/res/drawable-nodpi` (same names as Kotlin R.drawable).
+- Test hooks: `GREEDY_SHOT=out.png,secs` saves a frame and quits; `tools/tests/check_scripts.gd` parses every script;
+  `tools/tests/bench_sim.gd` benchmarks the sim.
+
+**Done:** sim port, in-game rendering + HUD + pause/revive/summary (desktop screenshot matches Kotlin closely).
+**Next:** Home screen, mode sheet, Skins (Explore/My Skins/Glow FX/Backgrounds/Free + detail + Studio), Daily Spin,
+Challenges, Settings, Shop, splash. Reference screenshots of every Kotlin screen were taken from a `.kotlinref`
+build (still installed on the phone as com.greedyworm.snakebattle.kotlinref).
+Old `tools/test_godot.py` + `tools/tests/godot_migration.gd` test Codex's code and are obsolete.
+
+## Latest session (2026-11-22c): review of Codex's Godot work — START HERE
+
+Codex took the Godot port much further than the 22b notes below say (those are now stale):
+- `godot-snake/` is a full port of the game (~3.5k lines of GDScript): 3 modes (Classic with boss and red zone,
+  Time Rush 180 s, Zone Royale), 150-170 bots, painted and tube skins, perks and treats, revive (300 coins or an ad),
+  lobby (skins, floors, glow, studio, shop, spin, gift, daily), plus saves.
+- **The Android app now launches Godot.** `GodotGameActivity` (Godot as an AAR, `org.godotengine:godot:4.7.2.stable`)
+  replaces the launcher. `.SplashActivity` is now an activity-alias pointing to it. The `WormAndroid` plugin bridges
+  coins, profile, ads, billing and privacy to the existing Kotlin `Profile`/`Ads`/`PlayStore`. On first run it
+  migrates the old profile from `legacy()`.
+  The Kotlin game activities are still compiled but unreachable. versionCode is 10 / 1.3.0.
+- Gradle runs `exportGodotGame` (headless `--export-pack`) before every build. `GODOT_BIN` or `~/tools/godot/...`.
+- `python3 tools/test_godot.py` → 29 checks, all pass. `./gradlew :app:assembleDebug` builds.
+  Installed on the phone (`.debug` package) and played a round: it runs.
+- Fixed this session: tube skins spammed "Invalid polygon data, triangulation failed" every frame
+  (`snake_renderer.gd::_tube` used `draw_polygon` per quad). The whole tube is now one triangle mesh via
+  `RenderingServer.canvas_item_add_triangle_array`. 0 errors in logcat.
+
+Open problems / pending user decisions:
+- Godot lobby and HUD use the default Godot theme (plain buttons/labels). That is a big step down from the Kotlin
+  Home/Skins/HUD design the user approved.
+- APK size: debug APK is 376 MB, because `libgodot_android.so` is ~72-84 MB for each of 4 ABIs and the old Kotlin `res/`
+  (27 MB) still ships. The AAB is 165 MB. Play splits by ABI, so the download is smaller, but x86/x86_64 could be dropped.
+- None of the "LBS-level" upgrades (bone chain, eating bulge, shader FX) exist yet. The renderer is a straight port of
+  the Kotlin sprite drawing.
+
+## Session (2026-11-22b): Godot migration + skin prompts
+
+### Committed (755d534 on `perf/game-loop-optimizations`)
+- Jungle-python (Look 44) + sapphire-scale skins with LBS-style compact heads
+- PixelLab prompts rewritten: "Smooth 3D cartoon render, NOT pixel art, 1024x1024"
+- Head prompt fixed: "rounded front end of a sausage, NOT a lollipop" — user was frustrated with earlier pixel-art and lollipop-head outputs
+- Prep script: jungle-python added to TUBE dict
+- Game tuning: sharper bots, fatter worms, glow FX, floor painter updates
+
+### Godot prototype (branch `feat/godot-snake-game`, uncommitted)
+User wants to migrate the game to Godot for LBS-level smooth animations (bone chain, eating stretch, shader effects). Godot is free/open-source.
+
+**Setup:** Godot 4.7.2 at `~/tools/godot/Godot_v4.7.2-stable_linux.x86_64`. Android export templates installed at `~/.local/share/godot/export_templates/4.7.2.stable/`. Android SDK, JDK 17, debug keystore all configured in `~/.config/godot/editor_settings-4.7.tres`.
+
+**Project:** `godot-snake/` — 20 files, ~2600 lines of GDScript, built by 3 parallel Sonnet agents then integrated:
+
+| System | Key files | What it does |
+|---|---|---|
+| Core | `project.godot`, `tune.gd`, `game_manager.gd` | Godot 4.3 project config (1080x1920 portrait), all constants ported from Tune.kt, save/load |
+| Snake | `snake.gd`, `snake_renderer.gd`, `snake.tscn` | Trail ring-buffer body (ported from Snake.kt), circle rendering with eyes, sprint glow |
+| Arena | `arena.gd`, `pantry.gd`, `collision_system.gd`, `food_renderer.gd` | Circular arena (radius 3000 for testing, original 15000), 32K food spatial grid, collision |
+| AI Bots | `pilot.gd`, `nicknames.gd` | 3 personality types, 30% sharp bots, ported from Pilot.kt |
+| UI | `main.gd`, `main.tscn`, hud/menu/game_over/touch_input | HUD with minimap, touch steering, sprint button, main menu, game over |
+| Export | `export_presets.cfg` | Android debug APK export config |
+
+**Integration done by coordinator (me):**
+- Snake.gd: added `head_pos` property (was method), `body` as cached PackedVector2Array, `slim_girth`, `shielded`, `perished`, `pilot` properties, `position` sync in `advance()`
+- Arena.gd: origin-centered (was 15000,15000), fixed `pilot.steer(self, snake, dt)` call (was 2 args), added `bodies_near()`, `nearest_drop/loot/food()`, `random_food()`, `has_pellet()` for Pilot
+- Main.gd: full Arena integration with bot_factory, 25 bots, arena.step() in _process
+- Tune.gd: synced ARENA_RADIUS=3000, added TAIL_GROW/BOTS constants
+
+**NOT done yet — build & install:**
+- `export_presets.cfg` created but `godot --headless --export-debug` not run yet
+- User asked to build APK and install on phone — this is the immediate next task
+- Phone: ZD222HYLL9, IP was 192.168.1.7, adb at `~/Android/Sdk/platform-tools/adb`
+- Scan ports 30000-49999 to find wireless adb port, connect, then install
+
+**Known issues (untested):**
+- Code is structurally integrated but never run in Godot — expect runtime errors on first launch
+- Pantry.near() parameter name `rng` shadows RandomNumberGenerator — may cause Godot parse error
+- CollisionSystem.query() same `rng` parameter name issue
+- Arena.kill() sets `s.perished = true` but Snake's `perished` is a plain var, not synced with `alive`
+- Food worth values are placeholder (food=1, coin=1, flask=15, treat=8)
+- Arena radius is 3000 (small for testing), original game uses 15000
+
+### 4 more skins still pending (prompts ready in `art/PROMPTS_skin_screen.md`)
+- kala-naag (black snake), chain-link, narangi (orange), peela-saanp (yellow)
+- Pipeline: user generates art in PixelLab → copy to reference/outputs → prep script → compose cards → add Look + SkinSprites
+
+## Previous session (2026-11-22): start here for Android work
 
 Four fixes the user asked for after playing: tail pop, tube-skin overlap, mismatched skins, long tails.
 

@@ -22,17 +22,15 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}" />
 
-        <activity
-            android:name=".SplashActivity"
-            android:exported="true"
-            android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.Greedy.Play"
-            android:configChanges="keyboardHidden|orientation|screenSize">
+        <activity android:name=".GodotGameActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" android:theme="@style/Theme.Greedy.Play"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|density|screenLayout|uiMode|keyboard|navigation" />
+        <activity-alias android:name=".SplashActivity" android:targetActivity=".GodotGameActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <activity android:name=".SpinActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboardHidden|orientation|screenSize" />
 

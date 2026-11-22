@@ -19,8 +19,10 @@ android {
         applicationId = "com.greedyworm.snakebattle"
         minSdk = 24
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.2.5"
+        versionCode = 10
+        versionName = "1.3.0"
+        // The game's native simulation (godot-snake/native) is built for these; Godot's own library ships for the same.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // AdMob: release builds use the real IDs, debug builds Google's test IDs so taps never count.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-8461892248802427~6190962576"
         buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-8461892248802427/3895971729\"")
@@ -78,6 +80,7 @@ android {
 }
 
 dependencies {
+    implementation("org.godotengine:godot:4.7.2.stable")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.gms:play-services-ads:24.4.0")
@@ -86,3 +89,46 @@ dependencies {
     implementation("com.android.billingclient:billing:8.0.0")
     testImplementation("junit:junit:4.13.2")
 }
+
+// Package the same Godot resources for Gradle and Play builds.
+val godotProject = rootProject.file("godot-snake")
+val localEditor = file(System.getProperty("user.home")).resolve("tools/godot/Godot_v4.7.2-stable_linux.x86_64")
+val godotExecutable = providers.environmentVariable("GODOT_BIN")
+    .orElse(if (localEditor.canExecute()) localEditor.absolutePath else "godot")
+val godotArchive = layout.buildDirectory.file("godot/game.zip")
+val exportGame = tasks.register<Exec>("exportGodotGame") {
+    inputs.files(fileTree(godotProject) { exclude(".godot/**", "build/**", "native/**", "bin/**") })
+    outputs.file(godotArchive)
+    doFirst { godotArchive.get().asFile.parentFile.mkdirs() }
+    workingDir(godotProject)
+    commandLine(godotExecutable.get(), "--headless", "--import")
+    doLast {
+        project.exec {
+            workingDir(godotProject)
+            commandLine(godotExecutable.get(), "--headless", "--export-pack", "Android", godotArchive.get().asFile)
+        }
+    }
+}
+val godotAssets = tasks.register<Sync>("prepareGodotAssets") {
+    dependsOn(exportGame)
+    from({ zipTree(godotArchive.get()) })
+    into(layout.buildDirectory.dir("generated/godotAssets"))
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/godotAssets"))
+
+// The native simulation library, built by scons in godot-snake/native, packed per ABI under the name the
+// .gdextension file asks for.
+val wormsimLibs = tasks.register<Copy>("prepareWormSimLibs") {
+    val abis = mapOf("arm64" to "arm64-v8a", "arm32" to "armeabi-v7a", "x86_64" to "x86_64")
+    for ((arch, abi) in abis) {
+        from(godotProject.resolve("bin")) {
+            include("libwormsim.android.template_release.$arch.so")
+            into(abi)
+        }
+    }
+    into(layout.buildDirectory.dir("generated/wormsimLibs"))
+}
+android.sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/wormsimLibs"))
+tasks.named("preBuild") { dependsOn(wormsimLibs) }
+android.androidResources.ignoreAssetsPattern = "!.svn:!.git:!*~"
+tasks.named("preBuild") { dependsOn(godotAssets) }

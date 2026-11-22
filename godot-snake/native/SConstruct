@@ -1,0 +1,8 @@
+#!/usr/bin/env python
+# Builds the worm simulation GDExtension: scons platform=linux|android [arch=arm64|arm32|x86_64] target=template_debug|template_release
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src/"])
+sources = Glob("src/*.cpp")
+suffix = env["suffix"].replace(".dev", "").replace(".universal", "")
+lib = env.SharedLibrary("../bin/libwormsim{}{}".format(suffix, env["SHLIBSUFFIX"]), source=sources)
+Default(lib)

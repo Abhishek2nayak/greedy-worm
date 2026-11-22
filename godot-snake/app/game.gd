@@ -1,0 +1,524 @@
+extends Node
+## Autoload "Game": the player's profile, daily challenge, spin, sound and the Android bridge.
+## Port of ui/Profile.kt, ui/Daily.kt, ui/SpinRules.kt, audio/Sfx.kt and audio/Music.kt. On Android every value lives
+## in the same SharedPreferences ("greedy_profile") the Kotlin game used, so saves and purchases carry over untouched.
+
+const MAX_AD_COINS_PER_DAY := 5
+const AD_COIN_REWARD := 50
+const FREE_GIFT := 50
+const SPIN_REWARDS := [25, 50, 75, 100, 150, 200, 300, 500]
+const SAVE_PATH := "user://greedy_profile.cfg"
+enum Cue { MUNCH, COIN, MEGA, TAKEDOWN, FALL, TAP, ARRIVE, SUMMARY }
+const CUE_FILE := ["sfx_eat.ogg", "sfx_coin.ogg", "sfx_powerup.ogg", "sfx_kill.ogg", "sfx_die.ogg", "sfx_click.ogg", "sfx_spawn.wav", "sfx_results.ogg"]
+const MUNCH_GAP_MS := 670
+
+var android: Object = null
+var _cfg := ConfigFile.new()
+var _cues: Array[AudioStream] = []
+var _players: Array[AudioStreamPlayer] = []
+var _next_player := 0
+var _munch_until := 0
+var _music := AudioStreamPlayer.new()
+var _music_track := ""
+
+## Set by the mode sheet / results for the next round.
+var power_play := false
+
+
+func _ready() -> void:
+	if Engine.has_singleton("WormAndroid"):
+		android = Engine.get_singleton("WormAndroid")
+	else:
+		var path: String = OS.get_environment("GREEDY_WORM_SAVE")
+		_cfg.load(path if path != "" else SAVE_PATH)
+	for f in CUE_FILE:
+		_cues.append(load("res://assets/audio/" + f))
+	for i in 8:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_players.append(p)
+	add_child(_music)
+	_refresh_custom()
+	# Test hook: GREEDY_SHOT=path.png[,seconds] saves a frame and quits.
+	var shot := OS.get_environment("GREEDY_SHOT")
+	if shot != "":
+		var parts := shot.split(",")
+		var wait := float(parts[1]) if parts.size() > 1 else 6.0
+		get_tree().create_timer(wait).timeout.connect(func() -> void:
+			get_viewport().get_texture().get_image().save_png(parts[0])
+			get_tree().quit())
+
+
+# --- Storage (SharedPreferences keys) -------------------------------------------------------------------------
+
+func get_int(key: String, def := 0) -> int:
+	return android.getInt(key, def) if android else int(_cfg.get_value("p", key, def))
+
+
+func set_int(key: String, v: int) -> void:
+	if android:
+		android.putInt(key, v)
+	else:
+		_cfg.set_value("p", key, v)
+		_save()
+
+
+func get_bool(key: String, def := false) -> bool:
+	return android.getBool(key, def) if android else bool(_cfg.get_value("p", key, def))
+
+
+func set_bool(key: String, v: bool) -> void:
+	if android:
+		android.putBool(key, v)
+	else:
+		_cfg.set_value("p", key, v)
+		_save()
+
+
+func get_str(key: String, def := "") -> String:
+	return android.getString(key, def) if android else str(_cfg.get_value("p", key, def))
+
+
+func set_str(key: String, v: String) -> void:
+	if android:
+		android.putString(key, v)
+	else:
+		_cfg.set_value("p", key, v)
+		_save()
+
+
+func has_key(key: String) -> bool:
+	return android.has(key) if android else _cfg.has_section_key("p", key)
+
+
+func get_set(key: String) -> PackedStringArray:
+	if android:
+		return android.getStringSet(key)
+	return PackedStringArray(_cfg.get_value("p", key, []))
+
+
+func _save() -> void:
+	var path: String = OS.get_environment("GREEDY_WORM_SAVE")
+	_cfg.save(path if path != "" else SAVE_PATH)
+
+
+# --- Profile ---------------------------------------------------------------------------------------------------
+
+var nickname: String:
+	get: return get_str("nickname", "")
+	set(v): set_str("nickname", v.strip_edges().substr(0, 16))
+
+var coins: int:
+	get: return get_int("coins", 0)
+	set(v): set_int("coins", maxi(0, v))
+
+var sound_on: bool:
+	get: return get_bool("sound", true)
+	set(v): set_bool("sound", v)
+
+var music_on: bool:
+	get: return get_bool("music", sound_on)
+	set(v):
+		set_bool("music", v)
+		if v:
+			play_music(_music_track)
+		else:
+			_music.stop()
+
+var mode: int:
+	get: return get_int("mode", 0)
+	set(v): set_int("mode", v)
+
+var no_ads: bool:
+	get: return get_bool("no_ads", false)
+
+var best_kills: int:
+	get: return get_int("best_kills", 0)
+	set(v): set_int("best_kills", v)
+
+var has_best_kills: bool:
+	get: return has_key("best_kills")
+
+var best_length: int:
+	get: return get_int("best_length", 0)
+	set(v): set_int("best_length", v)
+
+var takedowns: int:
+	get: return get_int("takedowns", 0)
+	set(v): set_int("takedowns", v)
+
+var rounds: int:
+	get: return get_int("rounds", 0)
+	set(v): set_int("rounds", v)
+
+var xp: int:
+	get: return get_int("xp", 0)
+
+
+func display_name() -> String:
+	var n := nickname
+	return n if n != "" else "Player"
+
+
+func _owned() -> Array:
+	var out := []
+	for part in get_str("owned_looks", "").split(","):
+		if part.is_valid_int():
+			out.append(int(part))
+	return out
+
+
+func owns(look: Look) -> bool:
+	return look.price == 0 or _owned().has(look.id)
+
+
+func buy(look: Look) -> bool:
+	if owns(look):
+		return true
+	if coins < look.price:
+		return false
+	coins -= look.price
+	var list := _owned()
+	list.append(look.id)
+	set_str("owned_looks", ",".join(list.map(func(i): return str(i))))
+	return true
+
+
+var look_id: int:
+	get:
+		var look := Look.by_id(get_int("look", Look.STARTER_ID))
+		var offered := look.id == Look.CUSTOM_ID or Look.READY.has(look.id)
+		return look.id if offered and owns(look) else Look.STARTER_ID
+	set(v): set_int("look", v)
+
+
+## The Studio worm's parts, or empty when there is none: [head, body, tail, hue].
+func kitbash() -> Array:
+	if get_int("kit_body", -1) < 0:
+		return []
+	return [get_int("kit_head", 0), get_int("kit_body", 0), get_int("kit_tail", 0), get_int("kit_hue", -1)]
+
+
+func set_kitbash(head: int, body: int, tail: int, hue: int) -> void:
+	set_int("kit_head", head)
+	set_int("kit_body", body)
+	set_int("kit_tail", tail)
+	set_int("kit_hue", hue)
+	_refresh_custom()
+
+
+func _refresh_custom() -> void:
+	var k := kitbash()
+	if k.is_empty():
+		Look.set_custom(32, 32, 32, -1)
+		Look.custom.kitbash = []
+	else:
+		Look.set_custom(k[0], k[1], k[2], k[3])
+
+
+var floor_key: String:
+	get:
+		var k := get_str("arena_background", "CLASSIC")
+		return k if FloorPainter.FLOORS.has(k) and owns_floor(k) else "CLASSIC"
+
+
+func owns_floor(k: String) -> bool:
+	var f: Array = FloorPainter.FLOORS.get(k, [])
+	if f.is_empty():
+		return false
+	return f[2] == 0 or get_bool("owns_bg_" + k, false) or (k == "CIRCUIT" and get_bool("owns_circuit", false))
+
+
+func equip_floor(k: String) -> bool:
+	if not owns_floor(k):
+		var price: int = FloorPainter.FLOORS[k][2]
+		if coins < price:
+			return false
+		coins -= price
+		set_bool("owns_bg_" + k, true)
+	set_str("arena_background", k)
+	return true
+
+
+var aura: int:
+	get:
+		var a := Aura.by_name(get_str("aura", "NONE"))
+		return a if owns_aura(a) else Aura.NONE
+	set(v): set_str("aura", Aura.KEY[v])
+
+
+func owns_aura(a: int) -> bool:
+	return Aura.PRICE[a] == 0 or get_bool("owns_aura_" + Aura.KEY[a], false)
+
+
+func equip_aura(a: int) -> bool:
+	if not owns_aura(a):
+		if coins < Aura.PRICE[a]:
+			return false
+		coins -= Aura.PRICE[a]
+		set_bool("owns_aura_" + Aura.KEY[a], true)
+	aura = a
+	return true
+
+
+func add_xp(amount: int) -> void:
+	set_int("xp", maxi(0, xp + amount))
+
+
+static func xp_to_next(level: int) -> int:
+	return 1000 + (level - 1) * 250
+
+
+## [level, xp inside the level]
+func level_and_rest() -> Array:
+	var lv := 1
+	var left := xp
+	while left >= xp_to_next(lv):
+		left -= xp_to_next(lv)
+		lv += 1
+	return [lv, left]
+
+
+static func round_xp(length: int, kills: int) -> int:
+	return length / 10 + kills * 100 + 50
+
+
+static func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+static func day_stamp(offset_days := 0) -> int:
+	var t := Time.get_unix_time_from_system() + offset_days * 86400
+	var d := Time.get_datetime_dict_from_unix_time(int(t + Time.get_time_zone_from_system().bias * 60))
+	return d.year * 10000 + d.month * 100 + d.day
+
+
+var can_claim_gift: bool:
+	get: return get_str("gift_date", "") != today()
+
+
+func claim_gift() -> bool:
+	if not can_claim_gift:
+		return false
+	set_str("gift_date", today())
+	coins += FREE_GIFT
+	return true
+
+
+var can_spin: bool:
+	get: return day_stamp() > get_int("spin_day", 0)
+
+var spin_pending: bool:
+	get: return get_bool("spin_pending", false)
+
+var last_spin_index: int:
+	get: return clampi(get_int("spin_index", 0), 0, 7)
+
+
+## Credits and records the spin before its animation; returns the slot index or -1.
+func claim_spin() -> int:
+	if not can_spin or spin_pending:
+		return -1
+	var index := randi() % SPIN_REWARDS.size()
+	set_int("spin_day", day_stamp())
+	set_int("spin_index", index)
+	set_bool("spin_pending", true)
+	coins += SPIN_REWARDS[index]
+	return index
+
+
+func acknowledge_spin() -> void:
+	set_bool("spin_pending", false)
+
+
+func next_spin_seconds() -> int:
+	var now := Time.get_datetime_dict_from_system()
+	return maxi(0, 86400 - (now.hour * 3600 + now.minute * 60 + now.second))
+
+
+var ad_coins_watched_today: int:
+	get: return get_int("ad_coin_count", 0) if get_str("ad_coin_date", "") == today() else 0
+
+var can_watch_ad_for_coins: bool:
+	get: return ad_coins_watched_today < MAX_AD_COINS_PER_DAY
+
+
+func record_ad_coin_watch() -> void:
+	var count := ad_coins_watched_today
+	set_str("ad_coin_date", today())
+	set_int("ad_coin_count", count + 1)
+
+
+# --- Daily challenge (ui/Daily.kt) -----------------------------------------------------------------------------
+
+enum DailyKind { LENGTH, TAKEDOWNS, ROUNDS, COINS, TIME_RUSH_TOP, ZONE_TOP, BOSS }
+const DAILY_BASE := 100
+const DAILY_STREAK_BONUS := 20
+const DAILY_STREAK_CAP := 5
+
+
+func _daily_roll() -> void:
+	var d := day_stamp()
+	if get_int("daily_date", 0) == d:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = d * 31 + 7
+	var kind := rng.randi() % 7
+	var target := 1
+	match kind:
+		DailyKind.LENGTH: target = [3000, 5000, 10000][rng.randi() % 3]
+		DailyKind.TAKEDOWNS: target = [3, 5, 8][rng.randi() % 3]
+		DailyKind.ROUNDS: target = [3, 5][rng.randi() % 2]
+		DailyKind.COINS: target = [20, 40][rng.randi() % 2]
+		DailyKind.TIME_RUSH_TOP, DailyKind.ZONE_TOP: target = [10, 20][rng.randi() % 2]
+	set_int("daily_date", d)
+	set_int("daily_kind", kind)
+	set_int("daily_target", target)
+	set_int("daily_progress", 0)
+	set_bool("daily_done", false)
+
+
+func daily_task() -> Array:
+	_daily_roll()
+	return [get_int("daily_kind", 0), get_int("daily_target", 1)]
+
+
+func daily_progress() -> int:
+	_daily_roll()
+	return get_int("daily_progress", 0)
+
+
+func daily_done() -> bool:
+	_daily_roll()
+	return get_bool("daily_done", false)
+
+
+func daily_streak() -> int:
+	var last := get_int("daily_last_done", 0)
+	return get_int("daily_streak", 0) if last == day_stamp() or last == day_stamp(-1) else 0
+
+
+func daily_reward() -> int:
+	return DAILY_BASE + mini(DAILY_STREAK_CAP, daily_streak()) * DAILY_STREAK_BONUS
+
+
+func daily_goal(task: Array) -> int:
+	return 1 if task[0] == DailyKind.TIME_RUSH_TOP or task[0] == DailyKind.ZONE_TOP else task[1]
+
+
+static func daily_text(task: Array) -> String:
+	var t: int = task[1]
+	match task[0]:
+		DailyKind.LENGTH: return "Reach %s length" % Score.indian(t)
+		DailyKind.TAKEDOWNS: return "Take down %d worms" % t
+		DailyKind.ROUNDS: return "Play %d rounds" % t
+		DailyKind.COINS: return "Collect %d coins" % t
+		DailyKind.TIME_RUSH_TOP: return "Finish Time Rush in the top %d" % t
+		DailyKind.ZONE_TOP: return "Place top %d in Zone Royale" % t
+		_: return "Take down a boss"
+
+
+## Counts a finished round (RunSummary dictionary) toward today's challenge; the coins earned if it completed it.
+func daily_record(s: Dictionary) -> int:
+	_daily_roll()
+	if get_bool("daily_done", false):
+		return 0
+	var task := daily_task()
+	var before := get_int("daily_progress", 0)
+	var now := before
+	match task[0]:
+		DailyKind.LENGTH: now = maxi(before, Score.of(float(s.length)))
+		DailyKind.TAKEDOWNS: now = before + s.takedowns
+		DailyKind.ROUNDS: now = before + 1
+		DailyKind.COINS: now = before + s.coins
+		DailyKind.TIME_RUSH_TOP: now = 1 if s.mode == Arena.Mode.TIME_RUSH and s.finished and s.rank <= task[1] else before
+		DailyKind.ZONE_TOP: now = 1 if s.mode == Arena.Mode.ZONE_ROYALE and s.rank <= task[1] else before
+		DailyKind.BOSS: now = before + s.bosses
+	set_int("daily_progress", now)
+	if now < daily_goal(task):
+		return 0
+	var pay := daily_reward()
+	var streak := get_int("daily_streak", 0) + 1 if get_int("daily_last_done", 0) == day_stamp(-1) else 1
+	set_bool("daily_done", true)
+	set_int("daily_streak", streak)
+	set_int("daily_last_done", day_stamp())
+	return pay
+
+
+# --- Sound -----------------------------------------------------------------------------------------------------
+
+func play(cue: int, volume := 1.0) -> void:
+	if not sound_on or DisplayServer.get_name() == "headless":
+		return
+	var p := _players[_next_player]
+	_next_player = (_next_player + 1) % _players.size()
+	p.stream = _cues[cue]
+	p.volume_db = linear_to_db(maxf(volume, 0.001))
+	p.play()
+
+
+func munch(volume: float) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _munch_until:
+		return
+	_munch_until = now + MUNCH_GAP_MS
+	play(Cue.MUNCH, volume)
+
+
+func click() -> void:
+	play(Cue.TAP, 0.6)
+
+
+## Starts a looping track ("home" or "game") unless music is off.
+func play_music(track: String, volume := 0.35) -> void:
+	_music_track = track
+	if track == "" or not music_on or DisplayServer.get_name() == "headless":
+		_music.stop()
+		return
+	var path := "res://assets/audio/music_%s.ogg" % track
+	if _music.playing and _music.stream and _music.stream.resource_path == path:
+		return
+	var s := load(path) as AudioStreamOggVorbis
+	s.loop = true
+	_music.stream = s
+	_music.volume_db = linear_to_db(volume)
+	_music.play()
+
+
+func pause_music(paused: bool) -> void:
+	_music.stream_paused = paused
+
+
+# --- Android services ------------------------------------------------------------------------------------------
+
+var ad_busy := false
+
+
+func ad_ready(kind: String) -> bool:
+	return android != null and android.adReady(kind)
+
+
+## Shows a rewarded ("revive", "power") or break ad; true when the reward was earned.
+func watch_ad(kind: String) -> bool:
+	if android == null or ad_busy:
+		return false
+	ad_busy = true
+	android.requestAd(kind)
+	while android.getAdResult() == 0:
+		await get_tree().create_timer(0.15).timeout
+	ad_busy = false
+	return android.getAdResult() > 0
+
+
+func round_break() -> void:
+	if android != null and not no_ads:
+		await watch_ad("break")
+
+
+func set_banner(show: bool) -> void:
+	if android:
+		android.setBanner(show)
+
+
+func haptic() -> void:
+	Input.vibrate_handheld(60)
