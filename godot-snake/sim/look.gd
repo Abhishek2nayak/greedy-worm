@@ -84,7 +84,7 @@ func color_at(i: int, count: int) -> Color:
 
 const CUSTOM_ID := 100
 const STARTER_ID := 32
-const READY := [32, 33, 31, 36, 44, 45, 40, 43]
+const READY := [32, 46, 33, 31, 36, 44, 45, 40, 43]
 const BOSS_LOOKS := [40, 43, 44, 45, 36]
 const WILD := [0xFFFF6B6B, 0xFFFFA94D, 0xFFFFD43B, 0xFF8CE99A, 0xFF38D9A9, 0xFF4DABF7, 0xFF748FFC, 0xFFDA77F2,
 	0xFFF783AC, 0xFFE9ECEF, 0xFF495057, 0xFF20C997]
@@ -186,6 +186,7 @@ static func _build() -> void:
 		make(43, "Astro Mech", [0xFFE8ECF2, 0xFF3DE8FF], F, {"marks": Marks.NONE, "accent": 0xFF3DE8FF, "price": 4000, "snout": 1.41}),
 		make(44, "Jungle Python", [0xFF6B7D3A, 0xFFD4B86A], F, {"marks": Marks.DIAMONDS, "accent": 0xFFF0E8C8, "price": 2500, "snout": 0.61}),
 		make(45, "Sapphire Scale", [0xFF1B3FC8, 0xFF2E86F0], F, {"marks": Marks.SCALES, "accent": 0xFF8FD2FF, "price": 3000}),
+		make(46, "Tiffin Titan", [0xFF19C3C0, 0xFFE8731C, 0xFFE8283C], B, {"band": 2, "marks": Marks.NONE, "accent": 0xFFE6E8F0, "price": 3500}),
 	]
 	_all = L
 	custom = make(CUSTOM_ID, "My Worm", [0xFFB54BFF, 0xFF1FA2FF], F, {"marks": Marks.NONE, "tube": true})

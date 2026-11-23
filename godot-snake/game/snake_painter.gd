@@ -10,16 +10,18 @@ const SPARK_MIN_PX := 7.0
 const GHOST_POINTS := 64
 const GHOST_LIFE := 0.5
 const PREVIEW_SEED := 7
+const SHADOW_ALPHA := 0.28
 const CROWN_GOLD := Color8(0xFF, 0xC8, 0x3D)
 const CROWN_BAND := Color8(0xE8, 0x9A, 0x1C)
 const CROWN_EDGE := Color8(0x3A, 0x24, 0x00)
 const CROWN_GLOW := Color(1.0, 0xD5 / 255.0, 0x4F / 255.0, 0x40 / 255.0)
 
 var quality := 1
+var motion := WormMotion.new()
 
 
 func prepare(slot: SnakeSlot, look: Look, body: PackedFloat32Array, length: int, radius: float, v: WormView, sprint_glow: float,
-		heading: float, aim: float, alive_for: float, seed: int, aura: int) -> bool:
+		heading: float, aim: float, alive_for: float, seed: int, aura: int, m: WormMotion.State = null) -> bool:
 	if length < 2:
 		return false
 	var r := radius
@@ -58,7 +60,10 @@ func prepare(slot: SnakeSlot, look: Look, body: PackedFloat32Array, length: int,
 	if slot.idx[n - 1] != length - 1:
 		slot.xs[n] = v.sx(lx); slot.ys[n] = v.sy(ly); slot.rs[n] = rs_px; slot.idx[n] = length - 1
 		n += 1
+	WormMotion.swell(m, n, slot.rs, slot.idx)
 	_setup(slot, look, length, n, sprint_glow, heading, aim, alive_for, seed, aura)
+	slot.motion = m
+	slot.dead_for = -1.0
 	return true
 
 
@@ -76,12 +81,13 @@ func _setup(slot: SnakeSlot, look: Look, total: int, n: int, sprint_glow: float,
 	var r0 := slot.rs[0]
 	var worn := aura != Aura.NONE
 	var shine := PackedColorArray()
+	slot.rigged = TiffinRig.is_rigged(look) and r0 >= SPRITE_MIN_PX
 	if r0 >= GLOW_MIN_PX:
-		shine = Aura.palette(aura) if worn else SkinSprites.glow(look)
+		shine = Aura.palette(aura) if worn else (TiffinRig.GLOW if TiffinRig.is_rigged(look) else SkinSprites.glow(look))
 	slot.shine = shine
 	slot.show_sparks = not shine.is_empty() and r0 >= SPARK_MIN_PX and (not worn or Aura.SPARKS[aura])
-	slot.pieces = SkinSprites.get_set(look) if r0 >= SPRITE_MIN_PX else null
-	slot.plain = slot.pieces == null
+	slot.pieces = SkinSprites.get_set(look) if r0 >= SPRITE_MIN_PX and not slot.rigged else null
+	slot.plain = slot.pieces == null and not slot.rigged
 
 
 func draw_glow(c: CanvasItem, s: SnakeSlot) -> void:
@@ -99,10 +105,16 @@ func draw_body(c: CanvasItem, s: SnakeSlot) -> void:
 	if s.n < 2:
 		return
 	SnakeArt.quality = quality
-	if s.pieces != null:
+	_shadow(c, s)
+	var hop := s.motion.hop if s.motion != null else 0.0
+	if s.rigged:
+		TiffinRig.body(c, s.n, s.xs, s.ys, s.rs, s.idx, s.time, s.sprint_glow)
+		TiffinRig.head(c, s.xs[0], s.ys[0], s.rs[0], s.heading, s.aim, s.time, s.motion, s.dead_for)
+	elif s.pieces != null:
 		SnakeArt.underlay(c, s.look, s.total, s.n, s.xs, s.ys, s.rs, s.sprint_glow, s.idx)
 		SkinSprites.body(c, s.pieces, s.n, s.xs, s.ys, s.rs, s.idx)
-		SkinSprites.head(c, s.pieces, s.xs[0], s.ys[0], s.rs[0], s.heading)
+		# Every bite makes the head pop a little.
+		SkinSprites.head(c, s.pieces, s.xs[0], s.ys[0], s.rs[0] * (1.0 + 0.07 * hop), s.heading)
 	else:
 		SnakeArt.body(c, s.look, s.total, s.n, s.xs, s.ys, s.rs, s.idx, s.sprint_glow, s.time)
 		SnakeArt.head(c, s.look, s.total, s.xs[0], s.ys[0], s.rs[0], s.heading, s.aim, s.time, s.seed, s.sprint_glow)
@@ -121,6 +133,22 @@ func draw_body(c: CanvasItem, s: SnakeSlot) -> void:
 		var bob := sin(s.time * 3.0) * k * 0.12
 		var lift := sr * 2.1 + tag_size + k * 0.4 if named else sr * 1.9
 		crown(c, s.head_screen.x, s.head_screen.y - lift + bob, k)
+
+
+## A soft shadow under the worm, a little down and right of it (light from the top-left), so it stands on the floor.
+func _shadow(c: CanvasItem, s: SnakeSlot) -> void:
+	var r := s.rs[0]
+	if r < 4.0:
+		return
+	var off := Vector2(r * 0.22, r * 0.38)
+	var pts := PackedVector2Array()
+	pts.resize(s.n)
+	for k in s.n:
+		pts[k] = Vector2(s.xs[k], s.ys[k]) + off
+	var col := Color(0, 0, 0, SHADOW_ALPHA * s.modulate.a)
+	c.draw_polyline(pts, col, r * 2.0)
+	Art.circle(c, pts[0].x, pts[0].y, r * 1.1, col)
+	Art.circle(c, pts[s.n - 1].x, pts[s.n - 1].y, r, col)
 
 
 func _bubble(c: CanvasItem, s: SnakeSlot) -> void:
@@ -232,6 +260,8 @@ func prepare_ghosts(slots: Array, v: WormView) -> int:
 		for k in g.wx.size():
 			slot.xs[k] = v.sx(g.wx[k]); slot.ys[k] = v.sy(g.wy[k]); slot.rs[k] = g.wr[k] * v.scale * swell; slot.idx[k] = g.part[k]
 		_setup(slot, g.look, g.total, g.wx.size(), 0.0, g.heading, g.heading, 0.5, g.seed, Aura.NONE)
+		slot.motion = null
+		slot.dead_for = g.age
 		slot.bubble = false
 		slot.name_text = ""
 		slot.crowned = false
@@ -251,6 +281,8 @@ func preview(slot: SnakeSlot, look: Look, pts: PackedVector2Array, r: float, tim
 		slot.xs[k] = pts[k].x; slot.ys[k] = pts[k].y; slot.rs[k] = r; slot.idx[k] = k
 	var heading := (pts[0] - pts[1]).angle()
 	_setup(slot, look, count, count, 0.0, heading, heading, time, PREVIEW_SEED, aura)
+	slot.motion = null
+	slot.dead_for = -1.0
 	slot.bubble = false
 	slot.name_text = ""
 	slot.crowned = false

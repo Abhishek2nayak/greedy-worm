@@ -42,10 +42,10 @@ int random_treat(Rng &rng) {
 
 // --- Looks -----------------------------------------------------------------------------------------------------
 
-static const float SNOUTS[46] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0.9f, 0.73f, 0.4f, 0.9f, 0.53f, 0.9f, 0.32f, 0.9f, 0.53f, 0.9f, 0.9f, 1.16f, 1.41f, 0.61f, 0};
+static const float SNOUTS[47] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0.9f, 0.73f, 0.4f, 0.9f, 0.53f, 0.9f, 0.32f, 0.9f, 0.53f, 0.9f, 0.9f, 1.16f, 1.41f, 0.61f, 0, 0};
 float g_custom_snout = 0.0f;
-static const int READY[8] = {32, 33, 31, 36, 44, 45, 40, 43};
+static const int READY[9] = {32, 46, 33, 31, 36, 44, 45, 40, 43};
 const int BOSS_LOOKS[5] = {40, 43, 44, 45, 36};
 static const uint32_t WILD[12] = {0xFFFF6B6B, 0xFFFFA94D, 0xFFFFD43B, 0xFF8CE99A, 0xFF38D9A9, 0xFF4DABF7, 0xFF748FFC,
 	0xFFDA77F2, 0xFFF783AC, 0xFFE9ECEF, 0xFF495057, 0xFF20C997};
@@ -53,18 +53,18 @@ static const int WILD_MARKS[6] = {1, 1, 2, 3, 4, 0};
 
 float look_snout(int id) {
 	if (id == 100) return g_custom_snout;
-	return (id >= 0 && id < 46) ? SNOUTS[id] : 0.0f;
+	return (id >= 0 && id < 47) ? SNOUTS[id] : 0.0f;
 }
 
 LookRef look_by_id(int id) {
 	LookRef l;
-	l.id = (id == 100 || (id >= 0 && id < 46)) ? id : 0;
+	l.id = (id == 100 || (id >= 0 && id < 47)) ? id : 0;
 	l.snout = look_snout(l.id);
 	return l;
 }
 
 LookRef look_wild(Rng &rng) {
-	if (rng.next_float() < 0.35f) return look_by_id(READY[rng.next_int(8)]);
+	if (rng.next_float() < 0.35f) return look_by_id(READY[rng.next_int(9)]);
 	uint32_t a = WILD[rng.next_int(12)];
 	uint32_t b = WILD[rng.next_int(12)];
 	if (b == a) {

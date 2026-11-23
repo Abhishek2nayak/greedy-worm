@@ -88,9 +88,6 @@ class AndroidServices(godot: Godot, private val host: GodotGameActivity) : Godot
     @UsedByGodot
     fun privacyRequired(): Boolean = onUi { AdMobAds.privacyOptionsRequired(host) }
 
-    @UsedByGodot
-    fun coinAdReady(): Boolean = onUi { Ads.current.coinRewardReady && profile.canWatchAdForCoins }
-
     @Volatile private var adResult = 0
     private var banner: android.widget.FrameLayout? = null
 
@@ -110,7 +107,12 @@ class AndroidServices(godot: Godot, private val host: GodotGameActivity) : Godot
 
     @UsedByGodot
     fun adReady(kind: String): Boolean = onUi {
-        when (kind) { "revive" -> Ads.current.rewardReady; "power" -> Ads.current.powerRewardReady; else -> true }
+        when (kind) {
+            "revive" -> Ads.current.rewardReady
+            "power" -> Ads.current.powerRewardReady
+            "coins" -> Ads.current.coinRewardReady && profile.canWatchAdForCoins
+            else -> true
+        }
     }
 
     @UsedByGodot
@@ -126,16 +128,14 @@ class AndroidServices(godot: Godot, private val host: GodotGameActivity) : Godot
             when (kind) {
                 "revive" -> Ads.current.showReward(host, reward, close)
                 "power" -> Ads.current.showPowerReward(host, reward, close)
+                // The coins are paid here, natively, so the reward counts even if Godot is paused.
+                "coins" -> if (profile.canWatchAdForCoins) Ads.current.showCoinReward(host, {
+                    earned = true
+                    profile.recordAdCoinWatch()
+                    profile.coins += Profile.AD_COIN_REWARD
+                }, close) else adResult = -1
                 else -> Ads.current.roundBreak(host) { adResult = 1 }
             }
         }
-    }
-
-    @UsedByGodot
-    fun watchCoinAd() = host.runOnUiThread {
-        if (profile.canWatchAdForCoins) Ads.current.showCoinReward(host, {
-            profile.recordAdCoinWatch()
-            profile.coins += Profile.AD_COIN_REWARD
-        }, {})
     }
 }

@@ -1,0 +1,1 @@
+Put the ChatGPT PNGs here with the exact file names from CHATGPT_PROMPTS_tiffin_titan.md, then tell Claude "raw ready".

@@ -24,6 +24,11 @@ var shine := PackedColorArray()
 var show_sparks := false
 var pieces: SkinSprites.PieceSet
 var plain := true
+## Tiffin Titan and later rigged skins: drawn by their rig with a face that reacts.
+var rigged := false
+var motion: WormMotion.State
+## Seconds since this worm fell, for ghosts; -1 while alive.
+var dead_for := -1.0
 ## Extras drawn over the body in screen space.
 var bubble := false
 var bubble_left := 0.0
@@ -40,6 +45,8 @@ func _init(p: SnakePainter) -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow_layer.material = add
 	spark_layer.material = add
+	# Rigged bodies repeat their strip texture along the worm.
+	body_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(glow_layer)
 	add_child(body_layer)
 	add_child(spark_layer)

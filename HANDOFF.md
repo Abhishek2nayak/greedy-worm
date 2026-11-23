@@ -3,6 +3,50 @@
 Android Kotlin snake .io game. Repo: `~/Desktop/greedy-worm`, branch `perf/game-loop-optimizations`.
 Also: Godot 4.x prototype on branch `feat/godot-snake-game`.
 
+## Latest session (2026-11-23): all screens in Godot, floors, game over — START HERE
+
+Uncommitted on `feat/godot-snake-game`. Installed on the phone (`.debug`) and it opens Home with the real save.
+- **Screens** (built by Sonnet subagents, integrated): `app/splash.*` (main scene), `app/home.*` + `ui/home/` (arcade
+  lobby, mode sheet, Daily, Settings), `app/skins.*` + `ui/skins/` (Explore/My Skins/Studio/Glow FX/Backgrounds/Free/
+  detail), `app/shop.*` + `ui/shop/` (Coins/Offers/Free, `store_bridge.gd`), `app/spin.*` + `ui/spin/`. Test hooks:
+  GREEDY_SKINS_TAB / GREEDY_SKINS_DETAIL, GREEDY_SHOP_TAB, GREEDY_SPIN_RESET / GREEDY_SPIN_AUTO;
+  `tools/tests/{home_shots,skins_flow,shop_flow,game_over_shots}.gd`.
+- **Game over / revive** redesigned: `ui/game_over/` (medal, count-up, NEW BEST stamp, confetti, icon tiles,
+  revive ring). play.gd only calls `GameOverCard` / `ReviveCard`.
+- **Coin ads** go through `Game.watch_coin_ad()`; Kotlin `requestAd("coins")` pays natively (`watchCoinAd`/
+  `coinAdReady` removed). Callers must not add coins themselves.
+- `ui/worm_preview.gd` WormPreview: shared wiggling worm for menus. `ui/drawable.gd` gradient corners fixed.
+- **Floors:** `tools/prep_floor.py <name> [--crop] [--seam] [--flatten]` builds `assets/floors/<name>/` (floor,
+  normal, fx = mask/halo/height, points). `FloorPainter.ANIMATED`: LAVA (`lava_floor.gdshader`, embers) and new
+  LAGOON (`water_floor.gdshader`, caustics/foam, sparkles). Floor drawn in layers: floor_layer, tile_layer (shader),
+  rim_layer, ember_layer. Worms cast a soft shadow (`SnakePainter._shadow`).
+- **Skins plan (user approved direction):** 10 skins, 4 free, every snake (bots too) skinned. New skin prompts in
+  `art/PROMPTS_new_skins.md` (Kitsune, Van Devta, Shaitan, Frosty Penguin, Cutting Chai, Sone ka Ajgar): 4 images
+  each, shared face, round head = body width, seamless body strip. Not built yet: generic SkinRig from TiffinRig,
+  bots always skinned, free skins unlocked, Legend Bundle still lists old skins 9/19/30.
+- **Known:** the AdMob test banner on Home covers the bottom of "Watch Ad +50"; Power Play can't be tested on
+  desktop (no ads there).
+
+## Latest session (2026-11-22e): Tiffin Titan rig, strip bodies, gulps — START HERE
+
+User tested on desktop and said it "looks amazing". Uncommitted on `feat/godot-snake-game`.
+- **The .riv has no rig:** `app/reference/outputs/tiffin_titan/tiffin_titan.riv` holds only a `card` artboard plus
+  Rive's sample Watermark/Brandmark artboards; no state machine inputs. The `rive_ready/` PNGs (all on one 512 canvas)
+  are rigged natively instead.
+- **Tiffin Titan = Look 46** (GDScript `sim/look.gd` and C++ `SNOUTS[47]`/`READY[9]` in `native/src/sim.cpp`; Linux
+  lib rebuilt, **Android libs NOT rebuilt yet**: an interrupted scons run may have left partial output).
+  Every player is gifted and equipped it once (`Game._gift_tiffin`, flag `tiffin_gift`) until the Skins screen exists.
+- `game/tiffin_rig.gd`: face moods (idle+blink+roaming pupils, eat chomp + lid hop, boost brows + steam + lid rattle,
+  danger wide eyes + sweat + alert, dead X eyes + lid flies off), head same width as body (`HEAD_FIT` 0.9; user wants
+  head = body width). **Body is one bending textured strip** (`_strip`) from `assets/skins/tiffin_titan/body_strip.png`
+  built by `tools/build_tiffin_strip.py`; tail cap drawn last. Stamped rigid pieces gapped on turns / broke on gulps.
+- `game/worm_motion.gd`: per-worm animation memory: gulps (bulge sliding head→tail on every worm, from the `eaten`
+  delta) and moods. Danger = `play.gd::_in_danger` (only rigged looks).
+- Renderer switched to `gl_compatibility`, 2D MSAA removed (phone lag).
+- Test: `OUT=x.png godot --path godot-snake -s res://../tools/tests/tiffin_moods.gd` renders all moods + U-turn + gulp.
+- **Next:** render interpolation between 60 Hz sim steps (likely part of the phone lag); move other painted skins to
+  strip bodies; build Android libs + APK and test on phone; Home screen still missing (death → home.tscn error).
+
 ## Latest session (2026-11-22d): faithful Godot rewrite — START HERE
 
 User decision: migrate fully to Godot (branch `feat/godot-snake-game`) and make it play and look exactly like the

@@ -181,6 +181,10 @@ static func _shape(c: CanvasItem, spec: Dictionary, rect: Rect2, dp: float, tint
 		c.draw_polyline(pts, _color(spec.stroke.color) * tint, w, true)
 
 
+## Extra gradient rows laid through each corner band.
+const CORNER_ROWS := 10
+
+
 ## Rows of vertices across the shape so gradients (and their centre stop) come out right at any size.
 static func _fill(c: CanvasItem, spec: Dictionary, rect: Rect2, radii: Array, oval: bool, tint: Color) -> void:
 	var solid := spec.has("solid")
@@ -200,7 +204,21 @@ static func _fill(c: CanvasItem, spec: Dictionary, rect: Rect2, radii: Array, ov
 	var ys := PackedFloat32Array()
 	for i in rows + 1:
 		ys.append(rect.position.y + rect.size.y * i / rows)
-	# Exact rows at the ends of each corner so the outline stays round.
+	# Dense rows through the corner bands, so each round corner is many short steps instead of one straight wedge.
+	if not oval:
+		var top_r := maxf(radii[0], radii[1])
+		var bottom_r := maxf(radii[2], radii[3])
+		for i in range(1, CORNER_ROWS):
+			var f := float(i) / CORNER_ROWS
+			ys.append(rect.position.y + top_r * f * f)
+			ys.append(rect.end.y - bottom_r * f * f)
+	else:
+		for i in range(1, CORNER_ROWS):
+			var f := float(i) / CORNER_ROWS
+			ys.append(rect.position.y + rect.size.y * 0.25 * f * f)
+			ys.append(rect.end.y - rect.size.y * 0.25 * f * f)
+	ys.sort()
+	rows = ys.size() - 1
 	for y_i in ys.size():
 		var y := ys[y_i]
 		var sp := _span(rect, radii, oval, y)

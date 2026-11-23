@@ -20,6 +20,9 @@ var floor_painter: FloorPainter
 
 var world := Node2D.new()
 var floor_layer := Node2D.new()
+var tile_layer := Node2D.new()
+var rim_layer := Node2D.new()
+var ember_layer := Node2D.new()
 var pellet_layer := Node2D.new()
 var ghost_root := Node2D.new()
 var snake_root := Node2D.new()
@@ -48,7 +51,7 @@ var _banked := 0
 var _revived := false
 var _summary := {}
 var _revive_left := 0.0
-var _revive_timer_label: Label
+var _revive_card: ReviveCard
 var _player := PackedFloat32Array()
 
 
@@ -58,8 +61,17 @@ func _ready() -> void:
 	Engine.max_fps = 60
 	floor_painter = FloorPainter.new(Game.floor_key)
 	add_child(world)
-	floor_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	for layer in [floor_layer, pellet_layer, ghost_root, snake_root, popup_layer]:
+	tile_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	tile_layer.material = floor_painter.material
+	tile_layer.draw.connect(func() -> void: floor_painter.draw_tile(tile_layer, view))
+	rim_layer.draw.connect(func() -> void:
+		floor_painter.draw_rim(rim_layer, view)
+		overlay.zone_world(rim_layer, _frame, view))
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	ember_layer.material = add
+	ember_layer.draw.connect(func() -> void: floor_painter.draw_particles(ember_layer, view, Time.get_ticks_msec() / 1000.0))
+	for layer in [floor_layer, tile_layer, rim_layer, ember_layer, pellet_layer, ghost_root, snake_root, popup_layer]:
 		world.add_child(layer)
 	floor_layer.draw.connect(_draw_floor)
 	pellet_layer.draw.connect(func() -> void: pellets.draw(pellet_layer, sim, view, _heads))
@@ -105,6 +117,7 @@ func begin_round() -> void:
 	_last_beep = -1
 	pellets.clear()
 	painter.clear_ghosts()
+	painter.motion.clear()
 	overlay.reset()
 	pad.reset()
 	if Game.power_play:
@@ -159,8 +172,8 @@ func _process(delta: float) -> void:
 		_acc = 0.0
 	if _revive_left > 0.0 and cards.get_child_count() > 0:
 		_revive_left -= delta
-		if _revive_timer_label:
-			_revive_timer_label.text = str(ceili(maxf(_revive_left, 0.0)))
+		if _revive_card:
+			_revive_card.set_left(_revive_left)
 		if _revive_left <= 0.0 and not Game.ad_busy:
 			show_summary()
 	_render()
@@ -291,6 +304,7 @@ func _render() -> void:
 	var boss := sim.boss_id()
 	# Worms on screen, bots first and the player last so it is drawn on top.
 	var boxes := sim.alive_boxes()
+	painter.motion.begin_frame()
 	var used := 0
 	var order := PackedInt32Array()
 	var count := boxes.size() / 8
@@ -313,7 +327,9 @@ func _render() -> void:
 			continue
 		var slot := snake_slots[used]
 		var look := _look(i, int(st[22]))
-		if not painter.prepare(slot, look, sim.snake_body(i), int(st[8]), st[7], view, st[9], st[3], st[4], st[10], i, int(st[14])):
+		var scared := TiffinRig.is_rigged(look) and _in_danger(i, st, boxes)
+		var m := painter.motion.update(i, st[10], st[18], st[5], int(st[8]), st[7], st[9], scared)
+		if not painter.prepare(slot, look, sim.snake_body(i), int(st[8]), st[7], view, st[9], st[3], st[4], st[10], i, int(st[14]), m):
 			continue
 		used += 1
 		var sr := st[7] * view.scale
@@ -337,11 +353,35 @@ func _render() -> void:
 	for k in range(ghosts, ghost_slots.size()):
 		ghost_slots[k].visible = false
 	_build_frame(lead_ranking, lead, boss)
+	floor_painter.prepare(view)
 	floor_layer.queue_redraw()
+	tile_layer.queue_redraw()
+	rim_layer.queue_redraw()
+	if floor_painter.particles != "":
+		ember_layer.queue_redraw()
 	pellet_layer.queue_redraw()
 	popup_layer.queue_redraw()
 	hud.queue_redraw()
 	_place_gear()
+
+
+## True when worm `i` is about to run into another worm: a point a few radii ahead of its head lies inside the
+## other's box and that worm's head is close. Only rigged faces ask, to look scared.
+func _in_danger(i: int, st: PackedFloat32Array, boxes: PackedFloat32Array) -> bool:
+	var r := st[7]
+	var ax := st[1] + cos(st[3]) * r * 3.5
+	var ay := st[2] + sin(st[3]) * r * 3.5
+	var near := r * 16.0
+	for j in boxes.size() / 8:
+		var o := j * 8
+		if int(boxes[o]) == i:
+			continue
+		var pad_w := boxes[o + 3]
+		if ax < boxes[o + 4] - pad_w or ax > boxes[o + 5] + pad_w or ay < boxes[o + 6] - pad_w or ay > boxes[o + 7] + pad_w:
+			continue
+		if Vector2(boxes[o + 1] - st[1], boxes[o + 2] - st[2]).length() < near + boxes[o + 3] * 16.0:
+			return true
+	return false
 
 
 func _build_frame(ranking: PackedInt32Array, lead: int, boss: int) -> void:
@@ -392,8 +432,7 @@ func _build_frame(ranking: PackedInt32Array, lead: int, boss: int) -> void:
 
 
 func _draw_floor() -> void:
-	floor_painter.draw(floor_layer, view)
-	overlay.zone_world(floor_layer, _frame, view)
+	floor_painter.draw_back(floor_layer, view)
 
 
 func _draw_popups() -> void:
@@ -525,7 +564,7 @@ func _clear_cards() -> void:
 		c.queue_free()
 	_card_kind = ""
 	_revive_left = 0.0
-	_revive_timer_label = null
+	_revive_card = null
 
 
 func _card(width_dp: float, pad_dp: float) -> VBoxContainer:
@@ -549,28 +588,13 @@ func _pill(drawable: String, text: String, height_dp := 52.0, color := UI.TEXT_M
 func _offer_revive(s: Dictionary) -> void:
 	_clear_cards()
 	_card_kind = "revive"
-	var col := _card(380.0, 22.0)
-	col.add_child(UI.label("Revive?", 28.0, UI.SUN, true))
-	_revive_timer_label = UI.label(str(REVIVE_SECONDS), 48.0, UI.TEXT_MAIN, true)
-	col.add_child(_revive_timer_label)
 	var keep: float = s.length * Tune.REVIVE_KEEP
-	col.add_child(UI.label("Come back with %s length.\nYou have %d coins." % [Score.full(keep), Game.coins], 15.0, UI.TEXT_SOFT))
-	if Game.coins >= Tune.REVIVE_COST:
-		col.add_child(UI.spacer(16.0))
-		var b := _pill("btn_gold", "Revive · %d coins" % Tune.REVIVE_COST, 52.0, UI.CREAM)
-		b.pressed.connect(_revive_for_coins)
-		col.add_child(b)
-	if Game.ad_ready("revive"):
-		col.add_child(UI.spacer(10.0))
-		var b := _pill("btn_green", "Watch ad · Free revive")
-		b.pressed.connect(_revive_for_ad)
-		col.add_child(b)
-	col.add_child(UI.spacer(6.0))
-	var skip := DButton.new("", "Skip", 15.0, 40.0)
-	skip.font = Fonts.medium()
-	skip.text_color = UI.TEXT_SOFT
-	skip.pressed.connect(show_summary)
-	col.add_child(skip)
+	_revive_card = ReviveCard.new(Score.full(keep), Game.coins, REVIVE_SECONDS,
+		Game.coins >= Tune.REVIVE_COST, Game.ad_ready("revive"))
+	_revive_card.revive_with_coins.connect(_revive_for_coins)
+	_revive_card.revive_with_ad.connect(_revive_for_ad)
+	_revive_card.declined.connect(show_summary)
+	cards.add_child(_revive_card)
 	_revive_left = REVIVE_SECONDS
 
 
@@ -620,78 +644,11 @@ func show_summary() -> void:
 	var daily := Game.daily_record(s)
 	if daily > 0:
 		Game.coins += daily
-	var col := _card(480.0, 20.0)
-	var title := "Round over"
-	if s.mode == Arena.Mode.ZONE_ROYALE and s.won:
-		title = "👑 LAST WORM STANDING!"
-	elif s.finished:
-		title = "⏱ TIME'S UP!"
-	elif s.mode == Arena.Mode.TIME_RUSH:
-		title = "⏱ TIME RUSH"
-	elif s.mode == Arena.Mode.ZONE_ROYALE:
-		title = "🔴 ZONE ROYALE"
-	col.add_child(UI.label(title, 16.0, UI.TEXT_SOFT, true))
-	var row := UI.hbox(18.0)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(UI.spacer(4.0))
-	col.add_child(row)
-	var disc := DPanel.new("rank_disc")
-	disc.custom_minimum_size = Vector2(96, 96) * UI.dp()
-	var dcol := UI.vbox()
-	dcol.add_child(UI.label("#%d" % s.rank, 28.0, UI.INK, true))
-	dcol.add_child(UI.label("of %d" % s.field, 12.0, UI.INK))
-	disc.add_child(dcol)
-	row.add_child(disc)
-	var info := UI.vbox()
-	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(info)
-	info.add_child(UI.label(Score.full(float(s.length)), 40.0, UI.SUN, true, HORIZONTAL_ALIGNMENT_LEFT))
-	if s.is_best:
-		info.add_child(UI.label("New personal best!", 15.0, UI.MINT, true, HORIZONTAL_ALIGNMENT_LEFT))
-	var cause := ""
-	if s.finished:
-		cause = "You finished #%d" % s.rank
-	elif s.lost_to_zone:
-		cause = "Caught outside the zone"
-	elif s.lost_to_red:
-		cause = "Caught in the Red Zone"
-	elif s.caught_by != "":
-		cause = "Caught by %s" % s.caught_by
-	else:
-		cause = "Crashed into the edge"
-	if bonus > 0:
-		cause = "%s · +%d bonus coins" % [cause, bonus]
-	info.add_child(UI.label(cause, 14.0, UI.TEXT_SOFT, false, HORIZONTAL_ALIGNMENT_LEFT))
-	if daily > 0:
-		info.add_child(UI.label("🔥 Daily challenge done! +%d coins" % daily, 14.0, UI.MINT, true, HORIZONTAL_ALIGNMENT_LEFT))
-	col.add_child(UI.spacer(14.0))
-	var tiles := UI.hbox(8.0)
-	col.add_child(tiles)
-	var mins := int(s.seconds) / 60
-	var secs := int(s.seconds) % 60
-	var t_text := "%dm %ds" % [mins, secs] if mins > 0 else "%ds" % secs
-	for pair in [[str(s.coins + bonus), "Coins"], [str(s.takedowns), "Takedowns"], [t_text, "Time alive"], [Score.indian(s.snacks), "Snacks"]]:
-		var tile := DPanel.new("tile_soft").padding(0, 8, 0, 8)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var tc := UI.vbox()
-		tc.add_child(UI.label(pair[0], 20.0, UI.SUN, true))
-		tc.add_child(UI.label(pair[1], 12.0, UI.TEXT_SOFT))
-		tile.add_child(tc)
-		tiles.add_child(tile)
-	col.add_child(UI.spacer(16.0))
-	var buttons := UI.hbox(12.0)
-	col.add_child(buttons)
-	var home := _pill("btn_pink", "Home")
-	home.pressed.connect(_home)
-	buttons.add_child(home)
-	var again := _pill("btn_gold", "Play again", 52.0, UI.CREAM)
-	again.pressed.connect(_again)
-	buttons.add_child(again)
-	if Game.ad_ready("power"):
-		col.add_child(UI.spacer(8.0))
-		var power := _pill("btn_green", "⚡  Powers · Play again")
-		power.pressed.connect(_power_again)
-		col.add_child(power)
+	var card := GameOverCard.new(s, bonus, daily)
+	card.again.connect(_again)
+	card.home.connect(_home)
+	card.power.connect(_power_again)
+	cards.add_child(card)
 	Game.play(Game.Cue.SUMMARY, 0.8)
 
 

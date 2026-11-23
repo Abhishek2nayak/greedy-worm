@@ -39,6 +39,7 @@ func _ready() -> void:
 		_players.append(p)
 	add_child(_music)
 	_refresh_custom()
+	_gift_tiffin()
 	# Test hook: GREEDY_SHOT=path.png[,seconds] saves a frame and quits.
 	var shot := OS.get_environment("GREEDY_SHOT")
 	if shot != "":
@@ -47,6 +48,19 @@ func _ready() -> void:
 		get_tree().create_timer(wait).timeout.connect(func() -> void:
 			get_viewport().get_texture().get_image().save_png(parts[0])
 			get_tree().quit())
+
+
+## Tiffin Titan is the first rigged skin. Until the Godot Skins screen exists, every player gets it once and wears it,
+## so the new face can be seen in a round. They can still switch skins later.
+func _gift_tiffin() -> void:
+	if get_bool("tiffin_gift", false):
+		return
+	var list := _owned()
+	if not list.has(TiffinRig.ID):
+		list.append(TiffinRig.ID)
+		set_str("owned_looks", ",".join(list.map(func(i): return str(i))))
+	look_id = TiffinRig.ID
+	set_bool("tiffin_gift", true)
 
 
 # --- Storage (SharedPreferences keys) -------------------------------------------------------------------------
@@ -498,7 +512,7 @@ func ad_ready(kind: String) -> bool:
 	return android != null and android.adReady(kind)
 
 
-## Shows a rewarded ("revive", "power") or break ad; true when the reward was earned.
+## Shows a rewarded ("revive", "power", "coins") or break ad; true when the reward was earned.
 func watch_ad(kind: String) -> bool:
 	if android == null or ad_busy:
 		return false
@@ -508,6 +522,21 @@ func watch_ad(kind: String) -> bool:
 		await get_tree().create_timer(0.15).timeout
 	ad_busy = false
 	return android.getAdResult() > 0
+
+
+## +AD_COIN_REWARD coins for a rewarded ad, up to MAX_AD_COINS_PER_DAY a day; true when the coins were paid.
+## On Android the plugin pays them natively (so they count even if the game is paused); callers must not add them
+## again. Desktop builds pay straight away, so the flow can be tested without ads.
+func watch_coin_ad() -> bool:
+	if not can_watch_ad_for_coins:
+		return false
+	if android == null:
+		record_ad_coin_watch()
+		coins += AD_COIN_REWARD
+		return true
+	if not ad_ready("coins"):
+		return false
+	return await watch_ad("coins")
 
 
 func round_break() -> void:
