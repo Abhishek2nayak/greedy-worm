@@ -248,25 +248,25 @@ func _bench(dt: float) -> void:
 		return
 	if _bench_t < 0.0:
 		_bench_t = 0.0
+		var store := FileAccess.file_exists("user://store_shots.txt")
 		sim.give_perk(Perk.SHIELD, 999.0)
-		sim.debug_resize(60.0)
+		sim.debug_resize(28.0 if store else 60.0)
 		# Uncapped, so frame time shows the real cost instead of the vsync wait.
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
 		print("BENCH start (%d s)" % int(BENCH_PHASE))
 	var before := _bench_t
 	_bench_t += dt
-	# Store-screenshot mode (user://store_shots.txt): no perf overlay, no quitting; the bench shield stays (so the
-	# worm survives and grows), then more power-ups switch on so their icons show.
+	# Store-screenshot mode (user://store_shots.txt): a normal-looking round for store screenshots. A mid-size worm
+	# (shielded so it survives), a few worms brought nearby, no perf overlay, no quitting; power-ups after a while.
 	if FileAccess.file_exists("user://store_shots.txt"):
 		perf.visible = false
 		perf.logging = false
-		if before < 16.0 and _bench_t >= 16.0:
+		if before < 20.0 and _bench_t >= 20.0:
 			sim.give_perk(Perk.FEAST10, 40.0)
 			sim.give_perk(Perk.MAGNET, 40.0)
-			sim.give_perk(Perk.TURBO, 40.0)
-		if int(before / 5.0) != int(_bench_t / 5.0):
-			sim.debug_gather(30, 700.0)
+		if int(before / 6.0) != int(_bench_t / 6.0):
+			sim.debug_gather(6, 900.0)
 		return
 	# A steady crowd: about 30 bots pulled round the player every 5 s.
 	if int(before / 5.0) != int(_bench_t / 5.0) or before == 0.0:
