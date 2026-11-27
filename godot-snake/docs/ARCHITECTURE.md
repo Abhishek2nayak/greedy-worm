@@ -366,3 +366,14 @@ Phase 2:
   gold chain and medallions only.
 - Pre-warm: every material draws a near-invisible speck for the first frames of a round.
 - Test: `OUT=/tmp/g.png godot --path godot-snake --resolution 1920x700 -s res://../tools/tests/preset_gallery.gd`.
+
+### 2026-11-27 (later): Cat, Bulldog and Robo built; two build-tool fixes for every skin
+
+- Cat (103, free), Bulldog (104, rare) and Robo (105, legendary, neon on its cyan parts, antenna extra) built from
+  the user's art. Cat is the free skin, so new players start in it.
+- Head disc: `disc_of` now fits a circle to the outline from 360 rays and drops the ones that hit an ear, antenna,
+  crest or whisker. The old bounding-box estimate let Robo's antenna and ear pods shrink its head by 13% and push it
+  backwards. Existing skins moved under 1%. The roundness check is now "share of the outline on one circle" (≥ 60%).
+- `mouth_open` is now cut by what the edit changed against the master (plus the mouth box), not by everything in the
+  face that differs from the no-face base. Before, the master's eyes came along inside the open-mouth layer and
+  showed through the happy eyes while eating and the X eyes when dead (Llama had it too).

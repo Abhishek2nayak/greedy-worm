@@ -163,18 +163,29 @@ def build_mask(body_img, rules, out, check):
 
 # --- Head ---------------------------------------------------------------------------------------------------------
 
-def disc_of(a):
-    """Centre and radius of the head disc from the alpha mask (ears stick out top/bottom near the back)."""
+def disc_of(a, iters=4, tol=0.06):
+    """Centre, radius and roundness of the head disc. Rays go out from the centre in 360 directions; the ones that
+    leave the disc far from the median radius hit an ear, antenna, crest or whisker and are dropped, and a circle is
+    fitted to the rest. So decorations never move or shrink the head. Roundness = share of directions on the circle."""
     m = a[..., 3] > 128
     ys, xs = np.nonzero(m)
-    cy = (ys.min() + ys.max()) / 2.0
-    row = m[int(cy)]
-    x0, x1 = np.nonzero(row)[0][[0, -1]]
-    cx = (x0 + x1) / 2.0
-    col = m[:, int(cx)]
-    y0, y1 = np.nonzero(col)[0][[0, -1]]
-    rx, ry = (x1 - x0) / 2.0, (y1 - y0) / 2.0
-    return cx, (y0 + y1) / 2.0, rx, ry
+    cx, cy = xs.mean(), ys.mean()
+    th = np.linspace(0, 2 * np.pi, 360, endpoint=False)
+    rs = np.arange(0, max(m.shape), 1.0)
+    for _ in range(iters):
+        px = (cx + np.cos(th)[:, None] * rs[None]).round().astype(int)
+        py = (cy + np.sin(th)[:, None] * rs[None]).round().astype(int)
+        ok = (px >= 0) & (py >= 0) & (px < m.shape[1]) & (py < m.shape[0])
+        inside = np.zeros(px.shape, bool)
+        inside[ok] = m[py[ok], px[ok]]
+        r = np.argmin(inside, axis=1).astype(float)          # first exit: the disc edge, not a detached whisker
+        med = np.median(r)
+        keep = np.abs(r - med) < tol * med
+        ex, ey = cx + np.cos(th[keep]) * r[keep], cy + np.sin(th[keep]) * r[keep]
+        sol = np.linalg.lstsq(np.c_[2 * ex, 2 * ey, np.ones(keep.sum())], ex ** 2 + ey ** 2, rcond=None)[0]
+        cx, cy = sol[0], sol[1]
+        rad = np.sqrt(sol[2] + cx * cx + cy * cy)
+    return cx, cy, rad, keep.mean()
 
 
 def normalise(a, cx, cy, r):
@@ -210,10 +221,9 @@ def build_head(src_dir, out, check, extras):
         note("MISSING", "head_master.png")
         return None
     _, master = rgba(master_path)
-    cx, cy, rx, ry = disc_of(master)
-    r = (rx + ry) / 2.0
-    round_err = abs(rx - ry) / r
-    note("PASS" if round_err < 0.1 else "FLAG", "head is round", f"width/height differ {round_err * 100:.1f}%")
+    cx, cy, r, round_share = disc_of(master)
+    note("PASS" if round_share >= 0.6 else "FLAG", "head is round",
+         f"{round_share * 100:.0f}% of the outline on one circle (ears, antenna, crest are the rest)")
     note("FIXED" if abs(master.shape[1] - HEAD) > 2 or abs(r / master.shape[1] - HEAD_R / HEAD) > 0.02 else "PASS",
          "head canvas", f"{master.shape[1]}px, disc {r * 2 / master.shape[1] * 100:.0f}% -> rescaled to 512 / 78%")
 
@@ -295,7 +305,12 @@ def build_head(src_dir, out, check, extras):
             layers[lname] = layer_from(v, soft_mask(np.abs(v[..., :3] - base[..., :3]).mean(2), 40, 3, eyes, close=10) * eye_zone)
     if "v_mouth_open" in variants:
         v = variants["v_mouth_open"]
-        layers["mouth_open"] = layer_from(v, soft_mask(np.abs(v[..., :3] - base[..., :3]).mean(2), 28, 4, mouth | face))
+        # What the edit changed against the master (the open mouth, however far it reaches) plus the mouth box
+        # against the no-face base (so the closed mouth is fully covered). Never the eyes: the master's eyes would
+        # show through the happy / X eyes while eating or dead.
+        grown = soft_mask(np.abs(v[..., :3] - m[..., :3]).mean(2), 28, 4, face, close=4)
+        boxed = soft_mask(np.abs(v[..., :3] - base[..., :3]).mean(2), 28, 4, mouth)
+        layers["mouth_open"] = layer_from(v, np.maximum(grown, boxed))
     missing_layers = [l for l in ["eyes_open", "pupils", "mouth_open"] + list(EYE_LAYERS) if l not in layers]
     note("PASS" if not missing_layers else "FLAG", "face layers", f"{len(layers)} built" +
          (f"; missing {', '.join(missing_layers)} (engine falls back)" if missing_layers else ""))

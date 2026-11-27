@@ -1,5 +1,14 @@
 # Handoff: Greedy Worm sessions (latest 2026-11-22)
 
+## Latest session (2026-11-27d): Cat, Bulldog, Robo in game — START HERE
+
+Built and committed on `feat/godot-snake-game`; details in `godot-snake/docs/ARCHITECTURE.md` §8 (last entry).
+- 5 skins built: raja_bagh, llama, cat (free default), bulldog, robo. Prompts and skin.yaml drafts are ready for
+  panda, frog, gummy, yeti, phoenix (`art/skins/LINEUP.md`).
+- Art goes in `art/skins/<name>/source/` (card in `art/skins/<name>/card.png`); `godot-snake/skins/<name>/` is
+  build output and gets overwritten. The user once dropped art there by mistake.
+- Still open: Raja Bagh `v_mouth_open` redo, Phase 4 effects, food on the graphics chip.
+
 ## Latest session (2026-11-27c): 720p world + Phase 2 skin engine + Raja Bagh in game — START HERE
 
 Uncommitted on `feat/godot-snake-game`; details in `godot-snake/docs/ARCHITECTURE.md` §8 (last entry).

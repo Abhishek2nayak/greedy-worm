@@ -1,6 +1,9 @@
 {
  "skins": [
+  "bulldog",
+  "cat",
   "llama",
-  "raja_bagh"
+  "raja_bagh",
+  "robo"
  ]
 }
