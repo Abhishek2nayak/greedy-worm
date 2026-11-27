@@ -3,6 +3,10 @@ extends RefCounted
 ## Everything sold for real money; a copy of store/Catalog.kt (ids must match the Play Console products).
 ## `art` is a name in assets/res, `looks` are Look ids granted with the product.
 
+## Real-money sales on or off. Off: the Shop shows only its FREE tab (gift, coins for an ad, daily spin) and no ₹
+## price appears anywhere. Turn on once the products exist in Play Console (Monetize → Products, same ids).
+const REAL_MONEY := false
+
 const COINS := [
 	{id = "coins_1000", title = "1,000", art = "coin", price = "₹19", coins = 1000, bonus = 0, tag = ""},
 	{id = "coins_2800", title = "2,800", art = "coin", price = "₹49", coins = 2800, bonus = 10, tag = ""},

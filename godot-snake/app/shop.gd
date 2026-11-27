@@ -42,7 +42,7 @@ func _ready() -> void:
 	_coins_seen = Game.coins
 	_pill.snap(_coins_seen)
 	var want := OS.get_environment("GREEDY_SHOP_TAB")
-	_pick(int(want) if want.is_valid_int() else 0)
+	_pick(int(want) if want.is_valid_int() and ShopCatalog.REAL_MONEY else (0 if ShopCatalog.REAL_MONEY else TABS.find("FREE")))
 	_sync()
 
 
@@ -112,6 +112,9 @@ func _build() -> void:
 		chip.pressed.connect(_pick.bind(i))
 		tabs.add_child(chip)
 		_chips.append(chip)
+		# Without real-money sales only FREE is offered, so the tab row would be a single chip: hide it.
+		chip.visible = ShopCatalog.REAL_MONEY
+	tabs.visible = ShopCatalog.REAL_MONEY
 	var stack := Control.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.add_child(stack)
@@ -151,7 +154,7 @@ func _top_bar() -> Control:
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(fill)
-	if StoreBridge.is_test():
+	if StoreBridge.is_test() and ShopCatalog.REAL_MONEY:
 		bar.add_child(UI.label("TEST BUILD\npurchases are granted free", 11.0, UI.TEXT_SOFT))
 	_pill = CoinPill.new()
 	_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -392,6 +395,8 @@ func _free_card(name: String, art: String, amount: String, button: String, face:
 # --- Actions ---------------------------------------------------------------------------------------------------
 
 func _pick(i: int) -> void:
+	if not ShopCatalog.REAL_MONEY:
+		i = TABS.find("FREE")
 	_tab = i
 	for n in _pages.size():
 		_pages[n].visible = n == i
