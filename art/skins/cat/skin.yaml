@@ -1,0 +1,16 @@
+# Draft: confirm title, price and rarity.
+id: 103
+title: "Cat"
+rarity: common
+price: 0
+free: true
+bot_eligible: true
+facing: down
+palette: { primary: "#F7F3EC", secondary: "#F2994A", glow: "#2B2B2B" }
+material: standard
+material_params: {}
+face_kit: own
+extras: []
+trail: sparks_soft
+signature: ""
+signature_params: {}

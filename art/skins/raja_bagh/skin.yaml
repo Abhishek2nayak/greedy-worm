@@ -12,3 +12,4 @@ extras: [crown]              # hops on eating, flies off on death (generic extra
 trail: sparks_gold
 signature: orbiting_motes
 signature_params: { count: 5, colour: "#FFD54F" }
+facing: right

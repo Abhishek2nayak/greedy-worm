@@ -26,6 +26,10 @@ var tube := false
 var face := -1
 ## Skin Studio worm: [head, body, tail, hue] or empty.
 var kitbash: Array = []
+## New-engine skin this entry stands for (SkinLibrary name), or "". Such entries exist so the Skins screen, shop and
+## saves keep working on plain Look ids; their art comes from the skin, not from this Look.
+var skin_name := ""
+var rarity_fixed := -1
 
 
 static func c(argb: int) -> Color:
@@ -64,6 +68,8 @@ func is_snake_head() -> bool:
 
 
 func rarity() -> int:
+	if rarity_fixed >= 0:
+		return rarity_fixed
 	if price <= 600:
 		return Rarity.COMMON
 	if price <= 1200:
@@ -92,6 +98,9 @@ const WILD_MARKS := [Marks.SCALES, Marks.SCALES, Marks.DIAMONDS, Marks.STRIPES, 
 
 static var _all: Array = []
 static var custom: Look
+static var _skin_looks := {}
+## Ids from here up belong to new-engine skins (skin.yaml id); the sim treats them as the starter look.
+const SKIN_ID_MIN := 101
 
 
 static func all() -> Array:
@@ -104,15 +113,30 @@ static func by_id(id_: int) -> Look:
 	if id_ == CUSTOM_ID:
 		all()
 		return custom
+	if id_ >= SKIN_ID_MIN:
+		var sk: Look = skin_looks_by_id().get(id_)
+		if sk:
+			return sk
 	var list := all()
 	return list[id_] if id_ >= 0 and id_ < list.size() else list[0]
 
 
+## What the Skins screen sells: the new-engine skins only (the old catalog is retired; bots still use it).
 static func shop() -> Array:
-	var out := []
-	for i in READY:
-		out.append(by_id(i))
-	return out
+	return skin_looks_by_id().values()
+
+
+static func skin_looks_by_id() -> Dictionary:
+	if _skin_looks.is_empty():
+		for sk: SkinDef in SkinLibrary.all():
+			var pal: Dictionary = sk.data.get("palette", {})
+			var a := Color.html(str(pal.get("primary", "#ffffff")))
+			var b := Color.html(str(pal.get("secondary", pal.get("primary", "#ffffff"))))
+			var l := make(sk.id, sk.title, [a.to_argb32(), b.to_argb32()], Pattern.FADE, {"price": 0 if sk.data.get("free", false) else sk.price})
+			l.skin_name = sk.name
+			l.rarity_fixed = ["common", "rare", "epic", "legendary"].find(sk.rarity)
+			_skin_looks[sk.id] = l
+	return _skin_looks
 
 
 static func wild(rng: RandomNumberGenerator) -> Look:

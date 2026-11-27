@@ -1,0 +1,16 @@
+# Draft: confirm title, price and rarity.
+id: 102
+title: "Llama"
+rarity: epic
+price: 2500
+free: false
+bot_eligible: true
+facing: down
+palette: { primary: "#F3E6CF", secondary: "#D94A3A", glow: "#2FB7A8" }
+material: standard
+material_params: {}
+face_kit: own
+extras: [tuft]
+trail: sparks_rainbow
+signature: ""
+signature_params: {}

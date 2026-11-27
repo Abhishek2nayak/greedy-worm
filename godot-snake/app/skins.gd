@@ -283,10 +283,11 @@ func _set_filter(i: int) -> void:
 		_filter_tabs[k].active = k == i
 	var cards := []
 	match i:
-		# Featured keeps Look.READY's own order (the hero skins first); the rest is sorted by price.
+		# Featured: the most special skins first; the rest is sorted by price.
 		0:
-			for id in Look.READY:
-				cards.append(_explore_cards[id])
+			var featured := Look.shop()
+			featured.sort_custom(func(a: Look, b: Look) -> bool: return a.rarity() > b.rarity() or (a.rarity() == b.rarity() and a.price > b.price))
+			cards = featured.map(func(l: Look) -> SkinCard: return _explore_cards[l.id])
 		1:
 			var looks := Look.shop().filter(func(l: Look) -> bool: return l.price == 0)
 			cards = looks.map(func(l: Look) -> SkinCard: return _explore_cards[l.id])

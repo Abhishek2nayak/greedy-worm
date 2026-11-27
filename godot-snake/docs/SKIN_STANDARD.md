@@ -35,7 +35,7 @@ No tail file. The tail taper is procedural.
 |---|---|
 | Format | PNG, 8-bit RGBA, sRGB, straight (not premultiplied) alpha. No webp or jpg sources. |
 | Style | Smooth 2.5D cartoon render, thick soft outline, saturated colours, LBS-like. Not pixel art, not photoreal. |
-| View | Straight top-down. The worm's forward direction is **+X (to the right)**. |
+| View | Straight top-down. **New skins face DOWN** (head at the bottom, like a portrait, which image models draw far better; decided 2026-11-27). `skin.yaml: facing: down`; the build tool turns the art to the engine's +X. Raja Bagh's art faces right (`facing: right`). |
 | **Lighting** | **Lit from the camera only.** Highlight runs down the centre line, darker towards both edges, soft occlusion at the rim. **No directional light from one side, no baked cast shadow, no glow halo baked outside the silhouette.** The engine adds direction, shine, glow and shadow. |
 | Edge | Outline colour = a darkened version of the base colour, never pure black, 3–5% of body width |
 | Transparency | Fully transparent outside the silhouette; no stray pixels with alpha below 0.04 |
@@ -77,7 +77,8 @@ same way and look like one family. Kits are made once by us:
 | `shared_cute` | sparkly eyes, small mouth |
 | `shared_fierce` | narrow eyes, fangs |
 
-**Own face (legendary only)**: the skin supplies its own layers in the same 512 canvas and position as `head_base`:
+**Own face (any tier, decided 2026-11-27)**: the full-head-variant pipeline makes own faces cheap, so every skin
+may have one. Shared kits stay available for quick commons. The skin supplies its own layers in the same 512 canvas and position as `head_base`:
 
 | Layer | Required | Notes |
 |---|---|---|
@@ -117,7 +118,8 @@ bot_eligible: true
 palette: { primary: "#F0B020", secondary: "#E02020", glow: "#FFE680" }
 material: metal              # standard | metal | lava | ice | neon | cosmic | jelly
 material_params: { shine_speed: 0.8, metal: 1.0 }
-face_kit: own                # shared_round | shared_cute | shared_fierce | own (legendary only)
+face_kit: own                # shared_round | shared_cute | shared_fierce | own
+facing: down                 # direction the head points in the source art: down (default for new skins) | right
 extras: [crown]              # own-face extra_* layers (≤ 3); generic motions only: hop on eat, fly off on death
 trail: sparks_gold
 signature: orbiting_motes    # legendary only, from the effects library
@@ -149,5 +151,5 @@ Unknown keys, unknown presets or parameters outside a preset's allowed list are 
 
 Image generators rarely output exact sizes or true seamless strips. Treat their output as **source**: the build tool
 resizes, crops and makes the strip seamless (offset + blend), and the validator decides. Every prompt must state:
-top-down view, facing right, lit from the camera / centre highlight, no shadow, no glow outside, transparent
+top-down view, head facing DOWN (portrait pose), lit from the camera / centre highlight, no shadow, no glow outside, transparent
 background, round head with no snout, eyes and mouth left off the head (when a shared face kit is used).

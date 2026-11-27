@@ -1,0 +1,16 @@
+# Draft: confirm title, price and rarity.
+id: 104
+title: "Bulldog"
+rarity: rare
+price: 1500
+free: false
+bot_eligible: true
+facing: down
+palette: { primary: "#D9A066", secondary: "#3A2A20", glow: "#C0C6CC" }
+material: standard
+material_params: {}
+face_kit: own
+extras: []
+trail: sparks_soft
+signature: ""
+signature_params: {}

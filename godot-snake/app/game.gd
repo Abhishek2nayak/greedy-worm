@@ -137,8 +137,16 @@ var renderer_v2: bool:
 ## The skin the player wears in rounds (renderer v2), by name from res://skins/. Until the Skins screen uses the new
 ## engine, everyone wears the first built skin.
 var skin_v2: String:
-	get: return get_str("skin_v2", "raja_bagh")
-	set(v): set_str("skin_v2", v)
+	get:
+		var l := Look.by_id(look_id)
+		if l.skin_name != "":
+			return l.skin_name
+		# Not wearing a new-engine skin yet (old saves): a free skin stands in, else the first built one.
+		var all := SkinLibrary.all()
+		for sk in all:
+			if sk.data.get("free", false):
+				return sk.name
+		return all[0].name if not all.is_empty() else ""
 
 var perf_hud: bool:
 	get: return get_bool("dbg_perf", false) or OS.get_environment("GREEDY_PERF") != ""
@@ -223,7 +231,7 @@ func buy(look: Look) -> bool:
 var look_id: int:
 	get:
 		var look := Look.by_id(get_int("look", Look.STARTER_ID))
-		var offered := look.id == Look.CUSTOM_ID or Look.READY.has(look.id)
+		var offered := look.id == Look.CUSTOM_ID or look.skin_name != ""
 		return look.id if offered and owns(look) else Look.STARTER_ID
 	set(v): set_int("look", v)
 

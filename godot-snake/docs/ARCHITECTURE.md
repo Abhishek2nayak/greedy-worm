@@ -340,3 +340,15 @@ Phase 2:
 - Menus: `WormPreview.skin` draws new-engine skins natively (`render_preview`); the Home avatar draws the equipped
   skin's head from its atlas. The Glow and Backgrounds pages show it.
 - Not yet: the Skins screen catalog (Explore / My Skins / buy / equip) still lists the old Looks; Studio is parked.
+
+### 2026-11-27 (later): Skins screen on the new engine, facing-down art, 4 new skin briefs
+
+- Each built skin gets a Look entry (`Look.skin_looks_by_id`, ids ≥ 101, `skin_name` set), so the existing Skins
+  screen, detail panel, buy (coins) and equip work unchanged. `Look.shop()` now lists only new-engine skins; the old
+  catalog is retired from the shop (bots still use it until there are enough new skins). `Game.skin_v2` is derived
+  from the equipped Look; old saves fall back to a free skin, else the first built one. The sim maps ids ≥ 101 to the
+  starter look (no visual data in C++).
+- Card art: `card.png` (any aspect) is shown on cards and in the detail panel.
+- New skins are drawn **facing down** (portrait pose, which image models draw better); `skin.yaml: facing: down`,
+  and the build tool turns the art (verified: identical layer positions). Own faces are allowed for every tier.
+- Briefs and draft skin.yaml: `art/skins/{llama,cat,bulldog,robo}/` (ids 102–105).

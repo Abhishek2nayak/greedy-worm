@@ -149,7 +149,10 @@ static func stage_texture(centre: Color, edge: Color) -> Texture2D:
 const EXTRA_CARDS := {46: "res://assets/skins/tiffin_titan/card.png"}
 
 
-static func card_texture(_look: Look) -> Texture2D:
+static func card_texture(look: Look) -> Texture2D:
+	if look.skin_name != "":
+		var sk := SkinLibrary.by_name(look.skin_name)
+		return sk.card if sk else null
 	return null
 
 

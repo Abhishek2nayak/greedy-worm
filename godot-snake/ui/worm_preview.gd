@@ -41,6 +41,9 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
+	var skin := self.skin
+	if skin == null and look != null and look.skin_name != "":
+		skin = SkinLibrary.by_name(look.skin_name)
 	if (look == null and skin == null) or size.x < 8.0 or size.y < 8.0:
 		_slot.visible = false
 		_skin_item.visible = false
