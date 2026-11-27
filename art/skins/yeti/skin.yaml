@@ -1,0 +1,18 @@
+# Draft: confirm title, price and rarity. Mask rules may need tuning once the art exists.
+id: 109
+title: "Yeti"
+rarity: epic
+price: 2500
+free: false
+bot_eligible: true
+facing: down
+palette: { primary: "#EAF6FF", secondary: "#7FD3FF", glow: "#B9F2FF" }
+material: ice
+material_params: { ice_color: "#CFF4FF", frost: 0.55 }
+mask:
+  clear: { hue: [180, 215], sat: 0.25, val: 0.6 }
+face_kit: own
+extras: []
+trail: ""
+signature: ""
+signature_params: {}
