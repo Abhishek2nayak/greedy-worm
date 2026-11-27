@@ -25,6 +25,8 @@ func _initialize() -> void:
 	RenderingServer.set_default_clear_color(Color(0.12, 0.16, 0.2))
 	root.add_child(root2d)
 	layer = WormLayer.new(sim, _look)
+	if OS.get_environment("SKIN") != "":
+		layer.player_skin = OS.get_environment("SKIN")
 	root2d.add_child(layer)
 	root2d.add_child(layer.tags)
 	_setup_pose()

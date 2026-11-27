@@ -1,0 +1,117 @@
+{
+ "id": 102,
+ "name": "llama",
+ "title": "Llama",
+ "rarity": "epic",
+ "price": 2500,
+ "free": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#F3E6CF",
+  "secondary": "#D94A3A",
+  "glow": "#2FB7A8"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "sparks_rainbow",
+ "signature": "",
+ "signature_params": {},
+ "extras": [
+  "tuft"
+ ],
+ "strip_widths": 3.4453,
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   442,
+   409,
+   17,
+   50
+  ],
+  "extra_tuft": [
+   444,
+   0,
+   256,
+   339,
+   17,
+   87
+  ],
+  "eyes_angry": [
+   702,
+   0,
+   94,
+   295,
+   281,
+   107
+  ],
+  "eyes_open": [
+   798,
+   0,
+   103,
+   294,
+   277,
+   108
+  ],
+  "eyes_wide": [
+   903,
+   0,
+   104,
+   294,
+   277,
+   108
+  ],
+  "mouth_open": [
+   0,
+   411,
+   237,
+   294,
+   211,
+   108
+  ],
+  "eyes_closed": [
+   239,
+   411,
+   51,
+   286,
+   304,
+   113
+  ],
+  "eyes_happy": [
+   292,
+   411,
+   43,
+   279,
+   316,
+   115
+  ],
+  "eyes_x": [
+   337,
+   411,
+   73,
+   242,
+   290,
+   136
+  ],
+  "pupils": [
+   412,
+   411,
+   23,
+   193,
+   338,
+   159
+  ],
+  "mouth_closed": [
+   437,
+   411,
+   95,
+   123,
+   331,
+   195
+  ]
+ }
+}

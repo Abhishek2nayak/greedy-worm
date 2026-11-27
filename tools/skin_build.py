@@ -24,7 +24,7 @@ HEAD = 512
 HEAD_R = 200.0
 SEAM_MAX = 6.0
 SYM_MAX = 0.10
-ASPECT_MIN, ASPECT_MAX = 4.0, 8.0
+ASPECT_MIN, ASPECT_MAX = 3.5, 8.0
 ATLAS_W = 1024
 
 # Layer name -> (variant file, base to diff against, region). Regions are on the 512 canvas, head facing +X.
@@ -85,11 +85,15 @@ def build_body(src, out, check):
     if seam <= SEAM_MAX:
         note("PASS", "body seam", f"edge difference {seam:.1f}/255")
     else:
-        # Cross-fade the last few percent into the first, wrapping, so the ends meet.
-        k = max(4, w // 30)
-        for i in range(k):
-            t = (i + 1) / (k + 1)
-            band[:, w - k + i] = band[:, w - k + i] * (1 - t) + band[:, i] * t
+        # Wrap the strip onto itself: the last eighth fades smoothly into what follows the start, then that start
+        # region is dropped, so the end flows into the beginning with no hard line.
+        k = max(8, w // 8)
+        head = band[:, :k].copy()
+        t = np.linspace(0, 1, k)[None, :, None]
+        t = t * t * (3 - 2 * t)
+        band[:, w - k:] = band[:, w - k:] * (1 - t) + head * t
+        band = band[:, k:]
+        w = band.shape[1]
         note("FIXED", "body seam", f"edge difference {seam:.1f}/255, ends cross-faded")
 
     # Rotation-safe light: the luminance profile across the band must mirror top/bottom. Fix by scaling each row
@@ -214,7 +218,10 @@ def build_head(src_dir, out, check, extras):
          "head canvas", f"{master.shape[1]}px, disc {r * 2 / master.shape[1] * 100:.0f}% -> rescaled to 512 / 78%")
 
     variants = {}
-    for name in REQUIRED + ["v_no_crown"]:
+    extra = extras[0] if extras else ""
+    if len(extras) > 1:
+        note("FLAG", "extras", f"only the first extra moves on its own ({extra}); the rest stay part of the head")
+    for name in REQUIRED + ([f"v_no_{extra}"] if extra else []):
         p = src_dir / f"{name}.png"
         if not p.exists():
             note("MISSING", f"{name}.png")
@@ -233,7 +240,7 @@ def build_head(src_dir, out, check, extras):
         h, w = inside.shape
         front[int(h * 0.2): int(h * 0.8), int(w * 0.55):] = True
         back_diff = d[inside & ~front].mean()
-        if name == "v_no_crown":
+        if extra and name == f"v_no_{extra}":
             back_diff = d[inside & front].mean()
         if back_diff > 14.0:
             note("FLAG", f"{name}.png", f"redrawn, not an edit (outside-change {back_diff:.1f}); regenerate as an edit of the master")
@@ -245,35 +252,47 @@ def build_head(src_dir, out, check, extras):
     # Stay clear of the silhouette: variants shift by a pixel or two there, which would drag the outline along.
     inner_im = Image.fromarray(((m[..., 3] > 200) * 255).astype(np.uint8), "L").filter(ImageFilter.MinFilter(17))
     inner = np.array(inner_im) > 128
-    face = (xx > 300) & inner
-    mouth = (xx > 430) & (np.abs(yy - 256) < 70)
+    face = (xx > 210) & inner
+    # Mouth: on the centre line in front of the eyes (the eyes sit either side of it).
+    mouth = (xx > 330) & (np.abs(yy - 256) < 62) & inner
     eyes = face & ~mouth
-    crown_zone = (xx < 340) & (xx > 60) & (np.abs(yy - 256) < 150) & inner
+    # Extras (crown, tuft, antenna) sit at the back and may reach the outline, so no edge margin here.
+    crown_zone = (xx < 340) & (np.abs(yy - 256) < 170)
 
     layers = {}
     if "v_no_face" not in variants:
         note("FLAG", "face layers", "v_no_face is needed to cut out the face")
         return None
     base = variants["v_no_face"].copy()
-    if "v_no_crown" in variants and "crown" in extras:
-        dc = np.abs(m[..., :3] - variants["v_no_crown"][..., :3]).mean(2)
+    # Where this skin's eyes actually are: the master differs from no-face there. Expressions may grow (wide eyes,
+    # brows), so the eye search covers a margin round them, feathered so no layer ends in a hard edge. Extras keep
+    # out of it (an extra's variant may have re-rendered the eyes slightly).
+    d_face = np.abs(m[..., :3] - base[..., :3]).mean(2)
+    seen = Image.fromarray((((d_face > 45) & face & ~mouth) * 255).astype(np.uint8), "L")
+    seen = seen.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(71)).filter(ImageFilter.GaussianBlur(10))
+    eye_zone = np.array(seen).astype(np.float32) / 255.0
+    eyes = (eye_zone > 0.05) & face & ~mouth
+    crown_zone = crown_zone & (eye_zone < 0.05) & ~mouth
+    vx = f"v_no_{extra}"
+    if extra and vx in variants:
+        dc = np.abs(m[..., :3] - variants[vx][..., :3]).mean(2)
         cm = soft_mask(dc, 45, 2, crown_zone, close=6)
-        layers["extra_crown"] = layer_from(m, cm)
-        base[..., :3] = base[..., :3] * (1 - cm[..., None]) + variants["v_no_crown"][..., :3] * cm[..., None]
-        note("PASS", "extra: crown", "cut from v_no_crown")
-    elif "crown" in extras:
-        note("MISSING", "v_no_crown.png", "crown can't move separately")
+        layers[f"extra_{extra}"] = layer_from(m, cm)
+        base = base * (1 - cm[..., None]) + variants[vx] * cm[..., None]
+        note("PASS", f"extra: {extra}", f"cut from {vx}")
+    elif extra:
+        note("MISSING", f"{vx}.png", f"{extra} can't move separately")
     layers["base"] = base
     d_master = np.abs(m[..., :3] - base[..., :3]).mean(2)
     layers["mouth_closed"] = layer_from(m, soft_mask(d_master, 28, 3, mouth, close=4))
     if "v_no_pupils" in variants:
         np_ = variants["v_no_pupils"]
-        layers["eyes_open"] = layer_from(np_, soft_mask(np.abs(np_[..., :3] - base[..., :3]).mean(2), 40, 3, eyes, close=10))
+        layers["eyes_open"] = layer_from(np_, soft_mask(np.abs(np_[..., :3] - base[..., :3]).mean(2), 40, 3, eyes, close=10) * eye_zone)
         layers["pupils"] = layer_from(m, soft_mask(np.abs(m[..., :3] - np_[..., :3]).mean(2), 50, 1, eyes, close=3))
     for lname, vname in EYE_LAYERS.items():
         if vname in variants:
             v = variants[vname]
-            layers[lname] = layer_from(v, soft_mask(np.abs(v[..., :3] - base[..., :3]).mean(2), 40, 3, eyes, close=10))
+            layers[lname] = layer_from(v, soft_mask(np.abs(v[..., :3] - base[..., :3]).mean(2), 40, 3, eyes, close=10) * eye_zone)
     if "v_mouth_open" in variants:
         v = variants["v_mouth_open"]
         layers["mouth_open"] = layer_from(v, soft_mask(np.abs(v[..., :3] - base[..., :3]).mean(2), 28, 4, mouth | face))
