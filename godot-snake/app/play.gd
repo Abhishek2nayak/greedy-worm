@@ -256,6 +256,18 @@ func _bench(dt: float) -> void:
 		print("BENCH start (%d s)" % int(BENCH_PHASE))
 	var before := _bench_t
 	_bench_t += dt
+	# Store-screenshot mode (user://store_shots.txt): no perf overlay, no quitting; the bench shield stays (so the
+	# worm survives and grows), then more power-ups switch on so their icons show.
+	if FileAccess.file_exists("user://store_shots.txt"):
+		perf.visible = false
+		perf.logging = false
+		if before < 16.0 and _bench_t >= 16.0:
+			sim.give_perk(Perk.FEAST10, 40.0)
+			sim.give_perk(Perk.MAGNET, 40.0)
+			sim.give_perk(Perk.TURBO, 40.0)
+		if int(before / 5.0) != int(_bench_t / 5.0):
+			sim.debug_gather(30, 700.0)
+		return
 	# A steady crowd: about 30 bots pulled round the player every 5 s.
 	if int(before / 5.0) != int(_bench_t / 5.0) or before == 0.0:
 		sim.debug_gather(30, 700.0)

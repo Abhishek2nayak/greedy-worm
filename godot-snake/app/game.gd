@@ -551,7 +551,9 @@ func _apply_banner() -> void:
 		if is_instance_valid(m) and m.is_inside_tree() and m.is_visible_in_tree():
 			covered = true
 			break
-	var show := _banner_wanted and not no_ads and not covered
+	# Store-screenshot mode (a file user://store_shots.txt on the phone): never show the banner.
+	var shots := FileAccess.file_exists("user://store_shots.txt")
+	var show := _banner_wanted and not no_ads and not covered and not shots
 	if int(show) == _banner_shown:
 		return
 	_banner_shown = int(show)
