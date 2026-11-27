@@ -19,8 +19,8 @@ android {
         applicationId = "com.greedyworm.snakebattle"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "2.0.0"
+        versionCode = 12
+        versionName = "2.0.1"
         // The game's native simulation (godot-snake/native) is built for these; Godot's own library ships for the same.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // AdMob: release builds use the real IDs, debug builds Google's test IDs so taps never count.
@@ -46,6 +46,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("upload")
+            // Native symbol tables go into the bundle so Play can show readable native crash reports.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

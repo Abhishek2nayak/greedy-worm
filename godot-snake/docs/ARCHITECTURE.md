@@ -404,3 +404,15 @@ Phase 2:
 - **Brand:** Worm Clash: Snake Battle — app label, project name, logo, launcher/adaptive icons, boot splash image off,
   splash loader is `ui/worm_loader.gd` (the player's worm crawling 0→100%). Package id and `greedy_profile` save key
   stay. Version 11 / 2.0.0.
+
+### 2026-11-27 (later): download size 114 MB → ~42 MB (version 12 / 2.0.1)
+
+- The Android side is only the Godot host now: `GodotGameActivity`, ads, Play Billing, `store/`, a slim `ui/Profile`
+  (same SharedPreferences keys) and `Screens.kt`. The old Kotlin game (activities, sim, painters, layouts, 190 skin and
+  floor images, sounds) is deleted; git history has it.
+- Textures import as lossy WebP 0.85 (`[importer_defaults]`), except floor `fx.png`, skin `mask.png` and skin
+  `body.png` strips (they tile; `tools/skin_build.py` writes a lossless `.import` for new bodies). 54.9 → ~12 MB.
+- Unused Godot assets (old floors, old logo/backdrop copies, a few icons) are left on disk but excluded in
+  `export_presets.cfg`.
+- R8 keep rules for Godot (JNI) in `app/proguard-rules.pro`. `ndk.debugSymbolLevel = SYMBOL_TABLE` is set, but the
+  shipped .so files are already stripped, so Play's "no debug symbols" note stays (advisory).

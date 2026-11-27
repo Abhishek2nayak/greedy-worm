@@ -114,6 +114,11 @@ def build_body(src, out, check):
     img = Image.fromarray(band.astype(np.uint8), "RGBA").resize((out_w, STRIP_H), Image.LANCZOS)
     if not check:
         img.save(out / "body.png")
+        # The strip repeats along the worm: keep it lossless (the project default is lossy WebP, which roughens the
+        # wrap edge). Godot fills in the other import settings the first time it sees the file.
+        imp = out / "body.png.import"
+        if not imp.exists():
+            imp.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=0\n')
     return {"strip_widths": round(out_w / STRIP_H, 4), "size": [out_w, STRIP_H], "image": img}
 
 

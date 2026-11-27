@@ -31,32 +31,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-
-        <activity android:name=".SpinActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboardHidden|orientation|screenSize" />
-
-        <activity
-            android:name=".HomeActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="keyboardHidden|orientation|screenSize" />
-
-        <activity
-            android:name=".SkinsActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="keyboardHidden|orientation|screenSize" />
-
-        <activity
-            android:name=".ShopActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="keyboardHidden|orientation|screenSize" />
-
-        <activity
-            android:name=".PlayActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.WormClash.Play"
-            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
     </application>
 </manifest>

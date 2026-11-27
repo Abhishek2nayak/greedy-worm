@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/chipbg_off.png-a5c04c7e2043b1567e5e605dd608e2
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
