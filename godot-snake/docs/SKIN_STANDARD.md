@@ -153,3 +153,34 @@ Image generators rarely output exact sizes or true seamless strips. Treat their 
 resizes, crops and makes the strip seamless (offset + blend), and the validator decides. Every prompt must state:
 top-down view, head facing DOWN (portrait pose), lit from the camera / centre highlight, no shadow, no glow outside, transparent
 background, round head with no snout, eyes and mouth left off the head (when a shared face kit is used).
+
+
+## 11. Materials and masks (Phase 3)
+
+`material` picks one preset; `material_params` may only use that preset's parameters (the loader warns otherwise).
+
+| Preset | Parameters (besides the shared ones) | Uses mask channel |
+|---|---|---|
+| standard | none | G for where the shine sweep runs |
+| metal | `metal`, `metal_tint` | **G**: where it is metal (whole body without a mask) |
+| lava | `emission_color`, `emission_strength` | **R**: glowing parts (dark parts without a mask) |
+| ice | `ice_color`, `frost` | **A**: see-through rims |
+| neon | `neon_color`, `emission_strength` | **R**: glowing parts (bright parts without a mask) |
+| cosmic | `deep_color`, `star_density` | **R**: where the stars show (whole body without a mask) |
+| jelly | `jelly_color`, `clarity` | none |
+
+Shared parameters on every preset: `light_strength`, `spec_strength`, `shine_strength`, `shine_speed`, `hue_shift`.
+Colours are written `"#RRGGBB"`.
+
+The mask is built from colour rules, not painted by hand (a painted `source/mask.png` may come later):
+
+```yaml
+mask:
+  shine: { hue: [47, 68], sat: 0.3, val: 0.6, grow: 3, grow_hue: [30, 70], grow_val: 0.55 }
+```
+
+`hue` is in degrees (a range may wrap past 360), `sat`/`val` are minimums 0..1. With `grow`, the first rule only
+*seeds* on unmistakable pixels and then grows that many pixels into neighbours matching the looser `grow_*` rule:
+use it when the effect's colour overlaps the rest of the skin (Raja Bagh's gold vs its fur highlights). Optional
+`open: 1` removes specks from the seeds, but it also erases details thinner than 3 px. Channels: `emission` (R),
+`shine` (G), `height` (B), `clear` (A).

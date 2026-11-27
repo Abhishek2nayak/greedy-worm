@@ -11,7 +11,11 @@ const SLOTS := ["base", "mouth_closed", "mouth_open", "eyes_open", "pupils", "ey
 const BOT_SHARE := 35
 
 
+## Material presets (docs/ARCHITECTURE.md §6): one shader each over game/fx/worm_common.gdshaderinc.
+const PRESETS := ["standard", "metal", "lava", "ice", "neon", "cosmic", "jelly"]
+
 static var _skins: Array[SkinDef] = []
+static var _standard: ShaderMaterial
 static var _loaded := false
 
 
@@ -84,7 +88,52 @@ static func _load(n: String) -> SkinDef:
 		var r: Array = face[key]
 		for k in 6:
 			s.rects[slot * 6 + k] = float(r[k])
+	if str(d.get("mask", "")) != "":
+		s.mask = load(dir + str(d["mask"]))
+	s.material = make_material(str(d.get("material", "standard")), d.get("material_params", {}), s.mask, s.name)
 	if s.body == null or s.face == null:
 		push_warning("skin %s: textures missing" % n)
 		return null
 	return s
+
+
+## A preset material with a skin's parameters. Unknown presets fall back to standard; unknown parameter names are
+## reported, since skin.yaml may only use what the preset declares.
+static func make_material(preset: String, params: Dictionary, mask: Texture2D, who := "") -> ShaderMaterial:
+	if not PRESETS.has(preset):
+		push_warning("skin %s: unknown material '%s', using standard" % [who, preset])
+		preset = "standard"
+	var m := ShaderMaterial.new()
+	m.shader = load("res://game/fx/worm_%s.gdshader" % preset)
+	var known := {}
+	for u in m.shader.get_shader_uniform_list():
+		known[u.name] = true
+	for k in params:
+		if not known.has(k):
+			push_warning("skin %s: material '%s' has no parameter '%s'" % [who, preset, k])
+			continue
+		var v: Variant = params[k]
+		if v is String and str(v).begins_with("#"):
+			v = Color.html(v)
+		elif v is Array and v.size() == 3:
+			v = Vector3(v[0], v[1], v[2])
+		m.set_shader_parameter(k, v)
+	if mask:
+		m.set_shader_parameter("mask_tex", mask)
+		m.set_shader_parameter("has_mask", 1.0)
+	return m
+
+
+## The plain material, for placeholder worms.
+static func standard_material() -> ShaderMaterial:
+	if _standard == null:
+		_standard = make_material("standard", {}, null)
+	return _standard
+
+
+## Every material a round can use, so the renderer can compile them before play starts.
+static func all_materials() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = [standard_material()]
+	for s in all():
+		out.append(s.material)
+	return out

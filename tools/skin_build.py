@@ -110,7 +110,51 @@ def build_body(src, out, check):
     img = Image.fromarray(band.astype(np.uint8), "RGBA").resize((out_w, STRIP_H), Image.LANCZOS)
     if not check:
         img.save(out / "body.png")
-    return {"strip_widths": round(out_w / STRIP_H, 4), "size": [out_w, STRIP_H]}
+    return {"strip_widths": round(out_w / STRIP_H, 4), "size": [out_w, STRIP_H], "image": img}
+
+
+MASK_CHANNELS = {"emission": 0, "shine": 1, "height": 2, "clear": 3}
+
+
+def build_mask(body_img, rules, out, check):
+    """Effect mask from colour rules in skin.yaml, e.g. mask: {shine: {hue: [41, 68], sat: 0.35, val: 0.5}}.
+    hue in degrees (a range may wrap past 360), sat/val minimums 0..1. Channels: emission R, shine G, height B, clear A."""
+    a = np.array(body_img.convert("RGBA")).astype(np.float32) / 255.0
+    rgb = a[..., :3]
+    mx, mn = rgb.max(2), rgb.min(2)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    d = np.maximum(mx - mn, 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    mask = np.zeros(a.shape[:2] + (4,), np.float32)
+    for name, rule in rules.items():
+        if name not in MASK_CHANNELS:
+            note("FLAG", "mask", f"unknown channel '{name}' (use {', '.join(MASK_CHANNELS)})")
+            continue
+        def pick(hr, smin, vmin):
+            h0, h1 = hr
+            inside = (hue >= h0) & (hue <= h1) if h0 <= h1 else (hue >= h0) | (hue <= h1)
+            return inside & (sat >= smin) & (mx >= vmin) & (a[..., 3] > 0.5)
+
+        sel = pick(rule.get("hue", [0, 360]), rule.get("sat", 0), rule.get("val", 0))
+        # Optional two-step rule: `sel` seeds only on unmistakable pixels; specks are opened away, then it grows
+        # `grow` px into neighbours that match the looser `grow_hue` range (so whole details fill in).
+        if rule.get("grow"):
+            im = Image.fromarray((sel * 255).astype(np.uint8), "L")
+            if rule.get("open", 0):
+                im = im.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+            loose = pick(rule.get("grow_hue", rule.get("hue", [0, 360])), rule.get("grow_sat", 0), rule.get("grow_val", 0))
+            cur = np.array(im) > 127
+            for _ in range(int(rule["grow"])):
+                grown = np.array(Image.fromarray((cur * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(3))) > 127
+                cur = cur | (grown & loose)
+            sel = cur
+        ch = Image.fromarray((sel * 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(1.0))
+        mask[..., MASK_CHANNELS[name]] = np.array(ch).astype(np.float32) / 255.0
+        note("PASS", f"mask {name}", f"{sel.mean() * 100:.1f}% of the strip")
+    if not check:
+        Image.fromarray((mask * 255).astype(np.uint8), "RGBA").save(out / "mask.png")
+    return "mask.png"
 
 
 # --- Head ---------------------------------------------------------------------------------------------------------
@@ -291,6 +335,7 @@ def main():
     body = build_body(src / "body.png", out, check) if (src / "body.png").exists() else None
     if body is None and not (src / "body.png").exists():
         note("MISSING", "body.png")
+    mask = build_mask(body["image"], meta["mask"], out, check) if body and meta.get("mask") else ""
     face = build_head(src, out, check, meta.get("extras", []))
     card = src / "card.png" if (src / "card.png").exists() else art / "card.png"
     has_card = card.exists()
@@ -316,6 +361,7 @@ def main():
         "signature": meta.get("signature", ""), "signature_params": meta.get("signature_params", {}),
         "extras": meta.get("extras", []), "strip_widths": body["strip_widths"] if body else 4.0,
         "card": "card.png" if has_card else "",
+        "mask": mask,
         "head_canvas": HEAD, "head_radius": HEAD_R, "face": face or {},
     }
     if not check:

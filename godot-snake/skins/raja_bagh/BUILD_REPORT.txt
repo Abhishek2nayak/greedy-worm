@@ -2,6 +2,7 @@ PASS     body length: 6.31 body-widths per strip
 PASS     body fills the band: 100.0% opaque
 PASS     body seam: edge difference 4.8/255
 FIXED    body light symmetric: 16.8% -> 0.8% (rows re-balanced)
+PASS     mask shine: 5.9% of the strip
 PASS     head is round: width/height differ 0.5%
 FIXED    head canvas: 1254px, disc 88% -> rescaled to 512 / 78%
 FIXED    v_eyes_happy.png background: no transparency; master outline applied

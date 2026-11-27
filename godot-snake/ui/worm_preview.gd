@@ -28,9 +28,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slot = SnakeSlot.new(_painter)
 	add_child(_slot)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://game/fx/worm_body.gdshader")
-	_skin_item.material = mat
+	_skin_item.material = SkinLibrary.standard_material()
 	_skin_item.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_skin_item)
 
@@ -68,6 +66,8 @@ func _refresh() -> void:
 		pts.append(p)
 		prev = p
 	if skin:
+		if _skin_item.material != skin.material:
+			_skin_item.material = skin.material
 		_native.render_preview(_skin_item.get_canvas_item(), pts, r, skin.body.get_rid(), skin.strip_widths,
 			skin.face.get_rid(), skin.rects, _t)
 	else:

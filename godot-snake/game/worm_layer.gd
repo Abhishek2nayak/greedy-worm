@@ -31,16 +31,14 @@ func _init(s: WormSim, look_for: Callable) -> void:
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow.material = add
-	var body_mat := ShaderMaterial.new()
-	body_mat.shader = preload("res://game/fx/worm_body.gdshader")
-	bodies.material = body_mat
 	add_child(shadow)
 	add_child(glow)
 	add_child(bodies)
 	var rids: Array[RID] = []
 	for i in ITEMS:
 		var it := Node2D.new()
-		it.use_parent_material = true
+		# Each drawn worm gets its skin's material from the native renderer, item by item.
+		it.use_parent_material = false
 		# Strips repeat their texture along the worm. Set on the node: it re-applies its own mode on entering the tree.
 		it.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		bodies.add_child(it)
@@ -48,6 +46,25 @@ func _init(s: WormSim, look_for: Callable) -> void:
 		rids.append(it.get_canvas_item())
 	sim.render_setup(rids, shadow.get_canvas_item(), glow.get_canvas_item(), PlaceholderSkins.soft().get_rid(), PlaceholderSkins.shadow().get_rid())
 	tags.draw.connect(_draw_tags)
+	_prewarm()
+
+
+## Draws a nearly invisible speck with every material for the first frames, so shaders compile during the countdown
+## instead of hitching the first time a skin comes on screen (GLES3 compiles on first use).
+func _prewarm() -> void:
+	var tex := PlaceholderSkins.soft()
+	for m in SkinLibrary.all_materials():
+		var n := Node2D.new()
+		n.material = m
+		n.draw.connect(func() -> void:
+			var at := Vector2(view.cx, view.cy) if view else Vector2.ZERO
+			n.draw_texture_rect(tex, Rect2(at, Vector2(2, 2)), false, Color(0, 0, 0.25, 0.004)))
+		_warm.append(n)
+		add_child(n)
+
+
+var _warm: Array[Node2D] = []
+var _frames := 0
 
 
 ## Gives worms whose look changed their skin: the player wears `player_skin`, a share of bots wear real skins from
@@ -67,12 +84,13 @@ func _update_skins() -> void:
 		if skin:
 			var glow_col: Color = Aura.palette(aura)[0] if aura != Aura.NONE else skin.glow
 			sim.set_skin(i, skin.body.get_rid(), RID(), glow_col, aura != Aura.NONE, rev, skin.strip_widths,
-				skin.face.get_rid(), skin.rects)
+				skin.face.get_rid(), skin.rects, skin.material.get_rid())
 			continue
 		var look: Look = _look_for.call(i, rev)
 		var tex := PlaceholderSkins.for_look(look)
 		var glow_col: Color = Aura.palette(aura)[0] if aura != Aura.NONE else look.colors[0]
-		sim.set_skin(i, tex[0].get_rid(), tex[1].get_rid(), glow_col, aura != Aura.NONE, rev, 4.0, RID(), PackedFloat32Array())
+		sim.set_skin(i, tex[0].get_rid(), tex[1].get_rid(), glow_col, aura != Aura.NONE, rev, 4.0, RID(), PackedFloat32Array(),
+			SkinLibrary.standard_material().get_rid())
 
 
 func render(v: WormView, alpha: float, lead: int, boss: int, dt: float) -> void:
@@ -83,6 +101,14 @@ func render(v: WormView, alpha: float, lead: int, boss: int, dt: float) -> void:
 	_update_skins()
 	transform = camera(v)
 	info = sim.render(v.cx, v.cy, v.scale, v.screen_w, v.screen_h, alpha)
+	_frames += 1
+	if _frames <= 3:
+		for n in _warm:
+			n.queue_redraw()
+	elif not _warm.is_empty():
+		for n in _warm:
+			n.queue_free()
+		_warm.clear()
 	tags.queue_redraw()
 
 

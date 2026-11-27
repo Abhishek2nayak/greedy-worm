@@ -245,13 +245,14 @@ void WormSim::render_setup(const TypedArray<RID> &p_items, const RID &p_shadow, 
 }
 
 void WormSim::set_skin(int i, const RID &body_tex, const RID &head_tex, const Color &glow, bool glow_on, int rev,
-		float strip_widths, const RID &face_tex, const PackedFloat32Array &face) {
+		float strip_widths, const RID &face_tex, const PackedFloat32Array &face, const RID &material) {
 	if (!arena || i < 0 || i >= (int)arena->snakes.size()) return;
 	if (visuals.size() < arena->snakes.size()) pre_step();
 	Visual &v = visuals[i];
 	v.skin.body_tex = body_tex;
 	v.skin.head_tex = head_tex;
 	v.skin.face_tex = face_tex;
+	v.skin.material = material;
 	v.skin.strip_widths = strip_widths > 0.5f ? strip_widths : STRIP_WIDTHS;
 	v.skin.has_face = face_tex.is_valid() && face.size() >= FACE_SLOTS * 6;
 	for (int k = 0; k < FACE_SLOTS * 6; k++) v.skin.face[k] = k < face.size() ? face[k] : 0.0f;
@@ -350,7 +351,9 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		float tt = std::clamp((total - g_along[k]) / taper_len, 0.0f, 1.0f);
 		float taper = TAPER_END + (1.0f - TAPER_END) * (1.0f - (1.0f - tt) * (1.0f - tt));
 		g_swell[k] = add;
-		g_rad[k] = r * taper * (1.0f + add) * swell_all;
+		// Breathing: a slow, slight swell travelling tailward (not on tiny worms).
+		float breath = lod < 2 ? 1.0f + 0.018f * std::sin(time * 3.1f - g_along[k] / (2.0f * r) * 1.3f + seed * 6.0f) : 1.0f;
+		g_rad[k] = r * taper * (1.0f + add) * swell_all * breath;
 		int a = std::max(k - win, 0), b = std::min(k + win, m - 1);
 		float fx = g_pts.x[a] - g_pts.x[b], fy = g_pts.y[a] - g_pts.y[b];
 		float l = std::sqrt(fx * fx + fy * fy);
@@ -375,7 +378,7 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		prev_l = el;
 		prev_r = er;
 		float u = -g_along[k] / period;
-		Color c(g_along[k] / total, std::min(1.0f, g_swell[k] * 4.0f), seed, fade);
+		Color c(g_along[k] / total, std::min(1.0f, g_swell[k] * 4.0f), seed * 0.5f, fade);
 		g_body.add(el, Vector2(u, 0.0f), c);
 		g_body.add(er, Vector2(u, 1.0f), c);
 	}
@@ -388,7 +391,7 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		Vector2 back(-g_ny[last], g_nx[last]);
 		float rad = g_rad[last];
 		float u0 = -g_along[last] / period;
-		Color col(1.0f, 0.0f, seed, fade);
+		Color col(1.0f, 0.0f, seed * 0.5f, fade);
 		int center = g_body.add(c, Vector2(u0, 0.5f), col);
 		const int SEG = 6;
 		int prev = -1;
@@ -577,6 +580,7 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 			worms++;
 		}
 		build_worm(n, r, skin->strip_widths, pscale, gulps, gulp_count, swell, seed, fade, d.lod, d.ghost < 0 && d.rpx >= 4.0f, glow_amt, glow_col, time);
+		if (skin->material.is_valid()) rs->canvas_item_set_material(item, skin->material);
 		g_body.submit(rs, item, skin->body_tex);
 		vertices += (int)g_body.pts.size();
 		if (skin->has_face) {
@@ -592,7 +596,7 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 			float size = 2.0f * r * HEAD_FIT * swell * (1.0f + 0.07f * hop) / HEAD_DISC;
 			Vector2 at(g_qx[0], g_qy[0]);
 			rs->canvas_item_add_set_transform(item, Transform2D(heading, at));
-			rs->canvas_item_add_texture_rect(item, Rect2(-size * 0.5f, -size * 0.5f, size, size), head_tex, false, Color(0.0f, 0.0f, seed, fade));
+			rs->canvas_item_add_texture_rect(item, Rect2(-size * 0.5f, -size * 0.5f, size, size), head_tex, false, Color(0.0f, 0.0f, 0.5f + seed * 0.5f, fade));
 			rs->canvas_item_add_set_transform(item, Transform2D());
 		}
 		if (d.ghost < 0) {
@@ -636,7 +640,7 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 		if (alpha <= 0.01f || f[2] <= 0.0f) return false;
 		rs->canvas_item_add_set_transform(item, xf);
 		rs->canvas_item_add_texture_rect_region(item, Rect2(f[4], f[5], f[2], f[3]), skin.face_tex, Rect2(f[0], f[1], f[2], f[3]),
-				Color(0.0f, 0.0f, seed, std::min(alpha, 1.0f) * fade));
+				Color(0.0f, 0.0f, 0.5f + seed * 0.5f, std::min(alpha, 1.0f) * fade));
 		return true;
 	};
 	auto has = [&](int slot) { return skin.face[slot * 6 + 2] > 0.0f; };

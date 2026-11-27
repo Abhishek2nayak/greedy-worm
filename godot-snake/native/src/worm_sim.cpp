@@ -335,7 +335,7 @@ void WormSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("snake_state", "i"), &WormSim::snake_state);
 	ClassDB::bind_method(D_METHOD("debug_gather", "count", "radius"), &WormSim::debug_gather);
 	ClassDB::bind_method(D_METHOD("render_setup", "items", "shadow_item", "glow_item", "soft_tex", "shadow_tex"), &WormSim::render_setup);
-	ClassDB::bind_method(D_METHOD("set_skin", "i", "body_tex", "head_tex", "glow", "glow_on", "rev", "strip_widths", "face_tex", "face"), &WormSim::set_skin);
+	ClassDB::bind_method(D_METHOD("set_skin", "i", "body_tex", "head_tex", "glow", "glow_on", "rev", "strip_widths", "face_tex", "face", "material"), &WormSim::set_skin);
 	ClassDB::bind_method(D_METHOD("skins_needed"), &WormSim::skins_needed);
 	ClassDB::bind_method(D_METHOD("interp_head", "i", "alpha"), &WormSim::interp_head);
 	ClassDB::bind_method(D_METHOD("render", "cx", "cy", "scale", "screen_w", "screen_h", "alpha"), &WormSim::render);

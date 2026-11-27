@@ -352,3 +352,17 @@ Phase 2:
 - New skins are drawn **facing down** (portrait pose, which image models draw better); `skin.yaml: facing: down`,
   and the build tool turns the art (verified: identical layer positions). Own faces are allowed for every tier.
 - Briefs and draft skin.yaml: `art/skins/{llama,cat,bulldog,robo}/` (ids 102–105).
+
+### 2026-11-27 (later): Phase 3 shaders
+
+- `game/fx/worm_common.gdshaderinc` (COLOR decoding, cylinder lighting from screen-space UV derivatives so the light
+  stays fixed in the world, shine sweep, ghost dissolve, hue shift) + `worm_fragment.gdshaderinc` + seven presets
+  `worm_{standard,metal,lava,ice,neon,cosmic,jelly}.gdshader`, each a short `preset()` function.
+- COLOR.b now carries kind + seed (body `seed*0.5`, head layers `0.5+seed*0.5`): head art is finished art and only
+  fades/dissolves. Breathing (±1.8% travelling width) moved into the native mesher.
+- One ShaderMaterial per skin (`SkinLibrary.make_material`, params checked against the preset's uniforms); the native
+  renderer sets it per canvas item when it assigns a worm. Placeholders use the standard material.
+- Masks from colour rules (`skin.yaml: mask`, seed-and-grow) in `tools/skin_build.py`; Raja Bagh uses `metal` on its
+  gold chain and medallions only.
+- Pre-warm: every material draws a near-invisible speck for the first frames of a round.
+- Test: `OUT=/tmp/g.png godot --path godot-snake --resolution 1920x700 -s res://../tools/tests/preset_gallery.gd`.

@@ -27,6 +27,7 @@
  ],
  "strip_widths": 6.3125,
  "card": "card.png",
+ "mask": "mask.png",
  "head_canvas": 512,
  "head_radius": 200.0,
  "face": {

@@ -91,7 +91,7 @@ public:
 	// FACE_SLOTS × [atlas x, y, w, h, canvas x, y] (w = 0: layer missing) on a 512 head canvas; otherwise head_tex
 	// is drawn as one quad (placeholder art).
 	void set_skin(int i, const RID &body_tex, const RID &head_tex, const Color &glow, bool glow_on, int rev,
-			float strip_widths, const RID &face_tex, const PackedFloat32Array &face);
+			float strip_widths, const RID &face_tex, const PackedFloat32Array &face, const RID &material);
 	PackedInt32Array skins_needed() const;
 	// Real pixels per screen unit for the world (it may render smaller than the screen); drives detail and LOD.
 	void set_pixel_scale(float k);
@@ -106,7 +106,7 @@ public:
 	// Returns how many pellets were drawn.
 	int render_pellets(float cx, float cy, float scale, float screen_w, float screen_h);
 	// Menus: draws a worm from screen points (head first) with a skin into `item`, its face idling and blinking on
-	// `time`. Needs no round. The item must use game/fx/worm_body.gdshader and repeat textures.
+	// `time`. Needs no round. The item must carry a worm material (game/fx/worm_*.gdshader) and repeat textures.
 	void render_preview(const RID &item, const PackedVector2Array &pts, float r, const RID &body_tex, float strip_widths,
 			const RID &face_tex, const PackedFloat32Array &face, float time);
 	// Counters from the last render: [worms, ghosts, vertices, items_used, usec].
@@ -127,7 +127,7 @@ public:
 
 private:
 	struct SkinRef {
-		RID body_tex, head_tex, face_tex;
+		RID body_tex, head_tex, face_tex, material;
 		float strip_widths = 4.0f;
 		bool has_face = false;
 		float face[FACE_SLOTS * 6] = {};
