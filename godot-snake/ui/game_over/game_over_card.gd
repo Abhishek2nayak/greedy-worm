@@ -85,7 +85,6 @@ func _build_hero() -> void:
 	_worm_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var worm := WormPreview.new()
 	worm.look = Look.by_id(Game.look_id)
-	worm.aura = Game.aura
 	worm.segments = 14
 	worm.speed = 1.8 if _celebrates() else 1.0
 	worm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -36,7 +36,8 @@ constexpr float DROP_LIFE_MIN = 30.0f;
 constexpr float DROP_LIFE_SPREAD = 15.0f;
 constexpr float PELLET_GROW_IN = 0.5f;
 constexpr float PELLET_EDIBLE_AFTER = 0.35f;
-constexpr int FOOD_TARGET = 32200;
+// Ambient food on the map (was 32200; cut for a cleaner, less cluttered field).
+constexpr int FOOD_TARGET = 22000;
 constexpr int COIN_TARGET = 400;
 constexpr int FLASK_TARGET = 290;
 constexpr int TREAT_TARGET = 200;

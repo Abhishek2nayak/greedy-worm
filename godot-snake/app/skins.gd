@@ -1,6 +1,6 @@
 extends Control
-## Skins: Explore (Featured / Free / All), My Skins, Customize (the Skin Studio, reached from My Skins), Glow FX,
-## Backgrounds and Free coins, with a detail panel to buy and equip. Port of SkinsActivity.kt.
+## Skins: Explore (Featured / Free / All), My Skins, Backgrounds and Free coins, with a detail panel to buy and equip.
+## Port of SkinsActivity.kt.
 ##
 ## Opens on `Game.get_meta("skins_tab")` when a screen set it (the tab numbers are the Kotlin constants below).
 ## Test-only environment hooks: GREEDY_SKINS_TAB=<tab number> picks the tab, GREEDY_SKINS_DETAIL=<look id> opens that
@@ -8,13 +8,11 @@ extends Control
 
 const TAB_EXPLORE := 0
 const TAB_MINE := 1
-const TAB_CUSTOMIZE := 2
 const TAB_FREE := 3
 const TAB_BACKGROUNDS := 4
-const TAB_GLOW := 6
 const FILTERS := ["Featured", "Free", "All"]
 ## Rail order and icons: [tab, label, icon drawable].
-const RAIL := [[TAB_EXPLORE, "Explore", "pic_chest"], [TAB_MINE, "My Skins", "icon_tshirt"], [TAB_GLOW, "Glow FX", "icon_streak"],
+const RAIL := [[TAB_EXPLORE, "Explore", "pic_chest"], [TAB_MINE, "My Skins", "icon_tshirt"],
 	[TAB_BACKGROUNDS, "Backgrounds", "icon_themes"], [TAB_FREE, "Free", "icon_watch_ad"]]
 
 var _tab := TAB_EXPLORE
@@ -26,9 +24,7 @@ var _explore_grid: SkinGrid
 var _mine_grid: SkinGrid
 var _explore_cards := {}
 var _mine_cards := {}
-var _studio: StudioPage
 var _floors: FloorPage
-var _glows: GlowPage
 var _free: FreePage
 var _detail: SkinDetail
 var _coins: Label
@@ -39,8 +35,10 @@ var _built := false
 
 func _ready() -> void:
 	var d := UI.dp()
+	# The ad banner only shows on the Home lobby; this whole screen (skins, themes, free coins) covers it.
+	Game.set_banner(false)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_browsing = Game.look_id if Game.look_id != Look.CUSTOM_ID else Look.STARTER_ID
+	_browsing = Game.look_id
 	var bg := TextureRect.new()
 	bg.texture = Art.tex("lobby_blurred")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -75,10 +73,6 @@ func _ready() -> void:
 	body.add_child(holder)
 	_pages[TAB_EXPLORE] = _explore_page()
 	_pages[TAB_MINE] = _mine_page()
-	_studio = StudioPage.new(_show_toast)
-	_studio.locked.connect(_browse)
-	_studio.saved.connect(_refresh)
-	_pages[TAB_CUSTOMIZE] = _studio
 	_free = FreePage.new(_show_toast)
 	_free.changed.connect(_refresh)
 	_pages[TAB_FREE] = _free
@@ -86,10 +80,6 @@ func _ready() -> void:
 	_floors.changed.connect(_refresh)
 	_floors.need_coins.connect(_pick.bind(TAB_FREE))
 	_pages[TAB_BACKGROUNDS] = _floors
-	_glows = GlowPage.new()
-	_glows.changed.connect(_refresh)
-	_glows.need_coins.connect(_pick.bind(TAB_FREE))
-	_pages[TAB_GLOW] = _glows
 	for tab in _pages:
 		holder.add_child(_pages[tab])
 	_detail = SkinDetail.new()
@@ -100,11 +90,10 @@ func _ready() -> void:
 	var start := TAB_EXPLORE
 	if Game.has_meta("skins_tab"):
 		start = Game.get_meta("skins_tab")
-	elif Game.look_id == Look.CUSTOM_ID:
-		start = TAB_MINE
 	if OS.get_environment("GREEDY_SKINS_TAB") != "":
 		start = int(OS.get_environment("GREEDY_SKINS_TAB"))
-	_pick(start)
+	# Screens may still ask for tabs that are gone (Customize, Glow FX).
+	_pick(start if _pages.has(start) else TAB_EXPLORE)
 	if OS.get_environment("GREEDY_SKINS_DETAIL") != "":
 		_browse(int(OS.get_environment("GREEDY_SKINS_DETAIL")))
 
@@ -123,8 +112,6 @@ func _back() -> void:
 	if _detail.visible:
 		_detail.dismiss()
 		return
-	# Unsaved Studio changes are dropped, so the game's custom worm stays the saved one.
-	_studio.revert()
 	get_tree().change_scene_to_file("res://app/home.tscn")
 
 
@@ -191,19 +178,15 @@ func _rail_column() -> Control:
 
 
 func _pick(tab: int) -> void:
-	if _tab == TAB_CUSTOMIZE and tab != TAB_CUSTOMIZE:
-		_studio.revert()
 	_tab = tab
 	for id in _rail:
-		_rail[id].active = id == tab or (tab == TAB_CUSTOMIZE and id == TAB_MINE)
+		_rail[id].active = id == tab
 	for id in _pages:
 		_pages[id].visible = id == tab
 	if tab == TAB_MINE:
 		_fill_mine()
 	if tab == TAB_BACKGROUNDS:
 		_floors.refresh()
-	if tab == TAB_GLOW:
-		_glows.refresh()
 	if tab == TAB_FREE:
 		_free.refresh()
 	_refresh()
@@ -218,12 +201,10 @@ func _refresh() -> void:
 	for cards: Dictionary in [_explore_cards, _mine_cards]:
 		for id in cards:
 			var card: SkinCard = cards[id]
-			var custom: bool = id == Look.CUSTOM_ID
-			card.show_state(custom or Game.owns(card.look), id == worn, not custom and id == _browsing)
+			card.show_state(Game.owns(card.look), id == worn, id == _browsing)
 	if _detail.visible:
 		_detail.refresh()
 	_floors.refresh()
-	_glows.refresh()
 
 
 func _show_toast(msg: String) -> void:
@@ -305,16 +286,7 @@ func _mine_page() -> Control:
 
 
 func _fill_mine() -> void:
-	# Your own worm first: tapping it opens the Studio.
-	if not _mine_cards.has(Look.CUSTOM_ID):
-		var mine := SkinCard.new(Look.custom, "My Worm")
-		mine.tapped.connect(func() -> void:
-			if Game.look_id != Look.CUSTOM_ID:
-				Game.look_id = Look.CUSTOM_ID
-			_pick(TAB_CUSTOMIZE))
-		_mine_cards[Look.CUSTOM_ID] = mine
-	_mine_cards[Look.CUSTOM_ID].set_look(Look.custom)
-	var cards := [_mine_cards[Look.CUSTOM_ID]]
+	var cards := []
 	for look: Look in Look.shop():
 		if Game.owns(look):
 			if not _mine_cards.has(look.id):
@@ -346,5 +318,4 @@ func _act(look: Look) -> void:
 		return
 	if _tab == TAB_MINE:
 		_fill_mine()
-	_studio.refresh_owned()
 	_refresh()

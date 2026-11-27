@@ -2,8 +2,9 @@
 id: 103
 title: "Cat"
 rarity: common
-price: 0
-free: true
+price: 50
+free: false
+starter: true
 bot_eligible: true
 facing: down
 palette: { primary: "#F7F3EC", secondary: "#F2994A", glow: "#2B2B2B" }

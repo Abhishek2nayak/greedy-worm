@@ -389,7 +389,7 @@ def main():
         note("PASS", "card", f"{im.width}x{im.height} (any aspect; fitted within 512)")
     data = {
         "id": meta["id"], "name": name, "title": meta.get("title", name), "rarity": meta.get("rarity", "common"),
-        "price": meta.get("price", 0), "free": bool(meta.get("free", False)), "bot_eligible": bool(meta.get("bot_eligible", True)),
+        "price": meta.get("price", 0), "free": bool(meta.get("free", False)), "starter": bool(meta.get("starter", False)), "bot_eligible": bool(meta.get("bot_eligible", True)),
         "palette": meta.get("palette", {}), "material": meta.get("material", "standard"),
         "material_params": meta.get("material_params", {}), "trail": meta.get("trail", ""),
         "signature": meta.get("signature", ""), "signature_params": meta.get("signature_params", {}),

@@ -386,3 +386,21 @@ Phase 2:
 - `calm` (0 at girth 1 → 1 at girth 3): chomps up to 1.8× slower, squash −65%, mood pop −75%, eat mood held longer.
 - Mood hysteresis: a mood stays at least 0.2–0.55 s (danger still shows at once), so a flickering danger check no
   longer flickers the face.
+
+### 2026-11-27 (later): release prep — Worm Clash rebrand, code skins, old painter removed
+
+- **Old painter gone.** v1 (`SnakePainter`, `SkinSprites`, `TiffinRig`, `SnakeArt`, `GlowFx`, `WormMotion`), the
+  Skin Studio and the Glow FX tab are deleted, with the old skin art (~14 MB). Menus draw every worm natively.
+- **Glow:** no always-on aura (Toxic washed the skin green). The boost glow is a slim band (1.45× radius, 0.32×boost).
+- **Bots** all wear skins: `BOT_CODE_SHARE` 50% code skins in random palette colours, the rest PNG skins.
+- **Code skins** (`native/src/code_skin.cpp`, `skins/code_skins.json`): plain single-colour worms, recolourable.
+  `make_code_strip` (body), `make_code_head` (head disc, passed as `head_tex`; the face's base layer draws it) and one
+  shared `make_code_face` atlas at half resolution (rects carry a 67th float, the atlas scale). ~0.2 MB per colour.
+  Material: standard with lighting/spec/sweep off so the body matches the head. Sunny (111) and Splash (112) are the
+  free starters; Cat (50) and Panda (100) are `starter: true` paid skins.
+- **Food:** `FOOD_TARGET` 32200 → 22000; a fallen worm drops one pellet per two segments (same total worth).
+- **Banner:** `Game.set_banner` (screen wish) + `Game.track_modal` (popups register in `_init`); only Home wants it.
+- **King crown** is `assets/res/icon_crown` everywhere (`Art.crown`).
+- **Brand:** Worm Clash: Snake Battle — app label, project name, logo, launcher/adaptive icons, boot splash image off,
+  splash loader is `ui/worm_loader.gd` (the player's worm crawling 0→100%). Package id and `greedy_profile` save key
+  stay. Version 11 / 2.0.0.

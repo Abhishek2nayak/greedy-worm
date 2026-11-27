@@ -14,6 +14,8 @@ var _width_dp := 410.0
 
 
 func _init(title: String, ribbon_drawable: String, width_dp: float) -> void:
+	# Modal: the native ad banner hides while this is shown (Game.track_modal).
+	tree_entered.connect(func() -> void: Game.track_modal(self))
 	_width_dp = width_dp
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP

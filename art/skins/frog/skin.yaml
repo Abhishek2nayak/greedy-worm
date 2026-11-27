@@ -1,9 +1,9 @@
 # Draft: confirm title, price and rarity. Mask rules may need tuning once the art exists.
 id: 107
 title: "Frog"
-rarity: common
-price: 0
-free: true
+rarity: rare
+price: 1500
+free: false
 bot_eligible: true
 facing: down
 palette: { primary: "#6BCB3A", secondary: "#F2E04B", glow: "#2E8B3E" }

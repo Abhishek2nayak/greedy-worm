@@ -38,8 +38,6 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	add_child(_music)
-	_refresh_custom()
-	_gift_tiffin()
 	bench = OS.get_environment("GREEDY_BENCH") != "" or FileAccess.file_exists("user://bench.txt")
 	if bench:
 		print("BENCH user dir: ", OS.get_user_data_dir())
@@ -51,19 +49,6 @@ func _ready() -> void:
 		get_tree().create_timer(wait).timeout.connect(func() -> void:
 			get_viewport().get_texture().get_image().save_png(parts[0])
 			get_tree().quit())
-
-
-## Tiffin Titan is the first rigged skin. Until the Godot Skins screen exists, every player gets it once and wears it,
-## so the new face can be seen in a round. They can still switch skins later.
-func _gift_tiffin() -> void:
-	if get_bool("tiffin_gift", false):
-		return
-	var list := _owned()
-	if not list.has(TiffinRig.ID):
-		list.append(TiffinRig.ID)
-		set_str("owned_looks", ",".join(list.map(func(i): return str(i))))
-	look_id = TiffinRig.ID
-	set_bool("tiffin_gift", true)
 
 
 # --- Storage (SharedPreferences keys) -------------------------------------------------------------------------
@@ -129,24 +114,29 @@ var coins: int:
 	get: return get_int("coins", 0)
 	set(v): set_int("coins", maxi(0, v))
 
-## Renderer v2 is the default; the old painter stays reachable from the pause menu for A/B checks until Phase 6.
-var renderer_v2: bool:
-	get: return not get_bool("dbg_v1", false)
-	set(v): set_bool("dbg_v1", not v)
-
-## The skin the player wears in rounds (renderer v2), by name from res://skins/. Until the Skins screen uses the new
-## engine, everyone wears the first built skin.
+## The skin the player wears, by name from res://skins/.
 var skin_v2: String:
-	get:
-		var l := Look.by_id(look_id)
-		if l.skin_name != "":
-			return l.skin_name
-		# Not wearing a new-engine skin yet (old saves): a free skin stands in, else the first built one.
-		var all := SkinLibrary.all()
-		for sk in all:
-			if sk.data.get("free", false):
-				return sk.name
-		return all[0].name if not all.is_empty() else ""
+	get: return Look.by_id(look_id).skin_name
+
+
+## The colour the player picked for a code skin (its default until they pick one).
+func skin_color(s: SkinDef) -> Color:
+	return Color.html(get_str("color_" + s.name, s.color.to_html(false)))
+
+
+func set_skin_color(skin_name: String, c: Color) -> void:
+	set_str("color_" + skin_name, c.to_html(false))
+
+
+## The skin new players wear: the free skin with the lowest id (skin.yaml `free: true`), else the first built one.
+static func default_skin_id() -> int:
+	var best := -1
+	for sk: SkinDef in SkinLibrary.all():
+		if sk.data.get("free", false) and (best < 0 or sk.id < best):
+			best = sk.id
+	if best < 0 and not SkinLibrary.all().is_empty():
+		best = SkinLibrary.all()[0].id
+	return best
 
 var perf_hud: bool:
 	get: return get_bool("dbg_perf", false) or OS.get_environment("GREEDY_PERF") != ""
@@ -230,34 +220,10 @@ func buy(look: Look) -> bool:
 
 var look_id: int:
 	get:
-		var look := Look.by_id(get_int("look", Look.STARTER_ID))
-		var offered := look.id == Look.CUSTOM_ID or look.skin_name != ""
-		return look.id if offered and owns(look) else Look.STARTER_ID
+		# Old saves may hold a retired look or the old Studio worm: they fall back to the default free skin.
+		var look := Look.by_id(get_int("look", -1))
+		return look.id if look.skin_name != "" and owns(look) else default_skin_id()
 	set(v): set_int("look", v)
-
-
-## The Studio worm's parts, or empty when there is none: [head, body, tail, hue].
-func kitbash() -> Array:
-	if get_int("kit_body", -1) < 0:
-		return []
-	return [get_int("kit_head", 0), get_int("kit_body", 0), get_int("kit_tail", 0), get_int("kit_hue", -1)]
-
-
-func set_kitbash(head: int, body: int, tail: int, hue: int) -> void:
-	set_int("kit_head", head)
-	set_int("kit_body", body)
-	set_int("kit_tail", tail)
-	set_int("kit_hue", hue)
-	_refresh_custom()
-
-
-func _refresh_custom() -> void:
-	var k := kitbash()
-	if k.is_empty():
-		Look.set_custom(32, 32, 32, -1)
-		Look.custom.kitbash = []
-	else:
-		Look.set_custom(k[0], k[1], k[2], k[3])
 
 
 var floor_key: String:
@@ -281,27 +247,6 @@ func equip_floor(k: String) -> bool:
 		coins -= price
 		set_bool("owns_bg_" + k, true)
 	set_str("arena_background", k)
-	return true
-
-
-var aura: int:
-	get:
-		var a := Aura.by_name(get_str("aura", "NONE"))
-		return a if owns_aura(a) else Aura.NONE
-	set(v): set_str("aura", Aura.KEY[v])
-
-
-func owns_aura(a: int) -> bool:
-	return Aura.PRICE[a] == 0 or get_bool("owns_aura_" + Aura.KEY[a], false)
-
-
-func equip_aura(a: int) -> bool:
-	if not owns_aura(a):
-		if coins < Aura.PRICE[a]:
-			return false
-		coins -= Aura.PRICE[a]
-		set_bool("owns_aura_" + Aura.KEY[a], true)
-	aura = a
 	return true
 
 
@@ -574,7 +519,42 @@ func round_break() -> void:
 		await watch_ad("break")
 
 
+## The AdMob banner is a native view drawn above the whole game surface: nothing Godot draws can cover it. So a screen
+## says whether it wants the banner (`set_banner`), and every modal registers itself (`track_modal`); the banner only
+## shows while the screen wants it and no tracked modal is visible.
+var _banner_wanted := false
+var _modals: Array[Control] = []
+var _banner_shown := -1
+
+
 func set_banner(show: bool) -> void:
+	_banner_wanted = show
+	_apply_banner()
+
+
+## Call from a modal's _ready (popups, sheets, detail panels): the banner hides whenever it is visible in the tree and
+## comes back when it is hidden or freed.
+func track_modal(m: Control) -> void:
+	if _modals.has(m):
+		return
+	_modals.append(m)
+	m.visibility_changed.connect(_apply_banner)
+	m.tree_exited.connect(func() -> void:
+		_modals.erase(m)
+		_apply_banner())
+	_apply_banner()
+
+
+func _apply_banner() -> void:
+	var covered := false
+	for m in _modals:
+		if is_instance_valid(m) and m.is_inside_tree() and m.is_visible_in_tree():
+			covered = true
+			break
+	var show := _banner_wanted and not no_ads and not covered
+	if int(show) == _banner_shown:
+		return
+	_banner_shown = int(show)
 	if android:
 		android.setBanner(show)
 

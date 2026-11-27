@@ -7,8 +7,8 @@ config_version=5
 [application]
 
 config/quit_on_go_back=false
-config/name="Greedy Worm"
-boot_splash/image="res://assets/lobby/carnival_logo.png"
+config/name="Worm Clash: Snake Battle"
+boot_splash/show_image=false
 boot_splash/bg_color=Color(0.027, 0.02, 0.05, 1)
 config/icon="res://assets/lobby/ic_launcher.png"
 run/main_scene="res://app/splash.tscn"

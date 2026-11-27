@@ -5,11 +5,9 @@ extends Control
 const COUNTDOWN := 3.5
 const FALL_HOLD := 0.8
 const REVIVE_SECONDS := 6
-const SNAKE_SLOTS := 48
-const GHOST_SLOTS := 8
 const BLANK := Color8(0x1C, 0x10, 0x33)
-## Debug rows in the pause menu (renderer A/B, perf stats). Turn off before release.
-const DEV_TOOLS := true
+## Debug rows in the pause menu (perf stats). Off in release builds.
+var dev_tools := OS.is_debug_build()
 const BENCH_PHASE := 20.0
 ## The world (floor, pellets, worms) renders into an offscreen viewport at most this many pixels tall, then is scaled
 ## up to the screen; the HUD stays at full resolution. Budget phones can't fill 2400×1080 every frame.
@@ -21,7 +19,6 @@ var pad := SteerPad.new()
 var overlay := Overlay.new()
 var popups := Popups.new()
 var pellets := PelletPainter.new()
-var painter := SnakePainter.new()
 var floor_painter: FloorPainter
 
 var world := Node2D.new()
@@ -30,16 +27,12 @@ var tile_layer := Node2D.new()
 var rim_layer := Node2D.new()
 var ember_layer := Node2D.new()
 var pellet_layer := Node2D.new()
-var ghost_root := Node2D.new()
-var snake_root := Node2D.new()
 var popup_layer := Node2D.new()
 var hud_layer := CanvasLayer.new()
 var hud := Control.new()
 var gear: DButton
 var cards := Control.new()
 
-var ghost_slots: Array[SnakeSlot] = []
-var snake_slots: Array[SnakeSlot] = []
 var _looks := {}
 var _frame := Overlay.Frame.new()
 var _heads := {}
@@ -68,7 +61,6 @@ var pellet_items := Node2D.new()
 var perf: PerfHud
 ## How far between the last two sim steps this frame is drawn (0..1).
 var _alpha := 0.0
-var _v2_active := false
 var _bench_t := -1.0
 
 
@@ -99,7 +91,7 @@ func _ready() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	ember_layer.material = add
 	ember_layer.draw.connect(func() -> void: floor_painter.draw_particles(ember_layer, view, Time.get_ticks_msec() / 1000.0))
-	for layer in [floor_layer, tile_layer, rim_layer, ember_layer, pellet_layer, ghost_root, snake_root, popup_layer]:
+	for layer in [floor_layer, tile_layer, rim_layer, ember_layer, pellet_layer, popup_layer]:
 		world.add_child(layer)
 	# Resting pellets: drawn natively in world space (halos, then items), under the flights layer.
 	world.add_child(pellet_world)
@@ -115,14 +107,6 @@ func _ready() -> void:
 	floor_layer.draw.connect(_draw_floor)
 	pellet_layer.draw.connect(func() -> void: pellets.draw(pellet_layer, sim, view, _heads))
 	popup_layer.draw.connect(_draw_popups)
-	for i in GHOST_SLOTS:
-		var s := SnakeSlot.new(painter)
-		ghost_slots.append(s)
-		ghost_root.add_child(s)
-	for i in SNAKE_SLOTS:
-		var s := SnakeSlot.new(painter)
-		snake_slots.append(s)
-		snake_root.add_child(s)
 	add_child(hud_layer)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,14 +138,10 @@ func begin_round() -> void:
 	_banked = 0
 	_revived = false
 	_best = Game.best_length
-	var look := Game.look_id
-	var custom_snout := Look.custom.snout if look == Look.CUSTOM_ID else 0.0
-	sim.start(Game.display_name(), look, mode, Game.aura, Time.get_ticks_usec(), true, custom_snout)
+	sim.start(Game.display_name(), Game.look_id, mode, Aura.NONE, Time.get_ticks_usec(), true, 0.0)
 	_looks.clear()
 	_last_beep = -1
 	pellets.clear()
-	painter.clear_ghosts()
-	painter.motion.clear()
 	overlay.reset()
 	pad.reset()
 	if Game.power_play:
@@ -230,7 +210,7 @@ func _process(delta: float) -> void:
 	var r0 := Time.get_ticks_usec()
 	_render()
 	perf.render_us = Time.get_ticks_usec() - r0
-	perf.renderer = "v2" if Game.renderer_v2 else "v1"
+	perf.renderer = "v2"
 	perf.sample()
 
 
@@ -250,19 +230,19 @@ func _fit_world() -> void:
 	sim.set_pixel_scale(k)
 
 
-## The camera follows the head as drawn: interpolated for renderer v2, the last sim step for the old painter.
+## The camera follows the head as drawn (interpolated between sim steps).
 func _follow(dt: float) -> void:
 	if _player.size() == 0:
 		return
 	var alive := _player[0] > 0.5
 	var h := Vector2(_player[1], _player[2])
 	if alive:
-		h = sim.interp_head(0, _alpha if Game.renderer_v2 else 1.0)
+		h = sim.interp_head(0, _alpha)
 	view.update(h.x, h.y, _player[6], _eagle(), alive, dt)
 
 
-## Bench mode: after the countdown the player is shielded, grown and steers in a slow circle; the old painter runs
-## for BENCH_PHASE seconds, then renderer v2, each logging PERF lines; then the game quits.
+## Bench mode: after the countdown the player is shielded, grown and steers in a slow circle for BENCH_PHASE seconds,
+## logging PERF lines; then the game quits.
 func _bench(dt: float) -> void:
 	if countdown > 0.0:
 		return
@@ -270,19 +250,16 @@ func _bench(dt: float) -> void:
 		_bench_t = 0.0
 		sim.give_perk(Perk.SHIELD, 999.0)
 		sim.debug_resize(60.0)
-		Game.renderer_v2 = false
 		# Uncapped, so frame time shows the real cost instead of the vsync wait.
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
-		print("BENCH start (v1 then v2, %d s each)" % int(BENCH_PHASE))
+		print("BENCH start (%d s)" % int(BENCH_PHASE))
 	var before := _bench_t
 	_bench_t += dt
-	# Same crowd for both renderers: about 30 bots pulled round the player every 5 s.
+	# A steady crowd: about 30 bots pulled round the player every 5 s.
 	if int(before / 5.0) != int(_bench_t / 5.0) or before == 0.0:
 		sim.debug_gather(30, 700.0)
-	if _bench_t >= BENCH_PHASE and not Game.renderer_v2:
-		Game.renderer_v2 = true
-	if _bench_t >= BENCH_PHASE * 2.0:
+	if _bench_t >= BENCH_PHASE:
 		print("BENCH done")
 		Game.bench = false
 		get_tree().quit()
@@ -317,7 +294,6 @@ func _tick(dt: float) -> void:
 			overlay.note("1 minute left!")
 	popups.track(_player[18], _player[19], dt)
 	pellets.tick(dt)
-	painter.tick_ghosts(dt)
 	overlay.tick(dt)
 	if _player[0] < 0.5:
 		after_fall += dt
@@ -397,11 +373,6 @@ func _react() -> void:
 				Game.play(Game.Cue.ARRIVE, 0.9)
 				overlay.zone_alarm()
 				Game.haptic()
-			Feed.Beat.FELL:
-				if view.visible(x, y, 1500.0):
-					var st := sim.snake_state(who)
-					if st.size() > 0:
-						painter.fallen(_look(who, int(st[22])), sim.snake_body(who), int(st[8]), st[7], st[3], who)
 
 
 # --- Drawing -----------------------------------------------------------------------------------------------------
@@ -416,19 +387,9 @@ func _render() -> void:
 	for j in boxes.size() / 8:
 		var o := j * 8
 		_heads[int(boxes[o])] = Vector2(boxes[o + 1], boxes[o + 2])
-	if Game.renderer_v2:
-		if not _v2_active:
-			_v2_active = true
-			for s in snake_slots + ghost_slots:
-				s.visible = false
-		worm_layer.render(view, _alpha, lead, boss, get_process_delta_time())
-		perf.worms = worm_layer.drawn()
-		perf.native_us = sim.render_stats()[4]
-	else:
-		if _v2_active:
-			_v2_active = false
-			worm_layer.clear()
-		perf.worms = _render_v1(boxes, lead, boss)
+	worm_layer.render(view, _alpha, lead, boss, get_process_delta_time())
+	perf.worms = worm_layer.drawn()
+	perf.native_us = sim.render_stats()[4]
 	var pt := Time.get_ticks_usec()
 	pellet_world.transform = WormLayer.camera(view)
 	sim.render_pellets(view.cx, view.cy, view.scale, view.screen_w, view.screen_h)
@@ -444,78 +405,6 @@ func _render() -> void:
 	popup_layer.queue_redraw()
 	hud.queue_redraw()
 	_place_gear()
-
-
-## The old painter (Kotlin port), kept for A/B checks until Phase 6. Returns how many worms it drew.
-func _render_v1(boxes: PackedFloat32Array, lead: int, boss: int) -> int:
-	# Worms on screen, bots first and the player last so it is drawn on top.
-	painter.motion.begin_frame()
-	var used := 0
-	var order := PackedInt32Array()
-	var count := boxes.size() / 8
-	for j in count:
-		var o := j * 8
-		var i := int(boxes[o])
-		if i == 0:
-			continue
-		var pad_w := boxes[o + 3] * 2.0 + 40.0
-		if boxes[o + 5] + pad_w < view.left or boxes[o + 4] - pad_w > view.right or boxes[o + 7] + pad_w < view.top or boxes[o + 6] - pad_w > view.bottom:
-			continue
-		order.append(i)
-	order.append(0)
-	for i in order:
-		if used >= snake_slots.size():
-			break
-		var st := sim.snake_state(i)
-		if st.size() == 0 or st[0] < 0.5:
-			continue
-		var slot := snake_slots[used]
-		var look := _look(i, int(st[22]))
-		var scared := TiffinRig.is_rigged(look) and _in_danger(i, st, boxes)
-		var m := painter.motion.update(i, st[10], st[18], st[5], int(st[8]), st[7], st[9], scared)
-		if not painter.prepare(slot, look, sim.snake_body(i), int(st[8]), st[7], view, st[9], st[3], st[4], st[10], i, int(st[14]), m):
-			continue
-		used += 1
-		var sr := st[7] * view.scale
-		slot.head_screen = Vector2(view.sx(st[1]), view.sy(st[2]))
-		slot.head_r = sr
-		slot.bubble = st[11] > 0.0 or st[12] > 0.0
-		if slot.bubble:
-			var perks := sim.snake_perks(i)
-			slot.bubble_shielded = perks[Perk.SHIELD] > 0.0
-			slot.bubble_left = st[12]
-		var show_name := i != 0 and (i == lead or st[5] > 2000.0 or i == boss)
-		slot.name_text = sim.snake_name(i) if show_name else ""
-		slot.crowned = i == lead
-		slot.visible = true
-		slot.modulate = Color.WHITE
-		snake_root.move_child(slot, used - 1)
-		slot.redraw()
-	for k in range(used, snake_slots.size()):
-		snake_slots[k].visible = false
-	var ghosts := painter.prepare_ghosts(ghost_slots, view)
-	for k in range(ghosts, ghost_slots.size()):
-		ghost_slots[k].visible = false
-	return used
-
-
-## True when worm `i` is about to run into another worm: a point a few radii ahead of its head lies inside the
-## other's box and that worm's head is close. Only rigged faces ask, to look scared.
-func _in_danger(i: int, st: PackedFloat32Array, boxes: PackedFloat32Array) -> bool:
-	var r := st[7]
-	var ax := st[1] + cos(st[3]) * r * 3.5
-	var ay := st[2] + sin(st[3]) * r * 3.5
-	var near := r * 16.0
-	for j in boxes.size() / 8:
-		var o := j * 8
-		if int(boxes[o]) == i:
-			continue
-		var pad_w := boxes[o + 3]
-		if ax < boxes[o + 4] - pad_w or ax > boxes[o + 5] + pad_w or ay < boxes[o + 6] - pad_w or ay > boxes[o + 7] + pad_w:
-			continue
-		if Vector2(boxes[o + 1] - st[1], boxes[o + 2] - st[2]).length() < near + boxes[o + 3] * 16.0:
-			return true
-	return false
 
 
 func _build_frame(ranking: PackedInt32Array, lead: int, boss: int) -> void:
@@ -828,8 +717,7 @@ func show_pause() -> void:
 	col.add_child(UI.label(Score.full(_player[5]), 15.0, UI.TEXT_SOFT))
 	col.add_child(_setting_row("SOUND", func() -> bool: return Game.sound_on, func(v: bool) -> void: Game.sound_on = v))
 	col.add_child(_setting_row("MUSIC", func() -> bool: return Game.music_on, func(v: bool) -> void: Game.music_on = v))
-	if DEV_TOOLS:
-		col.add_child(_setting_row("NEW RENDERER", func() -> bool: return Game.renderer_v2, func(v: bool) -> void: Game.renderer_v2 = v))
+	if dev_tools:
 		col.add_child(_setting_row("PERF STATS", func() -> bool: return Game.perf_hud, func(v: bool) -> void:
 			Game.perf_hud = v
 			perf.visible = v))

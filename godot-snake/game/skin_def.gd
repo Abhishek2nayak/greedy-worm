@@ -20,3 +20,10 @@ var card: Texture2D
 ## SkinLibrary.SLOTS.size() × [atlas x, y, w, h, canvas x, y].
 var rects := PackedFloat32Array()
 var data := {}
+## Code skins (res://skins/code_skins.json): drawn by WormSim.make_code_*, one plain colour. `head` is the head disc the
+## face's base layer draws (PNG skins have it inside `face` and leave this null); `face` is shared by every code skin.
+var code := false
+var color := Color.WHITE
+var head: Texture2D
+## Atlas pixels per head-canvas pixel (0.5 for the shared code-skin face atlas).
+var atlas_scale := 1.0

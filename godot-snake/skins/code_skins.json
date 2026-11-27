@@ -1,0 +1,9 @@
+{
+ "_doc": "Code skins: plain single-colour worms drawn by native/src/code_skin.cpp, recolourable by the player. Not touched by tools/skin_build.py.",
+ "palette": ["#FFD21F", "#2E6BFF", "#FF3B3B", "#4FC3F7", "#1FB5A8", "#F28C28", "#7ED957", "#18A84A", "#7B3FE4",
+  "#B57BFF", "#FF5FA2", "#12A5A5", "#FF7043", "#C9B92B", "#F5D6B4", "#8D6E63", "#7A7A7A", "#FFFFFF"],
+ "skins": [
+  {"name": "classic", "id": 111, "title": "Sunny", "rarity": "common", "price": 0, "free": true, "bot_eligible": true, "color": "#FFD21F"},
+  {"name": "classic_blue", "id": 112, "title": "Splash", "rarity": "common", "price": 0, "free": true, "bot_eligible": true, "color": "#2E6BFF"}
+ ]
+}

@@ -341,11 +341,14 @@ void WormSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("render", "cx", "cy", "scale", "screen_w", "screen_h", "alpha"), &WormSim::render);
 	ClassDB::bind_method(D_METHOD("render_stats"), &WormSim::render_stats);
 	ClassDB::bind_method(D_METHOD("set_pixel_scale", "k"), &WormSim::set_pixel_scale);
-	ClassDB::bind_method(D_METHOD("render_preview", "item", "pts", "r", "body_tex", "strip_widths", "face_tex", "face", "time"), &WormSim::render_preview);
+	ClassDB::bind_method(D_METHOD("render_preview", "item", "pts", "r", "body_tex", "strip_widths", "face_tex", "face", "time", "head_tex"), &WormSim::render_preview, DEFVAL(RID()));
 	ClassDB::bind_method(D_METHOD("pellet_setup", "foods", "flasks", "treats", "coin", "halo", "halo_item", "item_item"), &WormSim::pellet_setup);
 	ClassDB::bind_method(D_METHOD("render_pellets", "cx", "cy", "scale", "screen_w", "screen_h"), &WormSim::render_pellets);
 	ClassDB::bind_static_method("WormSim", D_METHOD("make_strip", "colors", "pattern", "band", "width", "height"), &WormSim::make_strip);
 	ClassDB::bind_static_method("WormSim", D_METHOD("make_head", "a", "b", "size"), &WormSim::make_head);
+	ClassDB::bind_static_method("WormSim", D_METHOD("make_code_strip", "colors"), &WormSim::make_code_strip);
+	ClassDB::bind_static_method("WormSim", D_METHOD("make_code_head", "color"), &WormSim::make_code_head);
+	ClassDB::bind_static_method("WormSim", D_METHOD("make_code_face"), &WormSim::make_code_face);
 	ClassDB::bind_method(D_METHOD("snake_body", "i"), &WormSim::snake_body);
 	ClassDB::bind_method(D_METHOD("snake_perks", "i"), &WormSim::snake_perks);
 	ClassDB::bind_method(D_METHOD("snake_name", "i"), &WormSim::snake_name);

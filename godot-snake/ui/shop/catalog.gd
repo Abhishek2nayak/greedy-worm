@@ -13,9 +13,9 @@ const COINS := [
 ]
 
 const OFFERS := [
-	{id = "starter_pack", title = "Starter Pack", art = "pic_gift", price = "₹29", coins = 2500, looks = [32], remove_ads = false},
+	{id = "starter_pack", title = "Starter Pack", art = "pic_gift", price = "₹29", coins = 2500, looks = [108], remove_ads = false},
 	{id = "no_ads", title = "No Ads", art = "icon_check", price = "₹149", coins = 0, looks = [], remove_ads = true},
-	{id = "legend_bundle", title = "Legend Bundle", art = "icon_crown", price = "₹249", coins = 5000, looks = [9, 19, 30], remove_ads = false},
+	{id = "legend_bundle", title = "Legend Bundle", art = "icon_crown", price = "₹249", coins = 5000, looks = [101, 105, 110], remove_ads = false},
 ]
 
 

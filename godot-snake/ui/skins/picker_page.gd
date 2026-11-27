@@ -1,6 +1,6 @@
 class_name SkinsPicker
 extends VBoxContainer
-## The shape Glow FX and Backgrounds share (Kotlin GlowPage / BackgroundPage): a big stage showing the choice, a row of
+## The Backgrounds page's shape (Kotlin BackgroundPage): a big stage showing the choice, a row of
 ## option cards to pick from, and one button to unlock or equip. Subclasses fill the item hooks below.
 
 signal changed

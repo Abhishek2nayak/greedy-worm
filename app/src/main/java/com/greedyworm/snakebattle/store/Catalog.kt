@@ -39,10 +39,10 @@ object Catalog {
 
     val OFFERS: List<Product> = listOf(
         // Doodle Blue (32) plus coins, for a new player's first purchase.
-        Product("starter_pack", Kind.ONCE, "Starter Pack", R.drawable.pic_gift, "₹29", coins = 2_500, looks = listOf(32)),
+        Product("starter_pack", Kind.ONCE, "Starter Pack", R.drawable.pic_gift, "₹29", coins = 2_500, looks = listOf(108)),
         Product("no_ads", Kind.ONCE, "No Ads", R.drawable.icon_check, "₹149", removeAds = true),
         // Galaxy Naag (9), Doomsday (19) and Surya Dev (30): 13,500 coins of skins, plus 5,000 coins.
-        Product("legend_bundle", Kind.ONCE, "Legend Bundle", R.drawable.icon_crown, "₹249", coins = 5_000, looks = listOf(9, 19, 30))
+        Product("legend_bundle", Kind.ONCE, "Legend Bundle", R.drawable.icon_crown, "₹249", coins = 5_000, looks = listOf(101, 105, 110))
     )
 
     val ALL: List<Product> = COINS + OFFERS

@@ -1,0 +1,120 @@
+{
+ "id": 110,
+ "name": "phoenix",
+ "title": "Agni Phoenix",
+ "rarity": "legendary",
+ "price": 4000,
+ "free": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#FF7A1A",
+  "secondary": "#FFD23F",
+  "glow": "#FF3D1F"
+ },
+ "material": "lava",
+ "material_params": {
+  "emission_color": "#FF8A2A",
+  "emission_strength": 1.3
+ },
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [
+  "crest"
+ ],
+ "strip_widths": 3.6016,
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   386,
+   426,
+   75,
+   42
+  ],
+  "extra_crest": [
+   388,
+   0,
+   211,
+   339,
+   0,
+   87
+  ],
+  "eyes_angry": [
+   601,
+   0,
+   131,
+   327,
+   273,
+   91
+  ],
+  "eyes_closed": [
+   734,
+   0,
+   98,
+   284,
+   296,
+   113
+  ],
+  "eyes_wide": [
+   834,
+   0,
+   117,
+   283,
+   291,
+   113
+  ],
+  "eyes_open": [
+   0,
+   428,
+   104,
+   280,
+   301,
+   114
+  ],
+  "eyes_happy": [
+   106,
+   428,
+   91,
+   274,
+   310,
+   118
+  ],
+  "eyes_x": [
+   199,
+   428,
+   93,
+   266,
+   306,
+   122
+  ],
+  "pupils": [
+   294,
+   428,
+   51,
+   198,
+   330,
+   160
+  ],
+  "mouth_closed": [
+   347,
+   428,
+   119,
+   123,
+   331,
+   195
+  ],
+  "mouth_open": [
+   468,
+   428,
+   119,
+   123,
+   331,
+   195
+  ]
+ }
+}

@@ -1210,10 +1210,11 @@ void Arena::settle_crashes() {
 }
 
 void Arena::kill(Snake *s, Snake *by) {
-	int pieces = std::clamp(s->length, 8, MAX_SEGMENTS);
+	// One pellet per two segments (same total worth), so a fallen worm leaves a trail, not a carpet.
+	int pieces = std::clamp(s->length / 2, 6, MAX_SEGMENTS);
 	float each = std::max(1.0f, s->mass * DROP_SHARE / pieces);
 	for (int placed = 0; placed < pieces; placed++) {
-		int idx = std::min(placed, s->length - 1);
+		int idx = std::min(placed * 2, s->length - 1);
 		float jx = (rng.next_float() - 0.5f) * s->radius() * 1.8f;
 		float jy = (rng.next_float() - 0.5f) * s->radius() * 1.8f;
 		pantry.add(s->bx[idx] + jx, s->by[idx] + jy, DROP, rng.next_int(FOOD_ART), each, clock,

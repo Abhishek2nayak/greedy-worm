@@ -50,7 +50,7 @@ func _ready() -> void:
 	_build_toast()
 	refresh()
 	Game.play_music("home")
-	Game.set_banner(not Game.no_ads)
+	Game.set_banner(true)
 
 
 func _notification(what: int) -> void:
@@ -334,7 +334,6 @@ func refresh() -> void:
 	_coins.text = _group(Game.coins)
 	_avatar.look = Look.by_id(Game.look_id)
 	_avatar.skin = SkinLibrary.by_name(Game.skin_v2)
-	_avatar.aura = Game.aura
 	_best_score.text = _group(Game.best_length)
 	_best_kills.text = _group(Game.best_kills) if Game.has_best_kills else "—"
 	_takedowns.text = _group(Game.takedowns)
@@ -417,6 +416,7 @@ func _show_popup(p: HomePopup) -> void:
 	_popup = p
 	p.closed.connect(refresh)
 	p.open(self)
+
 
 
 # The lobby blurs and dims behind the mode sheet.

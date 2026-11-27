@@ -31,7 +31,7 @@ const DROP_LIFE_SPREAD := 15.0
 const PELLET_GROW_IN := 0.5
 const PELLET_EDIBLE_AFTER := 0.35
 
-const FOOD_TARGET := 32200
+const FOOD_TARGET := 22000
 const COIN_TARGET := 400
 const FLASK_TARGET := 290
 const TREAT_TARGET := 200
@@ -173,7 +173,7 @@ static func ease(current: float, target: float, rate: float, dt: float) -> float
 	return current + (target - current) * minf(rate * dt, 1.0)
 
 
-## Integer hash shared by the painters (SnakeArt.hash / GlowFx.hash).
+## Integer hash shared by the painters.
 static func ihash(i: int) -> int:
 	var h := (i * 0x45d9f3b) & 0xFFFFFFFF
 	h = ((h ^ (h >> 16)) * 0x45d9f3b) & 0xFFFFFFFF

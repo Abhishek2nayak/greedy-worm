@@ -16,6 +16,8 @@ var _cards: Array[_ModeCard] = []
 
 
 func _init() -> void:
+	# Modal: the native ad banner hides while this is shown (Game.track_modal).
+	tree_entered.connect(func() -> void: Game.track_modal(self))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()

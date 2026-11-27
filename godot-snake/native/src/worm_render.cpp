@@ -276,6 +276,7 @@ void WormSim::set_skin(int i, const RID &body_tex, const RID &head_tex, const Co
 	v.skin.strip_widths = strip_widths > 0.5f ? strip_widths : STRIP_WIDTHS;
 	v.skin.has_face = face_tex.is_valid() && face.size() >= FACE_SLOTS * 6;
 	for (int k = 0; k < FACE_SLOTS * 6; k++) v.skin.face[k] = k < face.size() ? face[k] : 0.0f;
+	v.skin.atlas_scale = face.size() > FACE_SLOTS * 6 ? face[FACE_SLOTS * 6] : 1.0f;
 	v.glow = glow;
 	v.glow_on = glow_on;
 	v.rev = rev;
@@ -447,7 +448,7 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 			g_shadow.tri(i + 1, i + 2, i + 3);
 		}
 	}
-	// Glow: a wide soft band in the skin's glow colour, breathing slowly, brighter while boosting.
+	// Boost glow: a soft band just past the body's edge in the skin's glow colour, breathing slowly.
 	if (glow_amt > 0.01f) {
 		int base = (int)g_glow.pts.size();
 		for (int k = 0; k < m; k++) {
@@ -456,7 +457,7 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 			Color gc(glow_col.r, glow_col.g, glow_col.b, std::min(1.0f, glow_amt * wave * (1.0f - 0.45f * t) * fade));
 			Vector2 p(g_pts.x[k], g_pts.y[k]);
 			Vector2 nrm(g_nx[k], g_ny[k]);
-			float rad = g_rad[k] * 2.3f;
+			float rad = g_rad[k] * 1.45f;
 			g_glow.add(p - nrm * rad, Vector2(0.5f, 0.0f), gc);
 			g_glow.add(p + nrm * rad, Vector2(0.5f, 1.0f), gc);
 		}
@@ -589,7 +590,8 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 			aim = s->aim;
 			hop = v.hop;
 			glow_col = v.glow;
-			if (d.lod < 2) glow_amt = (v.glow_on ? 0.42f : 0.0f) + 0.5f * s->sprint_glow;
+			// Boost only: a slim flash in the skin's glow colour. No always-on aura (it washed over the skin art).
+			if (d.lod < 2) glow_amt = 0.32f * s->sprint_glow;
 			if (d.lod < 2 && !v.gulps.empty()) {
 				// Slide the gulps on by the part of a step since the last one.
 				g_moved.assign(v.gulps.begin(), v.gulps.end());
@@ -659,7 +661,13 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 		const float *f = skin.face + slot * 6;
 		if (alpha <= 0.01f || f[2] <= 0.0f) return false;
 		rs->canvas_item_add_set_transform(item, xf);
-		rs->canvas_item_add_texture_rect_region(item, Rect2(f[4], f[5], f[2], f[3]), skin.face_tex, Rect2(f[0], f[1], f[2], f[3]),
+		if (slot == F_BASE && skin.head_tex.is_valid()) {
+			// Code worms: the head disc is its own small texture (one per colour); the face atlas is shared.
+			rs->canvas_item_add_texture_rect(item, Rect2(f[4], f[5], f[2], f[3]), skin.head_tex, false,
+					Color(0.0f, 0.0f, 0.5f + seed * 0.5f, std::min(alpha, 1.0f) * fade));
+			return true;
+		}
+		rs->canvas_item_add_texture_rect_region(item, Rect2(f[4], f[5], f[2], f[3]), skin.face_tex, Rect2(f[0], f[1], f[2] * skin.atlas_scale, f[3] * skin.atlas_scale),
 				Color(0.0f, 0.0f, 0.5f + seed * 0.5f, std::min(alpha, 1.0f) * fade));
 		return true;
 	};
@@ -715,7 +723,7 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 }
 
 void WormSim::render_preview(const RID &item, const PackedVector2Array &pts, float r, const RID &body_tex, float strip_widths,
-		const RID &face_tex, const PackedFloat32Array &face, float time) {
+		const RID &face_tex, const PackedFloat32Array &face, float time, const RID &head_tex) {
 	RenderingServer *rs = RenderingServer::get_singleton();
 	rs->canvas_item_clear(item);
 	int n = (int)pts.size();
@@ -733,8 +741,10 @@ void WormSim::render_preview(const RID &item, const PackedVector2Array &pts, flo
 	g_body.submit(rs, item, body_tex);
 	SkinRef skin;
 	skin.face_tex = face_tex;
+	skin.head_tex = head_tex;
 	skin.has_face = face_tex.is_valid() && face.size() >= FACE_SLOTS * 6;
 	for (int k = 0; k < FACE_SLOTS * 6 && k < face.size(); k++) skin.face[k] = face[k];
+	skin.atlas_scale = face.size() > FACE_SLOTS * 6 ? face[FACE_SLOTS * 6] : 1.0f;
 	if (!skin.has_face) return;
 	static const float idle_w[MOODS] = {1, 0, 0, 0, 0};
 	float heading = std::atan2(g_qy[0] - g_qy[1], g_qx[0] - g_qx[1]);

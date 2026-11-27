@@ -1,9 +1,9 @@
 # Draft: confirm title, price and rarity. Mask rules may need tuning once the art exists.
 id: 108
 title: "Gummy"
-rarity: common
-price: 0
-free: true
+rarity: rare
+price: 1500
+free: false
 bot_eligible: true
 facing: down
 palette: { primary: "#FF5DA2", secondary: "#FFD23F", glow: "#7CF0FF" }

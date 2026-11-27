@@ -1,0 +1,110 @@
+{
+ "id": 108,
+ "name": "gummy",
+ "title": "Gummy",
+ "rarity": "rare",
+ "price": 1500,
+ "free": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#FF5DA2",
+  "secondary": "#FFD23F",
+  "glow": "#7CF0FF"
+ },
+ "material": "jelly",
+ "material_params": {
+  "jelly_color": "#FFF2A8",
+  "clarity": 0.25
+ },
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "strip_widths": 4.1523,
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   403,
+   433,
+   54,
+   39
+  ],
+  "mouth_open": [
+   405,
+   0,
+   234,
+   388,
+   211,
+   62
+  ],
+  "eyes_closed": [
+   641,
+   0,
+   97,
+   278,
+   289,
+   116
+  ],
+  "eyes_angry": [
+   740,
+   0,
+   97,
+   275,
+   289,
+   119
+  ],
+  "eyes_happy": [
+   839,
+   0,
+   98,
+   273,
+   289,
+   121
+  ],
+  "eyes_wide": [
+   0,
+   435,
+   105,
+   273,
+   287,
+   121
+  ],
+  "eyes_x": [
+   107,
+   435,
+   94,
+   273,
+   292,
+   121
+  ],
+  "eyes_open": [
+   203,
+   435,
+   98,
+   272,
+   290,
+   121
+  ],
+  "pupils": [
+   303,
+   435,
+   24,
+   193,
+   331,
+   143
+  ],
+  "mouth_closed": [
+   329,
+   435,
+   108,
+   123,
+   331,
+   195
+  ]
+ }
+}

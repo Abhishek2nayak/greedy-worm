@@ -11,16 +11,13 @@ var look: Look:
 	set(v):
 		look = v
 		_refresh()
-var aura := Aura.NONE
-## A new-engine skin: when set, its head is drawn from the face atlas instead of the old painter.
+## The skin whose head is drawn from its face atlas (falls back to the worn skin).
 var skin: SkinDef:
 	set(v):
 		skin = v
 		_refresh()
 var _head := Control.new()
 
-var _painter := SnakePainter.new()
-var _slot: SnakeSlot
 var _mask: Control
 var _t := 0.0
 
@@ -37,8 +34,6 @@ func _init() -> void:
 		disc.set_corner_radius_all(int(maxf(_mask.size.x, _mask.size.y)))
 		_mask.draw_style_box(disc, Rect2(Vector2.ZERO, _mask.size)))
 	add_child(_mask)
-	_slot = SnakeSlot.new(_painter)
-	_mask.add_child(_slot)
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head.draw.connect(_draw_head)
 	_mask.add_child(_head)
@@ -74,30 +69,19 @@ func _draw() -> void:
 	Drawable.draw(self, "avatar_ring", Rect2(Vector2.ZERO, size), UI.dp())
 
 
-# Head near the centre facing up-right; the neck trails off past the lower-left edge and is clipped away.
 func _refresh() -> void:
-	_head.visible = skin != null
-	if skin:
-		_slot.visible = false
-		_head.size = _mask.size
-		_head.queue_redraw()
-		return
-	if look == null or _mask.size.x < 4.0:
-		_slot.visible = false
-		return
-	_slot.visible = true
-	var w := _mask.size.x
-	var h := _mask.size.y
-	var r := minf(w, h) * 0.27
-	var step := Tune.spacing(r)
-	var pts := PackedVector2Array()
-	for i in 6:
-		pts.append(Vector2(w * 0.55 - i * step * 0.72, h * 0.47 + i * step * 0.69))
-	_painter.preview(_slot, look, pts, r, _t, aura)
+	_head.visible = _shown() != null
+	_head.size = _mask.size
+	_head.queue_redraw()
+
+
+func _shown() -> SkinDef:
+	return skin if skin else SkinLibrary.by_name(Game.skin_v2)
 
 
 ## The skin's idle face from its atlas, facing up-right, blinking now and then.
 func _draw_head() -> void:
+	var skin := _shown()
 	if skin == null or skin.face == null:
 		return
 	var side := minf(_head.size.x, _head.size.y)
@@ -113,6 +97,11 @@ func _draw_head() -> void:
 		var w := skin.rects[o + 2]
 		if w <= 0.0:
 			continue
-		var src := Rect2(skin.rects[o], skin.rects[o + 1], w, skin.rects[o + 3])
-		_head.draw_texture_rect_region(skin.face, Rect2(skin.rects[o + 4] - 256.0, skin.rects[o + 5] - 256.0, w, src.size.y), src)
+		var dest := Rect2(skin.rects[o + 4] - 256.0, skin.rects[o + 5] - 256.0, w, skin.rects[o + 3])
+		if name == "base" and skin.head:
+			# Code skins: the head disc is its own texture; the shared face atlas holds the rest at atlas_scale.
+			_head.draw_texture_rect(skin.head, dest, false)
+			continue
+		var src := Rect2(skin.rects[o], skin.rects[o + 1], w * skin.atlas_scale, skin.rects[o + 3] * skin.atlas_scale)
+		_head.draw_texture_rect_region(skin.face, dest, src)
 	_head.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -2,8 +2,9 @@
 id: 106
 title: "Panda"
 rarity: common
-price: 0
-free: true
+price: 100
+free: false
+starter: true
 bot_eligible: true
 facing: down
 palette: { primary: "#F7F7F5", secondary: "#222222", glow: "#8BD17C" }

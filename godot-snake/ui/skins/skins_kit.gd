@@ -146,8 +146,6 @@ static func stage_texture(centre: Color, edge: Color) -> Texture2D:
 
 
 ## The picture shown for a skin on a card: its painted card art, or null when it has none (a WormPreview then draws it).
-const EXTRA_CARDS := {46: "res://assets/skins/tiffin_titan/card.png"}
-
 
 static func card_texture(look: Look) -> Texture2D:
 	if look.skin_name != "":
@@ -157,11 +155,11 @@ static func card_texture(look: Look) -> Texture2D:
 
 
 static func rarity_name(look: Look) -> String:
-	return "STARTER" if look.price == 0 else Look.RARITY_NAME[look.rarity()]
+	return "STARTER" if look.price == 0 or look.starter else Look.RARITY_NAME[look.rarity()]
 
 
 static func rarity_color(look: Look) -> Color:
-	return GREEN if look.price == 0 else Look.RARITY_COLOR[look.rarity()]
+	return GREEN if look.price == 0 or look.starter else Look.RARITY_COLOR[look.rarity()]
 
 
 ## The big button under a picker (Kotlin BackgroundPage.styleAction): green to equip, gold to buy, dim once worn.

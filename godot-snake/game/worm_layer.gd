@@ -44,6 +44,8 @@ func _init(s: WormSim, look_for: Callable) -> void:
 		bodies.add_child(it)
 		pool.append(it)
 		rids.append(it.get_canvas_item())
+	# Code skins in every palette colour, built now instead of mid-round.
+	SkinLibrary.prewarm_code()
 	sim.render_setup(rids, shadow.get_canvas_item(), glow.get_canvas_item(), PlaceholderSkins.soft().get_rid(), PlaceholderSkins.shadow().get_rid())
 	tags.draw.connect(_draw_tags)
 	_prewarm()
@@ -67,29 +69,26 @@ var _warm: Array[Node2D] = []
 var _frames := 0
 
 
-## Gives worms whose look changed their skin: the player wears `player_skin`, a share of bots wear real skins from
-## the library, the rest placeholder art from their Look's colours until there are enough skins.
+## Gives worms whose look changed their skin: the player wears `player_skin`, bots wear skins from the library.
+## Placeholder art from a Look's colours is only the fallback when no skin is built.
 func _update_skins() -> void:
 	for i in sim.skins_needed():
 		var st := sim.snake_state(i)
 		if st.size() == 0:
 			continue
 		var rev := int(st[22])
-		var aura := int(st[14])
 		var skin: SkinDef = null
 		if st[13] > 0.5:
 			skin = SkinLibrary.by_name(player_skin)
 		else:
 			skin = SkinLibrary.for_bot(i, rev)
 		if skin:
-			var glow_col: Color = Aura.palette(aura)[0] if aura != Aura.NONE else skin.glow
-			sim.set_skin(i, skin.body.get_rid(), RID(), glow_col, aura != Aura.NONE, rev, skin.strip_widths,
+			sim.set_skin(i, skin.body.get_rid(), skin.head.get_rid() if skin.head else RID(), skin.glow, false, rev, skin.strip_widths,
 				skin.face.get_rid(), skin.rects, skin.material.get_rid())
 			continue
 		var look: Look = _look_for.call(i, rev)
 		var tex := PlaceholderSkins.for_look(look)
-		var glow_col: Color = Aura.palette(aura)[0] if aura != Aura.NONE else look.colors[0]
-		sim.set_skin(i, tex[0].get_rid(), tex[1].get_rid(), glow_col, aura != Aura.NONE, rev, 4.0, RID(), PackedFloat32Array(),
+		sim.set_skin(i, tex[0].get_rid(), tex[1].get_rid(), look.colors[0], false, rev, 4.0, RID(), PackedFloat32Array(),
 			SkinLibrary.standard_material().get_rid())
 
 
@@ -153,10 +152,11 @@ func _draw_tags() -> void:
 			Fonts.text(tags, font, label, hx, y + 1.0, tag_size, Color(0, 0, 0, 0xAA / 255.0), 0)
 			Fonts.text(tags, font, label, hx, y, tag_size, Color(1, 1, 1, 0xE6 / 255.0), 0)
 		if i == _lead:
-			var c := maxf(12.0, sr * 0.95)
-			var bob := sin(time * 3.0) * c * 0.12
-			var lift := sr * 2.1 + tag_size + c * 0.4 if named else sr * 1.9
-			SnakePainter.crown(tags, hx, hy - lift + bob, c)
+			# Capped so the 160 px crown art never gets blown up past its own size.
+			var c := clampf(sr * 1.05, 14.0, 80.0)
+			var bob := sin(time * 3.0) * c * 0.1
+			var lift := sr * 1.6 + tag_size + c * 0.6 if named else sr * 1.4 + c * 0.6
+			Art.crown(tags, hx, hy - lift + bob, c)
 
 
 func _bubble(cx: float, cy: float, head_r: float, left: float, shielded: bool) -> void:

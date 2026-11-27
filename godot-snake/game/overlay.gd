@@ -240,8 +240,7 @@ func _row(c: CanvasItem, l: float, r: float, y: float, rank: int, name: String, 
 
 
 func _crown_icon(c: CanvasItem, x: float, y: float, s: float) -> void:
-	Art.polygon(c, PackedVector2Array([Vector2(x - s, y + s * 0.6), Vector2(x - s, y - s * 0.4), Vector2(x - s * 0.45, y + s * 0.05),
-		Vector2(x, y - s * 0.8), Vector2(x + s * 0.45, y + s * 0.05), Vector2(x + s, y - s * 0.4), Vector2(x + s, y + s * 0.6)]), SUN)
+	Art.crown(c, x, y, s * 1.25)
 
 
 func _minimap(c: CanvasItem, f: Frame, u: float) -> void:

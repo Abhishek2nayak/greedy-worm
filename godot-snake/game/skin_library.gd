@@ -7,8 +7,8 @@ extends RefCounted
 ## Face layer slots, in the order of WormSim's FaceSlot enum. "extra_*" layers go to EXTRA (the first one only).
 const SLOTS := ["base", "mouth_closed", "mouth_open", "eyes_open", "pupils", "eyes_closed", "eyes_happy",
 	"eyes_angry", "eyes_wide", "eyes_x", "extra"]
-## Share of bots that wear a real skin (the rest keep placeholder colours until there are enough skins).
-const BOT_SHARE := 35
+## Share of bots that wear a real skin. All of them: placeholder art only shows if no skin is built at all.
+const BOT_SHARE := 100
 
 
 ## Material presets (docs/ARCHITECTURE.md §6): one shader each over game/fx/worm_common.gdshaderinc.
@@ -17,6 +17,14 @@ const PRESETS := ["standard", "metal", "lava", "ice", "neon", "cosmic", "jelly"]
 static var _skins: Array[SkinDef] = []
 static var _standard: ShaderMaterial
 static var _loaded := false
+## Share of bots wearing a code skin (in a random palette colour); the rest wear PNG skins.
+const BOT_CODE_SHARE := 50
+static var _palette := PackedColorArray()
+static var _code_face: Texture2D
+static var _code_rects := PackedFloat32Array()
+static var _code_material: ShaderMaterial
+static var _variants := {}
+static var _heads := {}
 
 
 static func all() -> Array[SkinDef]:
@@ -27,17 +35,99 @@ static func all() -> Array[SkinDef]:
 			var s: SkinDef = _load(str(n))
 			if s:
 				_skins.append(s)
+		_load_code_skins()
 	return _skins
 
 
+## A skin by name. Code skins come back in the colour the player picked for them (Game.skin_color).
 static func by_name(n: String) -> SkinDef:
 	for s in all():
 		if s.name == n:
-			return s
+			return code_variant(s, Game.skin_color(s)) if s.code else s
 	return null
 
 
-## The skin a bot wears, picked from its index and look revision so it stays the same for one life; null = placeholder.
+## The colours a code skin can wear (the Skins screen palette; bots pick from it too).
+static func palette() -> PackedColorArray:
+	all()
+	return _palette
+
+
+static func _load_code_skins() -> void:
+	var d := _json("res://skins/code_skins.json")
+	for c in d.get("palette", []):
+		_palette.append(Color.html(str(c)))
+	var entries: Array = d.get("skins", [])
+	if entries.is_empty():
+		return
+	var face: Array = WormSim.make_code_face()
+	_code_face = ImageTexture.create_from_image(face[0])
+	_code_rects = face[1]
+	# Plain look: the body takes no world lighting or shine sweep, so it matches the head disc exactly.
+	_code_material = make_material("standard", {"light_strength": 0.0, "spec_strength": 0.0, "shine_strength": 0.0}, null, "code")
+	for e: Dictionary in entries:
+		var s := SkinDef.new()
+		s.code = true
+		s.data = e.duplicate()
+		s.data["palette"] = {"primary": str(e.get("color", "#ffffff"))}
+		s.id = int(e.get("id", 0))
+		s.name = str(e.get("name", ""))
+		s.title = str(e.get("title", s.name))
+		s.rarity = str(e.get("rarity", "common"))
+		s.price = int(e.get("price", 0))
+		s.bot_eligible = bool(e.get("bot_eligible", true))
+		s.color = Color.html(str(e.get("color", "#ffffff")))
+		_fill_code(s, s.color)
+		_skins.append(s)
+
+
+## The same code skin in another colour, built once per colour and cached (strip + head ≈ 0.2 MB).
+static func code_variant(base: SkinDef, c: Color) -> SkinDef:
+	if not base.code or c.is_equal_approx(base.color):
+		return base
+	var key := base.name + c.to_html(false)
+	if not _variants.has(key):
+		var v := SkinDef.new()
+		v.code = true
+		v.data = base.data
+		v.id = base.id
+		v.name = base.name
+		v.title = base.title
+		v.rarity = base.rarity
+		v.price = base.price
+		v.bot_eligible = base.bot_eligible
+		v.color = c
+		_fill_code(v, c)
+		_variants[key] = v
+	return _variants[key]
+
+
+static func _fill_code(s: SkinDef, c: Color) -> void:
+	var hex := c.to_html(false)
+	# Every code skin shares one look, so a colour's strip and head are shared between them too.
+	if not _heads.has(hex):
+		_heads[hex] = [ImageTexture.create_from_image(WormSim.make_code_strip(PackedColorArray([c]))),
+			ImageTexture.create_from_image(WormSim.make_code_head(c))]
+	s.body = _heads[hex][0]
+	s.head = _heads[hex][1]
+	s.face = _code_face
+	s.rects = _code_rects
+	s.atlas_scale = 0.5
+	s.strip_widths = 4.0
+	s.glow = c
+	s.material = _code_material
+
+
+## Builds every palette colour up front (a few ms each), so no bot's first appearance hitches a round.
+static func prewarm_code() -> void:
+	for s in all():
+		if s.code and s.bot_eligible:
+			for c in _palette:
+				code_variant(s, c)
+
+
+## The skin a bot wears, picked from its index and look revision so it stays the same for one life; null = placeholder
+## (only when no skin is built).
 static func for_bot(i: int, rev: int) -> SkinDef:
 	var pool: Array[SkinDef] = []
 	for s in all():
@@ -48,7 +138,14 @@ static func for_bot(i: int, rev: int) -> SkinDef:
 	var h := absi(hash(i * 7919 + rev * 104729))
 	if h % 100 >= BOT_SHARE:
 		return null
-	return pool[(h / 100) % pool.size()]
+	var code := pool.filter(func(s: SkinDef) -> bool: return s.code)
+	var art := pool.filter(func(s: SkinDef) -> bool: return not s.code)
+	var use_code := not code.is_empty() and (art.is_empty() or (h / 100) % 100 < BOT_CODE_SHARE)
+	var from: Array = code if use_code else art
+	var s: SkinDef = from[(h / 10000) % from.size()]
+	if s.code and not _palette.is_empty():
+		return code_variant(s, _palette[(h / 7) % _palette.size()])
+	return s
 
 
 static func _json(path: String) -> Dictionary:
@@ -135,5 +232,6 @@ static func standard_material() -> ShaderMaterial:
 static func all_materials() -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = [standard_material()]
 	for s in all():
-		out.append(s.material)
+		if not out.has(s.material):
+			out.append(s.material)
 	return out

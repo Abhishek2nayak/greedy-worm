@@ -1,6 +1,6 @@
 class_name SkinsOption
 extends SkinsTappable
-## One choice in a picker row (Backgrounds, Glow FX; Kotlin OptionCard): its art, name and status. The one being looked
+## One choice in a picker row (Backgrounds; Kotlin OptionCard): its art, name and status. The one being looked
 ## at wears a thick gold ring; the one worn carries a green tick.
 
 var title := ""

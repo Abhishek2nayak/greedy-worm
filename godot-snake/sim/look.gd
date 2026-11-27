@@ -30,6 +30,8 @@ var kitbash: Array = []
 ## saves keep working on plain Look ids; their art comes from the skin, not from this Look.
 var skin_name := ""
 var rarity_fixed := -1
+## A cheap first-buy skin (skin.yaml `starter: true`): tagged STARTER like the free ones.
+var starter := false
 
 
 static func c(argb: int) -> Color:
@@ -135,6 +137,7 @@ static func skin_looks_by_id() -> Dictionary:
 			var l := make(sk.id, sk.title, [a.to_argb32(), b.to_argb32()], Pattern.FADE, {"price": 0 if sk.data.get("free", false) else sk.price})
 			l.skin_name = sk.name
 			l.rarity_fixed = ["common", "rare", "epic", "legendary"].find(sk.rarity)
+			l.starter = bool(sk.data.get("starter", false)) or l.price == 0
 			_skin_looks[sk.id] = l
 	return _skin_looks
 

@@ -46,7 +46,7 @@ static func disc() -> Texture2D:
 	return _disc
 
 
-## GlowFx's blob: brightest in the middle, gone by the edge (stops 1, 0.7, 0.3, 0 at 0, 0.3, 0.65, 1).
+## Soft blob: brightest in the middle, gone by the edge (stops 1, 0.7, 0.3, 0 at 0, 0.3, 0.65, 1).
 static func blob() -> Texture2D:
 	if _blob == null:
 		var n := 64
@@ -66,6 +66,14 @@ static func blob() -> Texture2D:
 		img.generate_mipmaps()
 		_blob = ImageTexture.create_from_image(img)
 	return _blob
+
+
+## The King Worm crown (assets/res/icon_crown), `half` wide each side of (x, y), centred there.
+static func crown(c: CanvasItem, x: float, y: float, half: float) -> void:
+	var t := tex("icon_crown")
+	if t == null:
+		return
+	c.draw_texture_rect(t, Rect2(x - half, y - half, half * 2.0, half * 2.0), false)
 
 
 static func circle(c: CanvasItem, x: float, y: float, r: float, color: Color) -> void:

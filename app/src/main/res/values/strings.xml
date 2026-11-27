@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Greedy Worm: Snake Battle</string>
+    <string name="app_name">Worm Clash: Snake Battle</string>
     <string name="tagline">Slither. Snack. Survive.</string>
     <string name="nickname_hint">Pick a name</string>
     <string name="play">PLAY</string>

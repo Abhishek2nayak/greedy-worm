@@ -3,8 +3,9 @@
  "name": "cat",
  "title": "Cat",
  "rarity": "common",
- "price": 0,
- "free": true,
+ "price": 50,
+ "free": false,
+ "starter": true,
  "bot_eligible": true,
  "palette": {
   "primary": "#F7F3EC",

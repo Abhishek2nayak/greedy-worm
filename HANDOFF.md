@@ -1,4 +1,11 @@
-# Handoff: Greedy Worm sessions (latest 2026-11-22)
+# Handoff: Worm Clash: Snake Battle (formerly Greedy Worm) — latest 2026-11-27e
+
+## Latest session (2026-11-27e): release prep, rebrand, code skins — START HERE
+
+Committed on `feat/godot-snake-game`; details in `godot-snake/docs/ARCHITECTURE.md` §8 (last entry). Release AAB
+built with the upload key (version 11 / 2.0.0). Open: Yeti needs `v_eyes_wide.png`; Raja Bagh mouth redo; code-skin
+names (Sunny/Splash) and palette are placeholders the user may rename. `tools/tests/round_shot.gd` takes screenshots
+of a bench round (LOOK=<id>, AURA=<key>).
 
 ## Latest session (2026-11-27d): Cat, Bulldog, Robo in game — START HERE
 

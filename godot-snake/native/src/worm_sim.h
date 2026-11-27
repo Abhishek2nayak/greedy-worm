@@ -108,12 +108,17 @@ public:
 	// Menus: draws a worm from screen points (head first) with a skin into `item`, its face idling and blinking on
 	// `time`. Needs no round. The item must carry a worm material (game/fx/worm_*.gdshader) and repeat textures.
 	void render_preview(const RID &item, const PackedVector2Array &pts, float r, const RID &body_tex, float strip_widths,
-			const RID &face_tex, const PackedFloat32Array &face, float time);
+			const RID &face_tex, const PackedFloat32Array &face, float time, const RID &head_tex = RID());
 	// Counters from the last render: [worms, ghosts, vertices, items_used, usec].
 	PackedInt32Array render_stats() const;
 	// Placeholder skin art until the skin engine lands: a seamless strip and a round head with eyes.
 	static Ref<Image> make_strip(const PackedColorArray &colors, int pattern, int band, int width, int height);
 	static Ref<Image> make_head(const Color &a, const Color &b, int size);
+	// Code skins (src/code_skin.cpp): plain worms in any colour. The face rects carry one extra float, the atlas scale
+	// (canvas px -> atlas px). A code worm passes its head disc as head_tex: the face's base layer draws it.
+	static Ref<Image> make_code_strip(const PackedColorArray &colors);
+	static Ref<Image> make_code_head(const Color &color);
+	static Array make_code_face();
 
 private:
 	std::unique_ptr<worm::Arena> arena;
@@ -131,6 +136,8 @@ private:
 		float strip_widths = 4.0f;
 		bool has_face = false;
 		float face[FACE_SLOTS * 6] = {};
+		// Atlas pixels per canvas pixel: 1 for built skins, 0.5 for code skins (face rects' optional last float).
+		float atlas_scale = 1.0f;
 	};
 	struct Visual {
 		std::vector<float> px, py;

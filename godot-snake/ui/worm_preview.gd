@@ -1,24 +1,21 @@
 class_name WormPreview
 extends Control
-## A worm wiggling in place for menus and cards (Home, Skins, Shop): any Look and aura, drawn by the in-game painter,
-## so rigged skins like Tiffin Titan blink and breathe here too. Lies left to right with the head at the right.
-## Set `look` (and optionally `aura`, `segments`, `speed`); it sizes itself to the control.
+## A worm wiggling in place for menus and cards (Home, Skins, Shop), drawn by the native renderer like in a round.
+## Lies left to right with the head at the right. Set `skin` or `look` (a Look without a skin shows the worn skin),
+## and optionally `segments`, `speed`; it sizes itself to the control.
 
 var look: Look:
 	set(v):
 		look = v
 		queue_redraw()
-## A new-engine skin (SkinLibrary). When set it wins over `look` and is drawn by the native renderer.
+## A new-engine skin (SkinLibrary). When set it wins over `look`.
 var skin: SkinDef
-var aura := Aura.NONE
 var segments := 18
 ## How fast the wave runs down the body; 0 holds it still.
 var speed := 1.0
 ## Wave height as a share of the worm's radius.
 var sway := 0.9
 
-var _painter := SnakePainter.new()
-var _slot: SnakeSlot
 var _t := 0.0
 var _native := WormSim.new()
 var _skin_item := Node2D.new()
@@ -26,8 +23,6 @@ var _skin_item := Node2D.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_slot = SnakeSlot.new(_painter)
-	add_child(_slot)
 	_skin_item.material = SkinLibrary.standard_material()
 	_skin_item.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_skin_item)
@@ -40,14 +35,11 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	var skin := self.skin
-	if skin == null and look != null and look.skin_name != "":
-		skin = SkinLibrary.by_name(look.skin_name)
-	if (look == null and skin == null) or size.x < 8.0 or size.y < 8.0:
-		_slot.visible = false
-		_skin_item.visible = false
+	if skin == null and look != null:
+		skin = SkinLibrary.by_name(look.skin_name if look.skin_name != "" else Game.skin_v2)
+	_skin_item.visible = skin != null and size.x >= 8.0 and size.y >= 8.0
+	if not _skin_item.visible:
 		return
-	_slot.visible = skin == null
-	_skin_item.visible = skin != null
 	var n := maxi(segments, 3)
 	# Biggest radius that fits: the worm spans about 2r + (n - 1) gaps across 90% of the width.
 	var r := minf(size.y * 0.2, size.x * 0.9 / (2.0 + Tune.spacing(1.0) * (n - 1)))
@@ -65,10 +57,7 @@ func _refresh() -> void:
 			p = prev + (p - prev).normalized() * gap
 		pts.append(p)
 		prev = p
-	if skin:
-		if _skin_item.material != skin.material:
-			_skin_item.material = skin.material
-		_native.render_preview(_skin_item.get_canvas_item(), pts, r, skin.body.get_rid(), skin.strip_widths,
-			skin.face.get_rid(), skin.rects, _t)
-	else:
-		_painter.preview(_slot, look, pts, r, _t, aura)
+	if _skin_item.material != skin.material:
+		_skin_item.material = skin.material
+	_native.render_preview(_skin_item.get_canvas_item(), pts, r, skin.body.get_rid(), skin.strip_widths,
+		skin.face.get_rid(), skin.rects, _t, skin.head.get_rid() if skin.head else RID())

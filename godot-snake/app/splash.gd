@@ -1,5 +1,6 @@
 extends Control
-## The first screen: the carnival logo pops in, a bar fills over 2.5 s and Home opens after 3 s, or on a tap.
+## The first screen: the logo pops in, a worm crawls along the loading line to 100% over 2.5 s and Home opens after
+## 3 s, or on a tap.
 ## Port of SplashActivity.kt / activity_splash.xml.
 
 const HOME := "res://app/home.tscn"
@@ -7,7 +8,7 @@ const BG := Color8(0x07, 0x05, 0x0D)
 const SHOW_SECONDS := 3.0
 const FILL_SECONDS := 2.5
 
-var _bar: HomeBar
+var _bar: WormLoader
 var _leaving := false
 
 
@@ -32,9 +33,9 @@ func _ready() -> void:
 	logo.size = logo.custom_minimum_size
 	add_child(logo)
 
-	var col := UI.vbox(10.0)
-	col.custom_minimum_size.x = 220.0 * dp
-	_bar = HomeBar.new("splash_progress", 8.0)
+	var col := UI.vbox(6.0)
+	col.custom_minimum_size.x = 260.0 * dp
+	_bar = WormLoader.new()
 	col.add_child(_bar)
 	col.add_child(UI.label("Slither. Snack. Survive.", 13.0, Color(UI.TEXT_MAIN, 0.6)))
 	add_child(col)
@@ -44,9 +45,9 @@ func _ready() -> void:
 
 	var place := func() -> void:
 		var c := size * 0.5
-		logo.position = Vector2(c.x - logo.size.x * 0.5, c.y - 20.0 * dp - logo.size.y * 0.5)
-		col.size = Vector2(220.0 * dp, col.get_combined_minimum_size().y)
-		col.position = Vector2(c.x - col.size.x * 0.5, c.y + 70.0 * dp - col.size.y * 0.5)
+		logo.position = Vector2(c.x - logo.size.x * 0.5, c.y - 40.0 * dp - logo.size.y * 0.5)
+		col.size = Vector2(260.0 * dp, col.get_combined_minimum_size().y)
+		col.position = Vector2(c.x - col.size.x * 0.5, c.y + 95.0 * dp - col.size.y * 0.5)
 		credit.size = credit.get_combined_minimum_size()
 		credit.position = Vector2(c.x - credit.size.x * 0.5, size.y - 32.0 * dp - credit.size.y)
 		logo.pivot_offset = logo.size * 0.5
@@ -59,7 +60,7 @@ func _ready() -> void:
 	pop.tween_property(logo, "modulate:a", 1.0, 0.5)
 	pop.tween_property(logo, "scale", Vector2.ONE, 0.5)
 	var fill := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	fill.tween_property(_bar, "progress", 1.0, FILL_SECONDS)
+	fill.tween_property(_bar, "progress", 1.0, FILL_SECONDS).from(0.0)
 	get_tree().create_timer(SHOW_SECONDS).timeout.connect(_go_home)
 	Game.set_banner(false)
 
