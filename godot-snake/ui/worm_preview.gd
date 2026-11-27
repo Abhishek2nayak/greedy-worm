@@ -8,6 +8,8 @@ var look: Look:
 	set(v):
 		look = v
 		queue_redraw()
+## A new-engine skin (SkinLibrary). When set it wins over `look` and is drawn by the native renderer.
+var skin: SkinDef
 var aura := Aura.NONE
 var segments := 18
 ## How fast the wave runs down the body; 0 holds it still.
@@ -18,12 +20,19 @@ var sway := 0.9
 var _painter := SnakePainter.new()
 var _slot: SnakeSlot
 var _t := 0.0
+var _native := WormSim.new()
+var _skin_item := Node2D.new()
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slot = SnakeSlot.new(_painter)
 	add_child(_slot)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://game/fx/worm_body.gdshader")
+	_skin_item.material = mat
+	_skin_item.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	add_child(_skin_item)
 
 
 func _process(delta: float) -> void:
@@ -32,10 +41,12 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
-	if look == null or size.x < 8.0 or size.y < 8.0:
+	if (look == null and skin == null) or size.x < 8.0 or size.y < 8.0:
 		_slot.visible = false
+		_skin_item.visible = false
 		return
-	_slot.visible = true
+	_slot.visible = skin == null
+	_skin_item.visible = skin != null
 	var n := maxi(segments, 3)
 	# Biggest radius that fits: the worm spans about 2r + (n - 1) gaps across 90% of the width.
 	var r := minf(size.y * 0.2, size.x * 0.9 / (2.0 + Tune.spacing(1.0) * (n - 1)))
@@ -53,4 +64,8 @@ func _refresh() -> void:
 			p = prev + (p - prev).normalized() * gap
 		pts.append(p)
 		prev = p
-	_painter.preview(_slot, look, pts, r, _t, aura)
+	if skin:
+		_native.render_preview(_skin_item.get_canvas_item(), pts, r, skin.body.get_rid(), skin.strip_widths,
+			skin.face.get_rid(), skin.rects, _t)
+	else:
+		_painter.preview(_slot, look, pts, r, _t, aura)

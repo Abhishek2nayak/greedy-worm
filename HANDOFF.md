@@ -1,5 +1,39 @@
 # Handoff: Greedy Worm sessions (latest 2026-11-22)
 
+## Latest session (2026-11-27c): 720p world + Phase 2 skin engine + Raja Bagh in game — START HERE
+
+Uncommitted on `feat/godot-snake-game`; details in `godot-snake/docs/ARCHITECTURE.md` §8 (last entry).
+- Raja Bagh is built (`python3 tools/skin_build.py raja_bagh`, sources in `art/skins/raja_bagh/source/`) and worn by
+  the player (`Game.skin_v2`) and ~35% of bots, with full face moods. Pending from the user: a new `body.png`
+  (prompt v2 in `art/skins/raja_bagh/PROMPTS.md`; v1 is auto-fixed and works), `v_mouth_open.png` redone as an edit of
+  the master (v1 was redrawn), and `card.png`.
+- Next: Skins screen on the new engine (catalog, buy, equip), Phase 3 material presets (Raja Bagh = metal on gold via
+  mask), and MultiMesh pellets if food floods still dip below 60.
+
+## Latest session (2026-11-27b): Phase 0 + Phase 1 first pass — START HERE
+
+Uncommitted on `feat/godot-snake-game`; APK installed on the phone. Full details, phone numbers and what's still open
+are in `godot-snake/docs/ARCHITECTURE.md` §8. Short version:
+- Renderer v2 is the default in rounds: `native/src/worm_render.cpp` (interpolation, strip meshes, gulps, ghosts,
+  glow/shadow, LOD, native pellets) + `game/worm_layer.gd`. Placeholder skins only; the old painter stays behind
+  pause → NEW RENDERER for A/B. Menus (WormPreview, Skins screen) still use the old painter.
+- Perf HUD (pause → PERF STATS) and bench mode (`GREEDY_BENCH=1` or `files/bench.txt` on the phone).
+- Phone, crowded scene: old 21–25 fps → v2 45–54 fps. Not yet 60 in the harshest fights: next are a 720p world
+  SubViewport and MultiMesh pellets.
+- Raja Bagh art arrived in `app/reference/outputs/head_master/` (body, master head, 4 variants). Flags reported to the
+  user and waiting for their call: strip 6.3:1 instead of 4:1, shading 16.5% brighter on top, `v_eyes_happy` has a
+  black background, 5 variants + card missing.
+- Build gotcha: scons platforms share `native/src/*.os`, so build one at a time and delete them between platforms.
+
+## Latest session (2026-11-27): v2 architecture + skin standard — START HERE
+
+Analysis only, no game code changed. Read `godot-snake/docs/ARCHITECTURE.md` (current problems with measured costs,
+verdicts on the suggested approaches, target design, phased plan) and `godot-snake/docs/SKIN_STANDARD.md` (asset rules
+every new skin must pass). Old skins are dropped, not migrated. Status: **waiting for user sign-off**, then Phase 0/1
+(on-device profiling, C++ WormMesher + world-space render). Bench scripts used: the scratchpad `bench_render.gd` /
+`bench_layers.gd` pattern (time painters inside a probe Node2D's draw callback; headless frame time includes a ~6.9 ms
+low-processor sleep, so ignore it).
+
 Android Kotlin snake .io game. Repo: `~/Desktop/greedy-worm`, branch `perf/game-loop-optimizations`.
 Also: Godot 4.x prototype on branch `feat/godot-snake-game`.
 

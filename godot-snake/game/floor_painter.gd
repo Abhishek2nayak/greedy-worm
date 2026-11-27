@@ -8,13 +8,6 @@ const TILE_WORLD := 480.0
 const FLOORS := {
 	"CLASSIC": ["Classic", "floor_tile", 0, 0xFFFF6B5A],
 	"LAVA": ["Lava", "floor_lava", 1500, 0xFFFF7A1A],
-	"FROZEN": ["Frozen", "floor_frozen", 1500, 0xFF7FE8FF],
-	"OCEAN": ["Ocean", "floor_ocean", 1500, 0xFF3DC8FF],
-	"SPACE": ["Space", "floor_space", 2000, 0xFFB04DFF],
-	"JUNGLE": ["Jungle", "floor_jungle", 1200, 0xFF8CE65A],
-	"CRYSTAL": ["Crystal Cave", "floor_crystal", 2000, 0xFFFF6BD8],
-	"CIRCUIT": ["Mint Circuit", "floor_circuit", 800, 0xFF3DFFB0],
-	"DUNES": ["Amber Dunes", "floor_dunes", 800, 0xFFFFB13D],
 	"LAGOON": ["Lagoon", "", 1500, 0xFF3DC8FF],
 }
 ## Animated floors, built by tools/prep_floor.py into assets/floors/<dir>/: key -> [dir, shader, tile size in world

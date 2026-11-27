@@ -40,6 +40,9 @@ func _ready() -> void:
 	add_child(_music)
 	_refresh_custom()
 	_gift_tiffin()
+	bench = OS.get_environment("GREEDY_BENCH") != "" or FileAccess.file_exists("user://bench.txt")
+	if bench:
+		print("BENCH user dir: ", OS.get_user_data_dir())
 	# Test hook: GREEDY_SHOT=path.png[,seconds] saves a frame and quits.
 	var shot := OS.get_environment("GREEDY_SHOT")
 	if shot != "":
@@ -125,6 +128,25 @@ var nickname: String:
 var coins: int:
 	get: return get_int("coins", 0)
 	set(v): set_int("coins", maxi(0, v))
+
+## Renderer v2 is the default; the old painter stays reachable from the pause menu for A/B checks until Phase 6.
+var renderer_v2: bool:
+	get: return not get_bool("dbg_v1", false)
+	set(v): set_bool("dbg_v1", not v)
+
+## The skin the player wears in rounds (renderer v2), by name from res://skins/. Until the Skins screen uses the new
+## engine, everyone wears the first built skin.
+var skin_v2: String:
+	get: return get_str("skin_v2", "raja_bagh")
+	set(v): set_str("skin_v2", v)
+
+var perf_hud: bool:
+	get: return get_bool("dbg_perf", false) or OS.get_environment("GREEDY_PERF") != ""
+	set(v): set_bool("dbg_perf", v)
+
+## Bench mode (GREEDY_BENCH, or a file user://bench.txt on a phone): splash goes straight into a round with a
+## shielded, grown, self-steering player, logs PERF lines for the old and the new renderer, then quits.
+var bench := false
 
 var sound_on: bool:
 	get: return get_bool("sound", true)

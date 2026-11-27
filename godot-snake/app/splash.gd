@@ -74,4 +74,4 @@ func _go_home() -> void:
 	if _leaving or not is_inside_tree():
 		return
 	_leaving = true
-	get_tree().change_scene_to_file(HOME)
+	get_tree().change_scene_to_file("res://app/play.tscn" if Game.bench else HOME)

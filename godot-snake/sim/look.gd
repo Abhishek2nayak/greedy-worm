@@ -84,7 +84,7 @@ func color_at(i: int, count: int) -> Color:
 
 const CUSTOM_ID := 100
 const STARTER_ID := 32
-const READY := [32, 46, 33, 31, 36, 44, 45, 40, 43]
+const READY := [32, 46, 33, 31, 36, 40, 43, 0, 1, 47, 48, 49, 50, 51, 52]
 const BOSS_LOOKS := [40, 43, 44, 45, 36]
 const WILD := [0xFFFF6B6B, 0xFFFFA94D, 0xFFFFD43B, 0xFF8CE99A, 0xFF38D9A9, 0xFF4DABF7, 0xFF748FFC, 0xFFDA77F2,
 	0xFFF783AC, 0xFFE9ECEF, 0xFF495057, 0xFF20C997]
@@ -187,6 +187,12 @@ static func _build() -> void:
 		make(44, "Jungle Python", [0xFF6B7D3A, 0xFFD4B86A], F, {"marks": Marks.DIAMONDS, "accent": 0xFFF0E8C8, "price": 2500, "snout": 0.61}),
 		make(45, "Sapphire Scale", [0xFF1B3FC8, 0xFF2E86F0], F, {"marks": Marks.SCALES, "accent": 0xFF8FD2FF, "price": 3000}),
 		make(46, "Tiffin Titan", [0xFF19C3C0, 0xFFE8731C, 0xFFE8283C], B, {"band": 2, "marks": Marks.NONE, "accent": 0xFFE6E8F0, "price": 3500}),
+		make(47, "Kitsune", [0xFFF2E0E8, 0xFFE82040], F, {"marks": Marks.NONE, "accent": 0xFFE82040, "price": 3500}),
+		make(48, "Van Devta", [0xFF1A5AFF, 0xFF3DE8C8], F, {"marks": Marks.NONE, "accent": 0xFF3DE8C8, "price": 4000}),
+		make(49, "Shaitan", [0xFF2A1A30, 0xFFE040FF], F, {"marks": Marks.NONE, "accent": 0xFFE040FF, "price": 4500}),
+		make(50, "Frosty Penguin", [0xFF2A3040, 0xFFE8E8F0], F, {"marks": Marks.NONE, "accent": 0xFF80D0FF, "price": 3000}),
+		make(51, "Cutting Chai", [0xFFD48A30, 0xFFF0C870], F, {"marks": Marks.NONE, "accent": 0xFF8B5A10, "price": 3500}),
+		make(52, "Sone Ka Ajgar", [0xFFF0B020, 0xFFFFD860], F, {"marks": Marks.NONE, "accent": 0xFFF0B020, "price": 5000}),
 	]
 	_all = L
 	custom = make(CUSTOM_ID, "My Worm", [0xFFB54BFF, 0xFF1FA2FF], F, {"marks": Marks.NONE, "tube": true})

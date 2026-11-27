@@ -82,8 +82,8 @@ static func _discs(c: CanvasItem, look: Look, total: int, n: int, xs: PackedFloa
 				var base := _colour(look, int(seg), total)
 				var x := xs[k] + dx * t
 				var y := ys[k] + dy * t
-				c.draw_texture_rect(tex, Rect2(x - r, y - r, r * 2.0, r * 2.0), false, Look.mix(base, BLACK, 0.35))
-				var ri := r * 0.86
+				c.draw_texture_rect(tex, Rect2(x - r, y - r, r * 2.0, r * 2.0), false, Look.mix(base, BLACK, 0.15))
+				var ri := r * 0.93
 				c.draw_texture_rect(tex, Rect2(x - ri, y - ri, ri * 2.0, ri * 2.0), false, base)
 				if detail and quality < 3:
 					var rl := r * 0.28

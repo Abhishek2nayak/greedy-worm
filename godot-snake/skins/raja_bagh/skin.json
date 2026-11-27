@@ -1,0 +1,114 @@
+{
+ "id": 101,
+ "name": "raja_bagh",
+ "title": "Raja Bagh",
+ "rarity": "legendary",
+ "price": 4000,
+ "free": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#F29A1F",
+  "secondary": "#1A1208",
+  "glow": "#FFD54F"
+ },
+ "material": "metal",
+ "material_params": {
+  "metal": 1.0,
+  "shine_speed": 0.7
+ },
+ "trail": "sparks_gold",
+ "signature": "orbiting_motes",
+ "signature_params": {
+  "count": 5,
+  "colour": "#FFD54F"
+ },
+ "extras": [
+  "crown"
+ ],
+ "strip_widths": 6.3125,
+ "card": "card.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   400,
+   436,
+   56,
+   38
+  ],
+  "eyes_wide": [
+   402,
+   0,
+   130,
+   328,
+   301,
+   93
+  ],
+  "eyes_x": [
+   534,
+   0,
+   130,
+   328,
+   301,
+   93
+  ],
+  "eyes_angry": [
+   666,
+   0,
+   130,
+   323,
+   301,
+   97
+  ],
+  "eyes_open": [
+   798,
+   0,
+   130,
+   314,
+   301,
+   106
+  ],
+  "eyes_happy": [
+   0,
+   438,
+   130,
+   314,
+   301,
+   106
+  ],
+  "eyes_closed": [
+   132,
+   438,
+   130,
+   313,
+   301,
+   107
+  ],
+  "pupils": [
+   264,
+   438,
+   94,
+   205,
+   322,
+   155
+  ],
+  "extra_crown": [
+   360,
+   438,
+   144,
+   196,
+   87,
+   157
+  ],
+  "mouth_closed": [
+   506,
+   438,
+   27,
+   139,
+   431,
+   187
+  ]
+ }
+}

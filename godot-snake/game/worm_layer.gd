@@ -1,0 +1,144 @@
+class_name WormLayer
+extends Node2D
+## Renderer v2 (docs/ARCHITECTURE.md §3). This node is the world: its transform is the camera, so the native code
+## builds every worm in world units and nothing is rebuilt just because the camera moved. Children, bottom to top:
+## all shadows (one item), all glows (one additive item), then one canvas item per drawn worm in draw order.
+## Names, crowns and shield bubbles go on a separate screen-space `tags` node.
+
+const ITEMS := 56
+const NAME_MASS := 2000.0
+
+var sim: WormSim
+var view: WormView
+var shadow := Node2D.new()
+var glow := Node2D.new()
+var bodies := Node2D.new()
+var tags := Node2D.new()
+var pool: Array[Node2D] = []
+## Per drawn live worm: [index, hx, hy, heading, radius, lod, item] from the last render.
+var info := PackedFloat32Array()
+var time := 0.0
+var _lead := -1
+var _boss := -1
+var _look_for: Callable
+## Skin name the player wears (play.gd sets it from Game.skin_v2).
+var player_skin := "raja_bagh"
+
+
+func _init(s: WormSim, look_for: Callable) -> void:
+	sim = s
+	_look_for = look_for
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.material = add
+	var body_mat := ShaderMaterial.new()
+	body_mat.shader = preload("res://game/fx/worm_body.gdshader")
+	bodies.material = body_mat
+	add_child(shadow)
+	add_child(glow)
+	add_child(bodies)
+	var rids: Array[RID] = []
+	for i in ITEMS:
+		var it := Node2D.new()
+		it.use_parent_material = true
+		# Strips repeat their texture along the worm. Set on the node: it re-applies its own mode on entering the tree.
+		it.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		bodies.add_child(it)
+		pool.append(it)
+		rids.append(it.get_canvas_item())
+	sim.render_setup(rids, shadow.get_canvas_item(), glow.get_canvas_item(), PlaceholderSkins.soft().get_rid(), PlaceholderSkins.shadow().get_rid())
+	tags.draw.connect(_draw_tags)
+
+
+## Gives worms whose look changed their skin: the player wears `player_skin`, a share of bots wear real skins from
+## the library, the rest placeholder art from their Look's colours until there are enough skins.
+func _update_skins() -> void:
+	for i in sim.skins_needed():
+		var st := sim.snake_state(i)
+		if st.size() == 0:
+			continue
+		var rev := int(st[22])
+		var aura := int(st[14])
+		var skin: SkinDef = null
+		if st[13] > 0.5:
+			skin = SkinLibrary.by_name(player_skin)
+		else:
+			skin = SkinLibrary.for_bot(i, rev)
+		if skin:
+			var glow_col: Color = Aura.palette(aura)[0] if aura != Aura.NONE else skin.glow
+			sim.set_skin(i, skin.body.get_rid(), RID(), glow_col, aura != Aura.NONE, rev, skin.strip_widths,
+				skin.face.get_rid(), skin.rects)
+			continue
+		var look: Look = _look_for.call(i, rev)
+		var tex := PlaceholderSkins.for_look(look)
+		var glow_col: Color = Aura.palette(aura)[0] if aura != Aura.NONE else look.colors[0]
+		sim.set_skin(i, tex[0].get_rid(), tex[1].get_rid(), glow_col, aura != Aura.NONE, rev, 4.0, RID(), PackedFloat32Array())
+
+
+func render(v: WormView, alpha: float, lead: int, boss: int, dt: float) -> void:
+	view = v
+	_lead = lead
+	_boss = boss
+	time += dt
+	_update_skins()
+	transform = camera(v)
+	info = sim.render(v.cx, v.cy, v.scale, v.screen_w, v.screen_h, alpha)
+	tags.queue_redraw()
+
+
+## World-to-screen transform for nodes that draw in world units.
+static func camera(v: WormView) -> Transform2D:
+	return Transform2D(0.0, Vector2(v.scale, v.scale), 0.0, Vector2(v.screen_w * 0.5 - v.cx * v.scale, v.screen_h * 0.5 - v.cy * v.scale))
+
+
+func clear() -> void:
+	info = PackedFloat32Array()
+	sim.render(0.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+	tags.queue_redraw()
+
+
+func drawn() -> int:
+	return info.size() / 7
+
+
+func _draw_tags() -> void:
+	if view == null:
+		return
+	for k in info.size() / 7:
+		var o := k * 7
+		var i := int(info[o])
+		var sr := info[o + 4] * view.scale
+		if sr < 3.0:
+			continue
+		var hx := view.sx(info[o + 1])
+		var hy := view.sy(info[o + 2])
+		var st := sim.snake_state(i)
+		if st.size() == 0:
+			continue
+		if st[11] > 0.0 or st[12] > 0.0:
+			var perks := sim.snake_perks(i)
+			_bubble(hx, hy, sr, st[12], perks[Perk.SHIELD] > 0.0)
+		var named := i != 0 and (i == _lead or st[5] > NAME_MASS or i == _boss) and sr > 5.0
+		var tag_size := maxf(22.0, sr * 0.9)
+		if named:
+			var font := Fonts.medium()
+			var y := hy - sr * 2.1
+			var label := sim.snake_name(i)
+			Fonts.text(tags, font, label, hx, y + 1.0, tag_size, Color(0, 0, 0, 0xAA / 255.0), 0)
+			Fonts.text(tags, font, label, hx, y, tag_size, Color(1, 1, 1, 0xE6 / 255.0), 0)
+		if i == _lead:
+			var c := maxf(12.0, sr * 0.95)
+			var bob := sin(time * 3.0) * c * 0.12
+			var lift := sr * 2.1 + tag_size + c * 0.4 if named else sr * 1.9
+			SnakePainter.crown(tags, hx, hy - lift + bob, c)
+
+
+func _bubble(cx: float, cy: float, head_r: float, left: float, shielded: bool) -> void:
+	var sr := head_r * 2.1
+	var a := minf(1.0, left * 1.5) * (210.0 if shielded else 160.0)
+	if shielded and left < 1.5 and sin(time * 22.0) < 0.0:
+		a /= 3.0
+	var fill := Look.c(0x4FE3FF) if shielded else Look.c(0x80E8FF)
+	Art.circle(tags, cx, cy, sr, Color(fill, a / 4.0 / 255.0))
+	var ring: Color = Perk.TINT[Perk.SHIELD] if shielded else Look.c(0x9BEBFF)
+	tags.draw_arc(Vector2(cx, cy), sr, 0, TAU, 48, Color(ring, a / 255.0), maxf(2.0, sr * (0.1 if shielded else 0.07)))

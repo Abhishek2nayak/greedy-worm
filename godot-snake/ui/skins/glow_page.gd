@@ -33,6 +33,7 @@ func _refresh_stage() -> void:
 	if _worm == null:
 		return
 	_worm.look = Look.by_id(Game.look_id)
+	_worm.skin = SkinLibrary.by_name(Game.skin_v2)
 	_worm.aura = selected
 	heading.text = Aura.TITLE[selected].to_upper()
 	hint.text = "Your skin's own look" if selected == Aura.NONE else "Works with every skin"

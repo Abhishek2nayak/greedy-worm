@@ -4,6 +4,11 @@
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/rid.hpp>
+#include <vector>
 #include <memory>
 #include "sim.h"
 
@@ -31,6 +36,8 @@ public:
 	void revive_player();
 	void debug_skip(float seconds);
 	void debug_resize(float factor);
+	// Bench only: moves up to `count` live bots into a ring round the player so the screen is crowded.
+	void debug_gather(int count, float radius);
 
 	// Round state.
 	float clock() const;
@@ -76,9 +83,94 @@ public:
 	PackedFloat32Array feed() const;
 	PackedStringArray feed_labels() const;
 
+	// --- Renderer v2 (worm_render.cpp) ----------------------------------------------------------------------
+	// Pool of canvas items (one per drawn worm, in draw order), the shared shadow / glow items and a soft
+	// across-the-strip gradient texture for them.
+	void render_setup(const TypedArray<RID> &items, const RID &shadow_item, const RID &glow_item, const RID &soft_tex, const RID &shadow_tex);
+	// Skin for worm i; worms whose look changed since are listed by skins_needed(). With a face atlas, `face` holds
+	// FACE_SLOTS × [atlas x, y, w, h, canvas x, y] (w = 0: layer missing) on a 512 head canvas; otherwise head_tex
+	// is drawn as one quad (placeholder art).
+	void set_skin(int i, const RID &body_tex, const RID &head_tex, const Color &glow, bool glow_on, int rev,
+			float strip_widths, const RID &face_tex, const PackedFloat32Array &face);
+	PackedInt32Array skins_needed() const;
+	// Real pixels per screen unit for the world (it may render smaller than the screen); drives detail and LOD.
+	void set_pixel_scale(float k);
+	// Head position interpolated between the last two sim steps.
+	Vector2 interp_head(int i, float alpha) const;
+	// Builds and submits every visible worm. Returns per drawn live worm:
+	// [index, hx, hy, heading, radius, lod, item] (world units, interpolated).
+	PackedFloat32Array render(float cx, float cy, float scale, float screen_w, float screen_h, float alpha);
+	// Pellets in world units: halos on one canvas item, items on another, one batch per texture.
+	void pellet_setup(const TypedArray<RID> &foods, const TypedArray<RID> &flasks, const TypedArray<RID> &treats,
+			const RID &coin, const RID &halo, const RID &halo_item, const RID &item_item);
+	// Returns how many pellets were drawn.
+	int render_pellets(float cx, float cy, float scale, float screen_w, float screen_h);
+	// Menus: draws a worm from screen points (head first) with a skin into `item`, its face idling and blinking on
+	// `time`. Needs no round. The item must use game/fx/worm_body.gdshader and repeat textures.
+	void render_preview(const RID &item, const PackedVector2Array &pts, float r, const RID &body_tex, float strip_widths,
+			const RID &face_tex, const PackedFloat32Array &face, float time);
+	// Counters from the last render: [worms, ghosts, vertices, items_used, usec].
+	PackedInt32Array render_stats() const;
+	// Placeholder skin art until the skin engine lands: a seamless strip and a round head with eyes.
+	static Ref<Image> make_strip(const PackedColorArray &colors, int pattern, int band, int width, int height);
+	static Ref<Image> make_head(const Color &a, const Color &b, int size);
+
 private:
 	std::unique_ptr<worm::Arena> arena;
 	worm::Snake *at(int i) const;
+
+public:
+	// Face layer slots (SKIN_STANDARD.md §5), matched by name in game/skin_library.gd.
+	enum FaceSlot { F_BASE, F_MOUTH_CLOSED, F_MOUTH_OPEN, F_EYES_OPEN, F_PUPILS, F_EYES_CLOSED, F_EYES_HAPPY,
+		F_EYES_ANGRY, F_EYES_WIDE, F_EYES_X, F_EXTRA, FACE_SLOTS };
+	enum Mood { M_IDLE, M_EAT, M_BOOST, M_DANGER, M_DEAD, MOODS };
+
+private:
+	struct SkinRef {
+		RID body_tex, head_tex, face_tex;
+		float strip_widths = 4.0f;
+		bool has_face = false;
+		float face[FACE_SLOTS * 6] = {};
+	};
+	struct Visual {
+		std::vector<float> px, py;
+		int plen = 0;
+		float phx = 0, phy = 0, pheading = 0;
+		bool palive = false;
+		SkinRef skin;
+		Color glow;
+		bool glow_on = false;
+		int rev = -1;
+		float eaten = 0, hop = 0, gulp_speed = 0;
+		std::vector<float> gulps; // (position in segments, amplitude) pairs
+		float seed = 0;
+		// Face: mood weights eased so expressions blend, blinks, how long the current mood has shown.
+		float weight[MOODS] = {1, 0, 0, 0, 0};
+		int mood = M_IDLE;
+		float mood_age = 1, eat_left = 0, blink_in = 2, blink_left = 0, clock = 0;
+		uint32_t rng = 1;
+	};
+	struct Ghost {
+		std::vector<float> x, y;
+		float r = 0, heading = 0, age = 1, seed = 0;
+		SkinRef skin;
+	};
+	std::vector<Visual> visuals;
+	std::vector<Ghost> ghosts;
+	int next_ghost = 0;
+	std::vector<RID> items;
+	RID shadow_item, glow_item, soft_tex, shadow_tex;
+	int stats[5] = {0, 0, 0, 0, 0};
+	float pixel_scale = 1.0f;
+	std::vector<RID> pellet_foods, pellet_flasks, pellet_treats;
+	RID pellet_coin, pellet_halo, pellet_halo_item, pellet_item;
+	void pre_step();
+	void post_step(float dt);
+	void reset_visuals();
+	void update_face(Visual &v, worm::Snake *s, bool bit, float dt);
+	// Face layers over the head: `w` mood weights, `dead_for` >= 0 for ghosts (X eyes, the extra flies off).
+	void draw_face(const RID &item, const SkinRef &skin, Vector2 at, float heading, float aim, float r, const float *w,
+			float mood_age, bool blink, float hop, float t, float dead_for, float fade, float seed, int lod);
 };
 
 } // namespace godot

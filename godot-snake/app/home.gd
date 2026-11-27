@@ -333,6 +333,7 @@ func _texture(res: String, dp_size: float) -> TextureRect:
 func refresh() -> void:
 	_coins.text = _group(Game.coins)
 	_avatar.look = Look.by_id(Game.look_id)
+	_avatar.skin = SkinLibrary.by_name(Game.skin_v2)
 	_avatar.aura = Game.aura
 	_best_score.text = _group(Game.best_length)
 	_best_kills.text = _group(Game.best_kills) if Game.has_best_kills else "—"

@@ -98,6 +98,12 @@ static func specs() -> Dictionary:
 	_specs[43] = _fitted("astro_mech", 0.483, 4.66154, 0.890294, 0.365686, [0xFF3DE8FF, 0xFFFFFFFF, 0xFF1E9BFF], 0.0775, 0.9275, -0.114154)
 	_specs[44] = _fitted("jungle_python", 0.341794, 2.44251, 0.817863, 0.454466, [0xFF6B7D3A, 0xFFD4B86A, 0xFF3A2A1A], 0.0, 0.998145)
 	_specs[45] = _fitted("sapphire_scale", 0.67834, 2.61356, 0.818966, 0.454741, [0xFF2E86F0, 0xFF8FD2FF, 0xFF1B3FC8], 0.0, 1.0)
+	_specs[47] = _fitted("kitsune", 0.231, 3.810, 0.635742, 0.313965, [0xFFE82040, 0xFFF5B0C0, 0xFFFFFFFF], 0.199219, 0.800781)
+	_specs[48] = _fitted("van_devta", 0.306, 4.063, 0.582520, 0.301758, [0xFF3DE8C8, 0xFF1A5AFF, 0xFF90FFE0], 0.199219, 0.799805)
+	_specs[49] = _fitted("shaitan", 0.207, 4.038, 0.626465, 0.321289, [0xFFE040FF, 0xFFFF1A80, 0xFF6020A0], 0.199219, 0.800781)
+	_specs[50] = _fitted("penguin", 0.223, 4.163, 0.582520, 0.301758, [0xFF80D0FF, 0xFFFFFFFF, 0xFFE03030], 0.200195, 0.800781)
+	_specs[51] = _fitted("cutting_chai", 0.218, 3.678, 0.558594, 0.303223, [0xFFD48A30, 0xFFF0C870, 0xFF8B5A10], 0.199219, 0.800781)
+	_specs[52] = _fitted("sone_ka_ajgar", 0.208, 3.951, 0.568848, 0.300781, [0xFFF0B020, 0xFFE02020, 0xFF10B050], 0.199219, 0.800781)
 	return _specs
 
 

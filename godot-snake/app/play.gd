@@ -8,6 +8,12 @@ const REVIVE_SECONDS := 6
 const SNAKE_SLOTS := 48
 const GHOST_SLOTS := 8
 const BLANK := Color8(0x1C, 0x10, 0x33)
+## Debug rows in the pause menu (renderer A/B, perf stats). Turn off before release.
+const DEV_TOOLS := true
+const BENCH_PHASE := 20.0
+## The world (floor, pellets, worms) renders into an offscreen viewport at most this many pixels tall, then is scaled
+## up to the screen; the HUD stays at full resolution. Budget phones can't fill 2400×1080 every frame.
+const WORLD_HEIGHT := 720
 
 var sim := WormSim.new()
 var view := WormView.new()
@@ -53,6 +59,17 @@ var _summary := {}
 var _revive_left := 0.0
 var _revive_card: ReviveCard
 var _player := PackedFloat32Array()
+var worm_layer: WormLayer
+var world_vp := SubViewport.new()
+var world_view := TextureRect.new()
+var pellet_world := Node2D.new()
+var pellet_halos := Node2D.new()
+var pellet_items := Node2D.new()
+var perf: PerfHud
+## How far between the last two sim steps this frame is drawn (0..1).
+var _alpha := 0.0
+var _v2_active := false
+var _bench_t := -1.0
 
 
 func _ready() -> void:
@@ -60,7 +77,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Engine.max_fps = 60
 	floor_painter = FloorPainter.new(Game.floor_key)
-	add_child(world)
+	world_vp.disable_3d = true
+	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	world_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(world_vp)
+	world_vp.add_child(world)
+	world_view.texture = world_vp.get_texture()
+	world_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	world_view.stretch_mode = TextureRect.STRETCH_SCALE
+	world_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	world_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(world_view)
 	tile_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	tile_layer.material = floor_painter.material
 	tile_layer.draw.connect(func() -> void: floor_painter.draw_tile(tile_layer, view))
@@ -73,6 +101,17 @@ func _ready() -> void:
 	ember_layer.draw.connect(func() -> void: floor_painter.draw_particles(ember_layer, view, Time.get_ticks_msec() / 1000.0))
 	for layer in [floor_layer, tile_layer, rim_layer, ember_layer, pellet_layer, ghost_root, snake_root, popup_layer]:
 		world.add_child(layer)
+	# Resting pellets: drawn natively in world space (halos, then items), under the flights layer.
+	world.add_child(pellet_world)
+	world.move_child(pellet_world, pellet_layer.get_index())
+	pellet_world.add_child(pellet_halos)
+	pellet_world.add_child(pellet_items)
+	pellets.setup_native(sim, pellet_halos.get_canvas_item(), pellet_items.get_canvas_item())
+	worm_layer = WormLayer.new(sim, _look)
+	worm_layer.player_skin = Game.skin_v2
+	world.add_child(worm_layer)
+	world.add_child(worm_layer.tags)
+	world.move_child(popup_layer, -1)
 	floor_layer.draw.connect(_draw_floor)
 	pellet_layer.draw.connect(func() -> void: pellets.draw(pellet_layer, sim, view, _heads))
 	popup_layer.draw.connect(_draw_popups)
@@ -95,6 +134,11 @@ func _ready() -> void:
 	gear.icon_left_dp = 12.0
 	gear.pressed.connect(show_pause)
 	hud_layer.add_child(gear)
+	perf = PerfHud.new()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	perf.visible = Game.perf_hud or Game.bench
+	perf.logging = Game.bench
+	hud_layer.add_child(perf)
 	cards.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(cards)
@@ -157,8 +201,10 @@ func _look(i: int, rev: int) -> Look:
 
 func _process(delta: float) -> void:
 	view.resize(size.x, size.y)
+	_fit_world()
 	pad.ui = view.ui
 	var dt := minf(delta, 0.25)
+	var t0 := Time.get_ticks_usec()
 	if not paused:
 		_acc += dt
 		var n := 0
@@ -170,23 +216,88 @@ func _process(delta: float) -> void:
 			_acc = 0.0
 	else:
 		_acc = 0.0
+	perf.sim_us = Time.get_ticks_usec() - t0
+	_alpha = clampf(_acc / Tune.STEP, 0.0, 1.0)
+	_follow(dt)
+	if Game.bench:
+		_bench(dt)
 	if _revive_left > 0.0 and cards.get_child_count() > 0:
 		_revive_left -= delta
 		if _revive_card:
 			_revive_card.set_left(_revive_left)
 		if _revive_left <= 0.0 and not Game.ad_busy:
 			show_summary()
+	var r0 := Time.get_ticks_usec()
 	_render()
+	perf.render_us = Time.get_ticks_usec() - r0
+	perf.renderer = "v2" if Game.renderer_v2 else "v1"
+	perf.sample()
+
+
+## Sizes the world viewport to the screen's shape, capped at WORLD_HEIGHT real pixels, and scales the world into it.
+## The world keeps drawing in screen units, so nothing else changes.
+func _fit_world() -> void:
+	var px_h := float(DisplayServer.window_get_size().y)
+	var vis := get_viewport().get_visible_rect().size
+	var px_per_unit := px_h / maxf(vis.y, 1.0)
+	var vp_h := minf(px_h, WORLD_HEIGHT) if WORLD_HEIGHT > 0 else px_h
+	var k := vp_h / maxf(size.y * px_per_unit, 1.0) * px_per_unit
+	var want := Vector2i(ceili(size.x * k), ceili(size.y * k))
+	if world_vp.size != want:
+		world_vp.size = want
+	world.scale = Vector2(k, k)
+	# World pixels per screen unit: the native renderer picks detail and LOD from real pixels.
+	sim.set_pixel_scale(k)
+
+
+## The camera follows the head as drawn: interpolated for renderer v2, the last sim step for the old painter.
+func _follow(dt: float) -> void:
+	if _player.size() == 0:
+		return
+	var alive := _player[0] > 0.5
+	var h := Vector2(_player[1], _player[2])
+	if alive:
+		h = sim.interp_head(0, _alpha if Game.renderer_v2 else 1.0)
+	view.update(h.x, h.y, _player[6], _eagle(), alive, dt)
+
+
+## Bench mode: after the countdown the player is shielded, grown and steers in a slow circle; the old painter runs
+## for BENCH_PHASE seconds, then renderer v2, each logging PERF lines; then the game quits.
+func _bench(dt: float) -> void:
+	if countdown > 0.0:
+		return
+	if _bench_t < 0.0:
+		_bench_t = 0.0
+		sim.give_perk(Perk.SHIELD, 999.0)
+		sim.debug_resize(60.0)
+		Game.renderer_v2 = false
+		# Uncapped, so frame time shows the real cost instead of the vsync wait.
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
+		print("BENCH start (v1 then v2, %d s each)" % int(BENCH_PHASE))
+	var before := _bench_t
+	_bench_t += dt
+	# Same crowd for both renderers: about 30 bots pulled round the player every 5 s.
+	if int(before / 5.0) != int(_bench_t / 5.0) or before == 0.0:
+		sim.debug_gather(30, 700.0)
+	if _bench_t >= BENCH_PHASE and not Game.renderer_v2:
+		Game.renderer_v2 = true
+	if _bench_t >= BENCH_PHASE * 2.0:
+		print("BENCH done")
+		Game.bench = false
+		get_tree().quit()
 
 
 func _tick(dt: float) -> void:
 	_player = sim.snake_state(0)
 	if countdown > 0.0:
 		countdown -= dt
-		view.update(_player[1], _player[2], _player[6], _eagle(), _player[0] > 0.5, dt)
 		return
 	if _player[0] > 0.5:
-		sim.set_player_input(pad.angle, pad.has_angle, pad.sprinting)
+		if Game.bench:
+			sim.set_player_input(maxf(_bench_t, 0.0) * 0.35, true, false)
+		else:
+			sim.set_player_input(pad.angle, pad.has_angle, pad.sprinting)
 	sim.step(dt, false)
 	_player = sim.snake_state(0)
 	_react()
@@ -208,7 +319,6 @@ func _tick(dt: float) -> void:
 	pellets.tick(dt)
 	painter.tick_ghosts(dt)
 	overlay.tick(dt)
-	view.update(_player[1], _player[2], _player[6], _eagle(), _player[0] > 0.5, dt)
 	if _player[0] < 0.5:
 		after_fall += dt
 		if not reported and after_fall > FALL_HOLD:
@@ -302,8 +412,43 @@ func _render() -> void:
 	var lead_ranking := sim.ranking()
 	var lead := lead_ranking[0] if lead_ranking.size() > 0 else -1
 	var boss := sim.boss_id()
-	# Worms on screen, bots first and the player last so it is drawn on top.
 	var boxes := sim.alive_boxes()
+	for j in boxes.size() / 8:
+		var o := j * 8
+		_heads[int(boxes[o])] = Vector2(boxes[o + 1], boxes[o + 2])
+	if Game.renderer_v2:
+		if not _v2_active:
+			_v2_active = true
+			for s in snake_slots + ghost_slots:
+				s.visible = false
+		worm_layer.render(view, _alpha, lead, boss, get_process_delta_time())
+		perf.worms = worm_layer.drawn()
+		perf.native_us = sim.render_stats()[4]
+	else:
+		if _v2_active:
+			_v2_active = false
+			worm_layer.clear()
+		perf.worms = _render_v1(boxes, lead, boss)
+	var pt := Time.get_ticks_usec()
+	pellet_world.transform = WormLayer.camera(view)
+	sim.render_pellets(view.cx, view.cy, view.scale, view.screen_w, view.screen_h)
+	perf.pellets_us = Time.get_ticks_usec() - pt
+	_build_frame(lead_ranking, lead, boss)
+	floor_painter.prepare(view)
+	floor_layer.queue_redraw()
+	tile_layer.queue_redraw()
+	rim_layer.queue_redraw()
+	if floor_painter.particles != "":
+		ember_layer.queue_redraw()
+	pellet_layer.queue_redraw()
+	popup_layer.queue_redraw()
+	hud.queue_redraw()
+	_place_gear()
+
+
+## The old painter (Kotlin port), kept for A/B checks until Phase 6. Returns how many worms it drew.
+func _render_v1(boxes: PackedFloat32Array, lead: int, boss: int) -> int:
+	# Worms on screen, bots first and the player last so it is drawn on top.
 	painter.motion.begin_frame()
 	var used := 0
 	var order := PackedInt32Array()
@@ -311,7 +456,6 @@ func _render() -> void:
 	for j in count:
 		var o := j * 8
 		var i := int(boxes[o])
-		_heads[i] = Vector2(boxes[o + 1], boxes[o + 2])
 		if i == 0:
 			continue
 		var pad_w := boxes[o + 3] * 2.0 + 40.0
@@ -352,17 +496,7 @@ func _render() -> void:
 	var ghosts := painter.prepare_ghosts(ghost_slots, view)
 	for k in range(ghosts, ghost_slots.size()):
 		ghost_slots[k].visible = false
-	_build_frame(lead_ranking, lead, boss)
-	floor_painter.prepare(view)
-	floor_layer.queue_redraw()
-	tile_layer.queue_redraw()
-	rim_layer.queue_redraw()
-	if floor_painter.particles != "":
-		ember_layer.queue_redraw()
-	pellet_layer.queue_redraw()
-	popup_layer.queue_redraw()
-	hud.queue_redraw()
-	_place_gear()
+	return used
 
 
 ## True when worm `i` is about to run into another worm: a point a few radii ahead of its head lies inside the
@@ -440,7 +574,9 @@ func _draw_popups() -> void:
 
 
 func _draw_hud() -> void:
+	var t := Time.get_ticks_usec()
 	overlay.draw(hud, _frame, view, pad, stock, countdown)
+	perf.hud_us = Time.get_ticks_usec() - t
 
 
 func _place_gear() -> void:
@@ -692,6 +828,11 @@ func show_pause() -> void:
 	col.add_child(UI.label(Score.full(_player[5]), 15.0, UI.TEXT_SOFT))
 	col.add_child(_setting_row("SOUND", func() -> bool: return Game.sound_on, func(v: bool) -> void: Game.sound_on = v))
 	col.add_child(_setting_row("MUSIC", func() -> bool: return Game.music_on, func(v: bool) -> void: Game.music_on = v))
+	if DEV_TOOLS:
+		col.add_child(_setting_row("NEW RENDERER", func() -> bool: return Game.renderer_v2, func(v: bool) -> void: Game.renderer_v2 = v))
+		col.add_child(_setting_row("PERF STATS", func() -> bool: return Game.perf_hud, func(v: bool) -> void:
+			Game.perf_hud = v
+			perf.visible = v))
 	if Game.android and Game.android.privacyRequired():
 		var priv := DButton.new("", "PRIVACY OPTIONS", 15.0, 36.0)
 		priv.text_color = UI.CREAM

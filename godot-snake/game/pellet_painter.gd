@@ -15,6 +15,8 @@ var halo_tex: Texture2D
 var _f_active: Array[bool] = []
 var _f := PackedFloat32Array()
 var _next := 0
+var _buckets := {}
+var native := false
 
 
 func _init() -> void:
@@ -60,8 +62,24 @@ static func size_of(kind: int, worth: float) -> float:
 		_: return 78.0
 
 
+## Hands the pellet textures and the two world-space canvas items (halos below, items above) to the native renderer,
+## which then draws every resting pellet; this painter keeps only the flights into mouths.
+func setup_native(sim: WormSim, halo_item: RID, item_item: RID) -> void:
+	native = true
+	var rid := func(list: Array) -> Array[RID]:
+		var out: Array[RID] = []
+		for t: Texture2D in list:
+			out.append(t.get_rid() if t else RID())
+		return out
+	sim.pellet_setup(rid.call(foods), rid.call(flasks), rid.call(treats), coin.get_rid() if coin else RID(),
+		halo_tex.get_rid() if halo_tex else RID(), halo_item, item_item)
+
+
 ## `heads` maps snake index -> Vector2 head position for alive worms (for flights).
 func draw(c: CanvasItem, sim: WormSim, v: WormView, heads: Dictionary) -> void:
+	if native:
+		_flights(c, v, heads)
+		return
 	var now := sim.clock()
 	var pad := 160.0
 	var data := sim.pellets_in(v.left - pad, v.top - pad, v.right + pad, v.bottom + pad)
@@ -86,7 +104,20 @@ func draw(c: CanvasItem, sim: WormSim, v: WormView, heads: Dictionary) -> void:
 			_halo(c, v, x, y, 250.0 * grow, now * 2.0)
 		if kind == Pantry.TREAT:
 			_halo(c, v, x, y, size_of(kind, 0.0) * 1.6 * grow, now + wob)
-		_item(c, v, kind, art, worth, x, y + bob * 3.0, grow, bob * 6.0, 1.0)
+		# Items wait in per-texture buckets so the GPU gets one batch per texture, not one per pellet.
+		var key := kind * 64 + art
+		var b: PackedFloat32Array = _buckets.get(key, PackedFloat32Array())
+		b.append_array([kind, art, worth, x, y + bob * 3.0, grow, bob * 6.0])
+		_buckets[key] = b
+	for key in _buckets:
+		var b: PackedFloat32Array = _buckets[key]
+		for q in range(0, b.size(), 7):
+			_item(c, v, int(b[q]), int(b[q + 1]), b[q + 2], b[q + 3], b[q + 4], b[q + 5], b[q + 6], 1.0)
+	_buckets.clear()
+	_flights(c, v, heads)
+
+
+func _flights(c: CanvasItem, v: WormView, heads: Dictionary) -> void:
 	for i in 96:
 		if not _f_active[i]:
 			continue
@@ -131,9 +162,6 @@ func _item(c: CanvasItem, v: WormView, kind: int, art: int, worth: float, x: flo
 		Art.circle(c, px, py, half * Art.ITEM_FILL, Color(col, alpha))
 		return
 	var mod := Color(1, 1, 1, alpha)
-	if half > 4.0 and tilt != 0.0:
-		c.draw_set_transform(Vector2(px, py), deg_to_rad(tilt), Vector2.ONE)
-		c.draw_texture_rect(bmp, Rect2(-half, -half, half * 2.0, half * 2.0), false, mod)
-		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		c.draw_texture_rect(bmp, Rect2(px - half, py - half, half * 2.0, half * 2.0), false, mod)
+	# The wobble is a gentle squash instead of a turn: a turn needs a transform command, which splits the batch.
+	var sq := 1.0 + tilt * 0.006
+	c.draw_texture_rect(bmp, Rect2(px - half * sq, py - half / sq, half * 2.0 * sq, half * 2.0 / sq), false, mod)

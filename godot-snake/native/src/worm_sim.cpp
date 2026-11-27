@@ -1,4 +1,6 @@
 #include "worm_sim.h"
+#include <cmath>
+#include <algorithm>
 #include <godot_cpp/core/class_db.hpp>
 
 using namespace godot;
@@ -19,10 +21,14 @@ void WormSim::start(const String &name, int look_id, int mode, int aura, int64_t
 	worm::g_custom_snout = custom_snout;
 	arena = std::make_unique<worm::Arena>((uint64_t)seed);
 	arena->start(to_std(name), worm::look_by_id(look_id), warmup, (worm::Mode)mode, aura);
+	reset_visuals();
 }
 
 void WormSim::step(float dt, bool hold_player) {
-	if (arena) arena->step(dt, hold_player);
+	if (!arena) return;
+	pre_step();
+	arena->step(dt, hold_player);
+	post_step(dt);
 }
 
 void WormSim::set_player_input(float aim, bool has_aim, bool sprint) {
@@ -45,6 +51,20 @@ void WormSim::debug_skip(float seconds) {
 
 void WormSim::debug_resize(float factor) {
 	if (arena && arena->player->alive) arena->player->mass = std::clamp(arena->player->mass * factor, 10.0f, 200000.0f);
+}
+
+void WormSim::debug_gather(int count, float radius) {
+	if (!arena || !arena->player->alive) return;
+	worm::Snake *p = arena->player;
+	int moved = 0;
+	for (size_t i = 0; i < arena->snakes.size() && moved < count; i++) {
+		worm::Snake *s = arena->snakes[i];
+		if (s->is_player || !s->alive) continue;
+		float a = (float)moved / count * 6.2831853f;
+		float d = radius * (0.45f + 0.55f * (float)((i * 7919) % 100) / 100.0f);
+		s->spawn(p->hx + std::cos(a) * d, p->hy + std::sin(a) * d, a + 1.9f, std::min(s->mass, 3000.0f));
+		moved++;
+	}
 }
 
 float WormSim::clock() const { return arena ? arena->clock : 0; }
@@ -313,6 +333,19 @@ void WormSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("zone"), &WormSim::zone);
 	ClassDB::bind_method(D_METHOD("red_zone"), &WormSim::red_zone);
 	ClassDB::bind_method(D_METHOD("snake_state", "i"), &WormSim::snake_state);
+	ClassDB::bind_method(D_METHOD("debug_gather", "count", "radius"), &WormSim::debug_gather);
+	ClassDB::bind_method(D_METHOD("render_setup", "items", "shadow_item", "glow_item", "soft_tex", "shadow_tex"), &WormSim::render_setup);
+	ClassDB::bind_method(D_METHOD("set_skin", "i", "body_tex", "head_tex", "glow", "glow_on", "rev", "strip_widths", "face_tex", "face"), &WormSim::set_skin);
+	ClassDB::bind_method(D_METHOD("skins_needed"), &WormSim::skins_needed);
+	ClassDB::bind_method(D_METHOD("interp_head", "i", "alpha"), &WormSim::interp_head);
+	ClassDB::bind_method(D_METHOD("render", "cx", "cy", "scale", "screen_w", "screen_h", "alpha"), &WormSim::render);
+	ClassDB::bind_method(D_METHOD("render_stats"), &WormSim::render_stats);
+	ClassDB::bind_method(D_METHOD("set_pixel_scale", "k"), &WormSim::set_pixel_scale);
+	ClassDB::bind_method(D_METHOD("render_preview", "item", "pts", "r", "body_tex", "strip_widths", "face_tex", "face", "time"), &WormSim::render_preview);
+	ClassDB::bind_method(D_METHOD("pellet_setup", "foods", "flasks", "treats", "coin", "halo", "halo_item", "item_item"), &WormSim::pellet_setup);
+	ClassDB::bind_method(D_METHOD("render_pellets", "cx", "cy", "scale", "screen_w", "screen_h"), &WormSim::render_pellets);
+	ClassDB::bind_static_method("WormSim", D_METHOD("make_strip", "colors", "pattern", "band", "width", "height"), &WormSim::make_strip);
+	ClassDB::bind_static_method("WormSim", D_METHOD("make_head", "a", "b", "size"), &WormSim::make_head);
 	ClassDB::bind_method(D_METHOD("snake_body", "i"), &WormSim::snake_body);
 	ClassDB::bind_method(D_METHOD("snake_perks", "i"), &WormSim::snake_perks);
 	ClassDB::bind_method(D_METHOD("snake_name", "i"), &WormSim::snake_name);
