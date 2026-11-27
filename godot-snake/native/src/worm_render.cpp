@@ -19,6 +19,7 @@ namespace {
 constexpr float GULP_WIDTH = 2.4f / 0.6f; // in segments
 constexpr float GULP_SPEED = 9.0f / 0.6f;
 constexpr float GULP_LENGTH_RATE = 0.55f;
+constexpr float CHOMP_TIME = 0.24f;       // seconds per chomp on a small worm (slower as it grows)
 constexpr float GULP_MIN = 0.08f, GULP_MAX = 0.24f;
 constexpr int GULPS = 4;
 constexpr float GHOST_LIFE = 0.5f;
@@ -164,7 +165,9 @@ void WormSim::post_step(float dt) {
 			v.plen = 0;
 			v.gulps.clear();
 			v.eaten = s->eaten;
-			v.hop = 0;
+			v.hop = v.mouth = 0;
+			v.chomp = -1;
+			v.chomp_queued = false;
 		}
 		if (!s->alive) continue;
 		float bite = s->eaten - v.eaten;
@@ -179,7 +182,8 @@ void WormSim::post_step(float dt) {
 				v.gulps.push_back(0.0f);
 				v.gulps.push_back(amp);
 			}
-			v.hop = 1.0f;
+			if (v.chomp < 0) v.chomp = 0.0f;
+			else v.chomp_queued = true;
 		} else if (bite < 0) {
 			v.gulps.clear();
 		}
@@ -194,7 +198,20 @@ void WormSim::post_step(float dt) {
 			}
 		}
 		v.gulps.resize(w);
-		v.hop = std::max(0.0f, v.hop - dt * 4.0f);
+		// One chomp per bite; a bite during a chomp queues exactly one more, so a food flood gives a steady rhythm
+		// instead of a restart every step. Big worms chomp slower and smaller (a big face that pumps reads as flicker).
+		v.calm = std::clamp((s->girth - 1.0f) * 0.5f, 0.0f, 1.0f);
+		if (v.chomp >= 0) {
+			v.chomp += dt / (CHOMP_TIME * (1.0f + 0.8f * v.calm));
+			if (v.chomp >= 1.0f) {
+				v.chomp = v.chomp_queued ? 0.0f : -1.0f;
+				v.chomp_queued = false;
+			}
+		}
+		// Moves for the first 80% of the chomp, rests for the last 20% so back-to-back chomps read as separate bites.
+		float env = (v.chomp >= 0 && v.chomp < 0.8f) ? std::sin(PI_F * v.chomp / 0.8f) : 0.0f;
+		v.hop = env * (1.0f - 0.65f * v.calm);
+		v.mouth = std::clamp(env * 1.8f - 0.3f, 0.0f, 1.0f);
 		if (v.skin.has_face) update_face(v, s, bite > 0, dt);
 	}
 }
@@ -203,7 +220,7 @@ void WormSim::post_step(float dt) {
 // idle otherwise with blinks. Weights ease so faces blend instead of snapping (TiffinRig's rules, now for all skins).
 void WormSim::update_face(Visual &v, worm::Snake *s, bool bit, float dt) {
 	v.clock += dt;
-	if (bit) v.eat_left = 0.38f;
+	if (bit) v.eat_left = 0.38f + 0.45f * v.calm;
 	v.eat_left = std::max(0.0f, v.eat_left - dt);
 	auto rnd = [&]() {
 		v.rng = v.rng * 1664525u + 1013904223u;
@@ -225,7 +242,10 @@ void WormSim::update_face(Visual &v, worm::Snake *s, bool bit, float dt) {
 		if (dx * dx + dy * dy < near * near) { danger = true; break; }
 	}
 	int mood = danger ? M_DANGER : (s->sprint_glow > 0.35f ? M_BOOST : (v.eat_left > 0 ? M_EAT : M_IDLE));
-	if (mood != v.mood) { v.mood = mood; v.mood_age = 0; }
+	// Hold each mood a moment (longer on big worms) so a threshold that flickers doesn't flicker the face. Danger
+	// still shows at once: it's a warning.
+	float hold = 0.2f + 0.35f * v.calm;
+	if (mood != v.mood && (v.mood_age >= hold || mood == M_DANGER)) { v.mood = mood; v.mood_age = 0; }
 	else v.mood_age += dt;
 	float blend = 1.0f - std::exp(-14.0f * dt);
 	for (int m = 0; m < MOODS; m++) v.weight[m] += ((m == mood ? 1.0f : 0.0f) - v.weight[m]) * blend;
@@ -589,7 +609,7 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 			const float *w = vis ? vis->weight : (dead_for >= 0 ? dead_w : idle_w);
 			bool blink = vis && vis->blink_left > 0;
 			draw_face(item, *skin, Vector2(g_qx[0], g_qy[0]), heading, aim, r * swell, w, vis ? vis->mood_age : dead_for,
-					blink, hop, vis ? vis->clock : time, dead_for, fade, seed, d.lod);
+					blink, hop, vis ? vis->mouth : 0.0f, vis ? vis->calm : 0.0f, vis ? vis->clock : time, dead_for, fade, seed, d.lod);
 		} else if (skin->head_tex.is_valid()) {
 			// Placeholder head: a round disc over the strip's front end; pops a little on every bite.
 			RID head_tex = skin->head_tex;
@@ -624,13 +644,13 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 // --- Faces -------------------------------------------------------------------------------------------------------
 
 void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float heading, float aim, float r, const float *w,
-		float age, bool blink, float hop, float t, float dead_for, float fade, float seed, int lod) {
+		float age, bool blink, float hop, float mouth, float calm, float t, float dead_for, float fade, float seed, int lod) {
 	RenderingServer *rs = RenderingServer::get_singleton();
 	constexpr float CANVAS = 512.0f, RAD = 200.0f, PUPIL_REACH = 10.0f;
 	bool dead = dead_for >= 0;
 	// Squash and stretch: a pop when the mood changes, a chomp while eating, a slow breath otherwise.
-	float pop = lod == 0 ? 0.09f * std::exp(-age * 9.0f) * std::cos(age * 28.0f) : 0.0f;
-	float chomp = hop * 0.07f * std::fabs(std::sin(t * 22.0f));
+	float pop = lod == 0 ? 0.09f * (1.0f - 0.75f * calm) * std::exp(-age * 9.0f) * std::cos(age * 28.0f) : 0.0f;
+	float chomp = hop * 0.07f;
 	float breath = 0.015f * std::sin(t * 3.1f + seed * 10.0f);
 	float k = r * HEAD_FIT / RAD;
 	float sx = k * (1.0f + pop + chomp + breath), sy = k * (1.0f - pop * 0.6f + chomp * 0.5f + breath);
@@ -659,7 +679,7 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 	float idle = w[M_IDLE], eat = w[M_EAT], boost = w[M_BOOST], scared = w[M_DANGER], ko = w[M_DEAD];
 	if (lod == 1) { idle = 1; eat = boost = scared = 0; ko = dead ? 1.0f : 0.0f; if (dead) idle = 0; }
 	// Mouth: chomps while eating, gasps when scared. Without an open-mouth layer the chomp squash does the work.
-	float open = std::min(1.0f, scared + eat * (std::sin(t * 22.0f) > 0 ? 1.0f : 0.0f) + ko);
+	float open = std::min(1.0f, scared + (lod == 0 ? mouth : 0.0f) + ko);
 	if (has(F_MOUTH_OPEN)) {
 		layer(F_MOUTH_OPEN, open, base);
 		layer(F_MOUTH_CLOSED, 1.0f - open, base);
@@ -687,7 +707,7 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 		float f = std::min(dead_for / 0.5f, 1.0f);
 		layer(F_EXTRA, 1.0f - f, about(extra_pivot, f * 5.0f, 1.0f + f * 0.4f, Vector2(-260.0f * f, -140.0f * f + 200.0f * f * f)));
 	} else {
-		float lift = hop * std::fabs(std::sin(t * 22.0f));
+		float lift = hop;
 		float rattle = std::sin(t * 38.0f) * (0.07f * boost + 0.05f * scared);
 		layer(F_EXTRA, 1.0f, about(extra_pivot, rattle, 1.0f + lift * 0.12f, Vector2(-6.0f, -10.0f) * lift));
 	}
@@ -720,7 +740,7 @@ void WormSim::render_preview(const RID &item, const PackedVector2Array &pts, flo
 	float heading = std::atan2(g_qy[0] - g_qy[1], g_qx[0] - g_qx[1]);
 	bool blink = std::fmod(time, 3.3f) > 3.17f;
 	draw_face(item, skin, Vector2(g_qx[0], g_qy[0]), heading, heading + 0.5f * std::sin(time * 0.8f), r, idle_w, 1.0f,
-			blink, 0.0f, time, -1.0f, 1.0f, 0.37f, 0);
+			blink, 0.0f, 0.0f, 0.0f, time, -1.0f, 1.0f, 0.37f, 0);
 }
 
 // --- Pellets -----------------------------------------------------------------------------------------------------

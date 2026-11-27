@@ -377,3 +377,12 @@ Phase 2:
 - `mouth_open` is now cut by what the edit changed against the master (plus the mouth box), not by everything in the
   face that differs from the no-face base. Before, the master's eyes came along inside the open-mouth layer and
   showed through the happy eyes while eating and the X eyes when dead (Llama had it too).
+
+### 2026-11-27 (later): calmer eating faces
+
+- One chomp per bite, timed from the bite (`CHOMP_TIME` 0.24 s: moves 80%, rests 20%). Before, the mouth ran on a
+  free 0.29 s sine for 0.38 s and the squash on a 0.14 s one, so one pellet gave 2 mouth openings and 3 pumps.
+- Debounce: a bite during a chomp queues exactly one more, so a food flood is a steady rhythm, not a restart per step.
+- `calm` (0 at girth 1 → 1 at girth 3): chomps up to 1.8× slower, squash −65%, mood pop −75%, eat mood held longer.
+- Mood hysteresis: a mood stays at least 0.2–0.55 s (danger still shows at once), so a flickering danger check no
+  longer flickers the face.

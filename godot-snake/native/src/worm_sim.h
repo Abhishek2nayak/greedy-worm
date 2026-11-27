@@ -148,6 +148,10 @@ private:
 		float weight[MOODS] = {1, 0, 0, 0, 0};
 		int mood = M_IDLE;
 		float mood_age = 1, eat_left = 0, blink_in = 2, blink_left = 0, clock = 0;
+		// Chomp: one per bite, timed from the bite. Bites during a chomp merge into one queued chomp (debounce).
+		// chomp = phase 0..1 (-1 = none); hop = squash envelope; mouth = how open; calm = 0 small .. 1 big worm.
+		float chomp = -1, mouth = 0, calm = 0;
+		bool chomp_queued = false;
 		uint32_t rng = 1;
 	};
 	struct Ghost {
@@ -170,7 +174,7 @@ private:
 	void update_face(Visual &v, worm::Snake *s, bool bit, float dt);
 	// Face layers over the head: `w` mood weights, `dead_for` >= 0 for ghosts (X eyes, the extra flies off).
 	void draw_face(const RID &item, const SkinRef &skin, Vector2 at, float heading, float aim, float r, const float *w,
-			float mood_age, bool blink, float hop, float t, float dead_for, float fade, float seed, int lod);
+			float mood_age, bool blink, float hop, float mouth, float calm, float t, float dead_for, float fade, float seed, int lod);
 };
 
 } // namespace godot
