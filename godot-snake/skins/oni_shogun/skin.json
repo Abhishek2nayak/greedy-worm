@@ -1,0 +1,111 @@
+{
+ "id": 122,
+ "name": "oni_shogun",
+ "title": "Oni Shogun",
+ "rarity": "legendary",
+ "price": 6000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#AB303D",
+  "secondary": "#2D222A",
+  "glow": "#EAB951"
+ },
+ "material": "metal",
+ "material_params": {
+  "metal": 0.65,
+  "shine_speed": 0.65
+ },
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "strip_widths": 5.207,
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   432,
+   428,
+   38,
+   41
+  ],
+  "mouth_open": [
+   434,
+   0,
+   102,
+   231,
+   343,
+   140
+  ],
+  "mouth_closed": [
+   538,
+   0,
+   102,
+   229,
+   343,
+   141
+  ],
+  "eyes_open": [
+   642,
+   0,
+   84,
+   225,
+   273,
+   143
+  ],
+  "eyes_closed": [
+   728,
+   0,
+   84,
+   225,
+   273,
+   143
+  ],
+  "eyes_happy": [
+   814,
+   0,
+   84,
+   225,
+   273,
+   143
+  ],
+  "eyes_angry": [
+   900,
+   0,
+   84,
+   225,
+   273,
+   143
+  ],
+  "eyes_wide": [
+   0,
+   430,
+   84,
+   225,
+   273,
+   143
+  ],
+  "eyes_x": [
+   86,
+   430,
+   84,
+   225,
+   273,
+   143
+  ],
+  "pupils": [
+   172,
+   430,
+   41,
+   165,
+   299,
+   173
+  ]
+ }
+}

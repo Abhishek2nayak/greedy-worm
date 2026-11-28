@@ -137,6 +137,7 @@ class Frame:
 	var zone := PackedFloat32Array()
 	var red := PackedFloat32Array()
 	var survivors := 0
+	var trail := PackedVector2Array() ## the player's body in world units, head first, thinned (minimap)
 
 
 func draw(c: CanvasItem, f: Frame, v: WormView, pad: SteerPad, stock: PackedInt32Array, countdown: float) -> void:
@@ -275,6 +276,16 @@ func _minimap(c: CanvasItem, f: Frame, u: float) -> void:
 			0, TAU, 64, ZONE_RED, 2.5 * u)
 	var px := cx + (f.hx - Tune.CENTER) * k
 	var py := cy + (f.hy - Tune.CENTER) * k
+	# The player's body shape in the marker's colour (one polyline of <= 40 points: free to draw). It is drawn at
+	# least 3 px wide so it reads on the small map; on a small worm it stays short, under the marker.
+	if f.player_alive and f.trail.size() >= 2:
+		var line := PackedVector2Array()
+		line.resize(f.trail.size())
+		for j in f.trail.size():
+			line[j] = Vector2(cx + (f.trail[j].x - Tune.CENTER) * k, cy + (f.trail[j].y - Tune.CENTER) * k)
+		var w := clampf(f.radius * k * 2.0, 3.0 * u, 7.0 * u)
+		c.draw_polyline(line, Color(0, 0, 0, 0.5), w + 2.0 * u, true)
+		c.draw_polyline(line, SUN, w, true)
 	Art.circle(c, px, py, 4.5 * u, WHITE)
 	c.draw_arc(Vector2(px, py), 7.5 * u, 0, TAU, 24, SUN, 2.0 * u)
 

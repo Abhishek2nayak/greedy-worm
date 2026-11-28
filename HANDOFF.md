@@ -1,5 +1,21 @@
 # Handoff: Worm Clash: Snake Battle (formerly Greedy Worm) — latest 2026-11-27e
 
+
+## Latest session (2026-11-29): version 15 (2.0.4) gameplay pass — START HERE
+
+Uncommitted on `feat/godot-snake-game`; debug APK installed on the phone, user has not play-tested yet.
+- Sim (`native/src/sim.{h,cpp}`): food 22000→13500 (eat reach / magnet pull left as before, user asked); bots 25% less sharp (seek ranges, `SHARP_SHARE` 0.22, lookahead, hunt lead, `BOT_WITS` 0.75 on dodge
+  margin); death food laid along the body line (`drop_along`, ~1 pellet / 0.75 r, cap 240); Red Zone blast with head
+  outside burns the share of segments inside (`Snake::cut_by`, new beat `RED_CUT`); Mystery box also bursts 18 food
+  + 5 coins round the worm. `Snake::big_bites` counts specials / x5-x10 / worth>=8 bites.
+- Renderer: swallow bulge only on big bites, slim (0.06..0.13), debounced (`GULP_JOIN`), no swell behind the head
+  (`GULP_NECK`, fixes code skins' head looking detached); drop pellets a bit bigger.
+- GDScript: crown behind the King's head (eased heading, `worm_layer.gd`); minimap draws the player's body shape
+  (`Frame.trail`, `overlay.gd`; user wanted the shape, not a travel trail); floor-themed food sets (`PelletPainter.theme`); RED_CUT note.
+- 5 more skins in index (aara_pishach, mahakaay_daitya, nau_poonch, oni_shogun, yamdoot_lekhak): all 10 new skins
+  still have no sources in `art/skins/` (only Codex's generated_images).
+- Test: scratchpad-style headless script stepping `WormSim` and counting feed beats (RED_CUT = 14).
+
 ## Latest session (2026-11-27e): release prep, rebrand, code skins — START HERE
 
 Committed on `feat/godot-snake-game`; details in `godot-snake/docs/ARCHITECTURE.md` §8 (last entry). Release AAB

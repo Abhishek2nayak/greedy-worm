@@ -19,8 +19,8 @@ android {
         applicationId = "com.greedyworm.snakebattle"
         minSdk = 24
         targetSdk = 36
-        versionCode = 14
-        versionName = "2.0.3"
+        versionCode = 15
+        versionName = "2.0.4"
         // The game's native simulation (godot-snake/native) is built for these; Godot's own library ships for the same.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // AdMob: release builds use the real IDs, debug builds Google's test IDs so taps never count.

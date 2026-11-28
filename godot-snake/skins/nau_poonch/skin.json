@@ -1,0 +1,111 @@
+{
+ "id": 118,
+ "name": "nau_poonch",
+ "title": "Nau-Poonch",
+ "rarity": "legendary",
+ "price": 12000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#E9E1FB",
+  "secondary": "#634AB4",
+  "glow": "#4F9CFF"
+ },
+ "material": "neon",
+ "material_params": {
+  "neon_color": "#4F9CFF",
+  "emission_strength": 0.3
+ },
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "strip_widths": 6.8398,
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   403,
+   410,
+   57,
+   51
+  ],
+  "eyes_open": [
+   405,
+   0,
+   119,
+   296,
+   260,
+   108
+  ],
+  "eyes_closed": [
+   526,
+   0,
+   123,
+   296,
+   260,
+   108
+  ],
+  "eyes_happy": [
+   651,
+   0,
+   123,
+   296,
+   260,
+   108
+  ],
+  "eyes_angry": [
+   776,
+   0,
+   123,
+   296,
+   260,
+   108
+  ],
+  "eyes_wide": [
+   0,
+   412,
+   122,
+   296,
+   260,
+   108
+  ],
+  "eyes_x": [
+   124,
+   412,
+   123,
+   296,
+   260,
+   108
+  ],
+  "mouth_closed": [
+   249,
+   412,
+   81,
+   219,
+   372,
+   146
+  ],
+  "pupils": [
+   332,
+   412,
+   83,
+   214,
+   285,
+   128
+  ],
+  "mouth_open": [
+   417,
+   412,
+   86,
+   193,
+   367,
+   152
+  ]
+ }
+}

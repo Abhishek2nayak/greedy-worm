@@ -29,6 +29,8 @@ constexpr float TURN_BASE = 5.4f;
 constexpr float HIT_FACTOR = 0.9f;
 constexpr float SNOUT = 0.3f;
 constexpr float EAT_REACH = 2.5f;
+// v15: food worth at least this (or anything eaten under x5/x10) counts as a big bite and shows a swallow bulge.
+constexpr float BIG_BITE = 8.0f;
 constexpr float BOT_EAT_REACH = 1.6f;
 constexpr float SPAWN_GUARD = 2.5f;
 constexpr float DROP_SHARE = 0.7f;
@@ -36,8 +38,8 @@ constexpr float DROP_LIFE_MIN = 30.0f;
 constexpr float DROP_LIFE_SPREAD = 15.0f;
 constexpr float PELLET_GROW_IN = 0.5f;
 constexpr float PELLET_EDIBLE_AFTER = 0.35f;
-// Ambient food on the map (was 32200; cut for a cleaner, less cluttered field).
-constexpr int FOOD_TARGET = 22000;
+// Ambient food on the map (was 32200, then 22000; cut to 13500 in v15 so big worms don't snowball).
+constexpr int FOOD_TARGET = 13500;
 constexpr int COIN_TARGET = 400;
 constexpr int FLASK_TARGET = 290;
 constexpr int TREAT_TARGET = 200;
@@ -57,9 +59,9 @@ constexpr float PLAYER_ROOM = 900.0f;
 constexpr float SPAWN_OUT_OF_SIGHT = 1800.0f;
 constexpr float FOOD_OUT_OF_SIGHT = 750.0f;
 constexpr int BOX_EVERY = 5;
-constexpr float BOT_DROP_SEEK = 800.0f;
-constexpr float BOT_LOOT_SEEK = 400.0f;
-constexpr float BOT_FOOD_SEEK = 6.0f;
+constexpr float BOT_DROP_SEEK = 600.0f;   // v15 bots 25% less sharp (was 800)
+constexpr float BOT_LOOT_SEEK = 300.0f;   // was 400
+constexpr float BOT_FOOD_SEEK = 4.5f;     // was 6
 constexpr float GLUTTON_SEEK = 1.5f;
 constexpr float PERK_SEEK = 2.0f;
 constexpr float BOT_RECHECK = 0.5f;
@@ -70,21 +72,21 @@ constexpr float BOT_WANDER_REST_SPREAD = 30.0f;
 constexpr float BOT_PUSH = 70.0f;
 constexpr float BOT_RIM_MARGIN = 150.0f;
 constexpr float BOT_RIM_PUSH = 30.0f;
-constexpr float BOT_FOCUS_RANGE = 1500.0f;
+constexpr float BOT_FOCUS_RANGE = 1125.0f; // was 1500
 constexpr int BOT_CADENCE = 4;
 constexpr int BOT_ALWAYS_ALERT = 5;
 constexpr float BOT_SPRINT_MASS = 300.0f;
 constexpr float BOT_SPRINT_NEAR_MASS = 2000.0f;
 constexpr float BOT_SPRINT_CUT = 0.3f;
-constexpr float SHARP_SHARE = 0.3f;
-constexpr float SHARP_LOOKAHEAD = 0.45f;
+constexpr float SHARP_SHARE = 0.22f;      // was 0.3
+constexpr float SHARP_LOOKAHEAD = 0.34f;  // was 0.45
 constexpr float SHARP_PUSH = 120.0f;
 constexpr float SHARP_SEEK = 1.5f;
 constexpr float SHARP_CUT_MASS = 150.0f;
 constexpr float HUNT_CLOSE = 500.0f;
 constexpr float HUNT_LEAD = 150.0f;
-constexpr float HUNT_LEAD_SCALE = 0.3f;
-constexpr float HUNT_LEAD_MAX = 600.0f;
+constexpr float HUNT_LEAD_SCALE = 0.22f;  // was 0.3
+constexpr float HUNT_LEAD_MAX = 450.0f;   // was 600
 constexpr float HUNT_RECRUIT_EVERY = 1.0f;
 constexpr float CORPSE_CALL = 1000.0f;
 constexpr int CORPSE_CALLED = 3;
@@ -104,6 +106,8 @@ constexpr float TURBO_FACTOR = 1.35f;
 constexpr float AGILITY_FACTOR = 1.6f;
 constexpr float TAIL_GROW = 0.55f;
 constexpr float TAIL_GROW_MIN = 1.5f;
+// v15: bots keep 75% of their old dodging distance.
+constexpr float BOT_WITS = 0.75f;
 
 inline float girth(float mass) { return std::min(MAX_GIRTH, 1.0f + 0.022f * std::pow(std::max(mass, 0.0f), 0.59f)); }
 inline float slim_girth(float mass) { return std::min(6.5f, 1.0f + 0.85f * std::log(1.0f + mass / 300.0f)); }
@@ -246,6 +250,7 @@ public:
 	float guard = 0;
 	int kills = 0, coins = 0, morsels = 0;
 	float eaten = 0, spent = 0, alive_for = 0, peak_mass = 0;
+	float big_bites = 0; // running worth of big bites (specials, x5/x10, big drops): drives the swallow bulge
 	Pilot *pilot = nullptr;
 	int aura = 0;
 	float respawn_in = 0, sprint_glow = 0, pulse = 0;
@@ -264,6 +269,7 @@ public:
 	void revive(float x, float y, float dir, float kept_mass);
 	void perish() { alive = false; wants_sprint = false; }
 	void push_inside(float limit);
+	float cut_by(float share); // loses this share of its mass off the tail at once, returns the mass lost
 	float advance(float dt);
 
 private:
@@ -341,7 +347,7 @@ private:
 	void insert(Snake *s, int k, float x, float y, float r);
 };
 
-enum Beat { ATE, COIN_BEAT, PERK_BEAT, TREAT_BEAT, PLAYER_KILL, PLAYER_FELL, FELL, MEGA_FLASK, ZONE_SHRINK, RED_WARN, RED_ARMED, RED_BLAST, BOSS_IN, BOSS_DOWN };
+enum Beat { ATE, COIN_BEAT, PERK_BEAT, TREAT_BEAT, PLAYER_KILL, PLAYER_FELL, FELL, MEGA_FLASK, ZONE_SHRINK, RED_WARN, RED_ARMED, RED_BLAST, BOSS_IN, BOSS_DOWN, RED_CUT };
 
 struct Happening {
 	int beat = 0, who = -1, other = -1;
@@ -471,7 +477,8 @@ private:
 	void kill(Snake *s, Snake *by);
 	void feed_snake(Snake *s, float dt);
 	void consume(Snake *s, int i);
-	void burst(float x, float y, float radius);
+	void burst(float x, float y, float radius, int pieces = BURST_PIECES, float worth = BURST_WORTH);
+	void drop_along(const float *bx, const float *by, int length, float r, int from, float total, int max_pieces);
 	void recruit_hunters(float dt);
 	void revenge(Snake *dead);
 	Snake *nearest_bot(float x, float y, float range, bool allow_gluttons, Snake *skip = nullptr);
@@ -486,6 +493,9 @@ private:
 	int place_flask(int perk, float life, float x = NAN, float y = NAN);
 	void respawn_bots(float dt);
 	static constexpr int BURST_PIECES = 24;
+	static constexpr int DEATH_PIECES_MAX = 240;
+	static constexpr int MYSTERY_FOOD = 18, MYSTERY_COINS = 5;
+	static constexpr float MYSTERY_WORTH = 4.0f;
 	static constexpr float BURST_WORTH = 6.0f, BURST_RIM = 60.0f;
 	static constexpr int WARMUP_STEPS = 240;
 	static constexpr float BOSS_FIRST = 100.0f, BOSS_EVERY = 160.0f, BOSS_HUNT = 75.0f, BOSS_MIN_MASS = 2500.0f,

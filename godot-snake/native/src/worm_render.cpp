@@ -20,7 +20,13 @@ constexpr float GULP_WIDTH = 2.4f / 0.6f; // in segments
 constexpr float GULP_SPEED = 9.0f / 0.6f;
 constexpr float GULP_LENGTH_RATE = 0.55f;
 constexpr float CHOMP_TIME = 0.24f;       // seconds per chomp on a small worm (slower as it grows)
-constexpr float GULP_MIN = 0.08f, GULP_MAX = 0.24f;
+// v15: the bulge is only for big bites (specials, x5/x10, big drops) and kept slim (was 0.08..0.24).
+constexpr float GULP_MIN = 0.06f, GULP_MAX = 0.13f;
+// Debounce: a big bite while the newest bulge is still this close to the head (in segments) joins that bulge
+// instead of starting another, so steady eating under x5/x10 is one calm wave, not a string of lumps.
+constexpr float GULP_JOIN = GULP_WIDTH * 4.0f;
+// No swell right behind the head: it ramps in over this many segments, so the head never looks cut off the body.
+constexpr float GULP_NECK = GULP_WIDTH * 1.5f;
 constexpr int GULPS = 4;
 constexpr float GHOST_LIFE = 0.5f;
 constexpr int GHOST_COUNT = 8;
@@ -165,6 +171,7 @@ void WormSim::post_step(float dt) {
 			v.plen = 0;
 			v.gulps.clear();
 			v.eaten = s->eaten;
+			v.big_bites = s->big_bites;
 			v.hop = v.mouth = 0;
 			v.chomp = -1;
 			v.chomp_queued = false;
@@ -172,19 +179,23 @@ void WormSim::post_step(float dt) {
 		if (!s->alive) continue;
 		float bite = s->eaten - v.eaten;
 		v.eaten = s->eaten;
-		if (bite > 0) {
-			float amp = std::clamp(GULP_MIN + bite / std::max(s->mass, 1.0f) * 8.0f, GULP_MIN, GULP_MAX);
+		float big = s->big_bites - v.big_bites;
+		v.big_bites = s->big_bites;
+		if (bite > 0 || big > 0) {
+			if (v.chomp < 0) v.chomp = 0.0f;
+			else v.chomp_queued = true;
+		}
+		if (big > 0) {
+			float amp = std::clamp(GULP_MIN + big / std::max(s->mass, 1.0f) * 8.0f, GULP_MIN, GULP_MAX);
 			size_t n = v.gulps.size();
-			if (n >= 2 && v.gulps[n - 2] < 1.5f) {
-				v.gulps[n - 1] = std::min(GULP_MAX, std::max(v.gulps[n - 1], amp) + amp * 0.25f);
+			if (n >= 2 && v.gulps[n - 2] < GULP_JOIN) {
+				v.gulps[n - 1] = std::min(GULP_MAX, std::max(v.gulps[n - 1], amp) + amp * 0.1f);
 			} else {
 				if ((int)n >= GULPS * 2) v.gulps.erase(v.gulps.begin(), v.gulps.begin() + 2);
 				v.gulps.push_back(0.0f);
 				v.gulps.push_back(amp);
 			}
-			if (v.chomp < 0) v.chomp = 0.0f;
-			else v.chomp_queued = true;
-		} else if (bite < 0) {
+		} else if (bite < 0 || big < 0) {
 			v.gulps.clear();
 		}
 		v.gulp_speed = GULP_SPEED + s->length * GULP_LENGTH_RATE;
@@ -368,6 +379,8 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 				float d = g_pts.s[k] - gulps[g * 2];
 				if (std::fabs(d) < gw * 2.5f) add += gulps[g * 2 + 1] * std::exp(-d * d * inv);
 			}
+			float neck = std::clamp((g_pts.s[k] - 1.0f) / GULP_NECK, 0.0f, 1.0f);
+			add *= neck * neck * (3.0f - 2.0f * neck);
 		}
 		float tt = std::clamp((total - g_along[k]) / taper_len, 0.0f, 1.0f);
 		float taper = TAPER_END + (1.0f - TAPER_END) * (1.0f - (1.0f - tt) * (1.0f - tt));
@@ -776,7 +789,7 @@ constexpr float ITEM_FILL = 0.88f;
 inline float pellet_size(int kind, float worth) {
 	switch (kind) {
 		case worm::FOOD: return 46.0f + 6.0f * std::log(worth + 1.0f);
-		case worm::DROP: return std::min(84.0f, 50.0f + 8.0f * std::log(worth + 1.0f));
+		case worm::DROP: return std::min(104.0f, 48.0f + 11.0f * std::log(worth + 1.0f));
 		case worm::COIN: return 72.0f;
 		case worm::FLASK: return 88.0f;
 		default: return 78.0f;

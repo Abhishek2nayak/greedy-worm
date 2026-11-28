@@ -148,7 +148,7 @@ private:
 		Color glow;
 		bool glow_on = false;
 		int rev = -1;
-		float eaten = 0, hop = 0, gulp_speed = 0;
+		float eaten = 0, big_bites = 0, hop = 0, gulp_speed = 0;
 		std::vector<float> gulps; // (position in segments, amplitude) pairs
 		float seed = 0;
 		// Face: mood weights eased so expressions blend, blinks, how long the current mood has shown.

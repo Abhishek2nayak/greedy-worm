@@ -98,6 +98,7 @@ func _ready() -> void:
 	world.move_child(pellet_world, pellet_layer.get_index())
 	pellet_world.add_child(pellet_halos)
 	pellet_world.add_child(pellet_items)
+	pellets.theme(Game.floor_key)
 	pellets.setup_native(sim, pellet_halos.get_canvas_item(), pellet_items.get_canvas_item())
 	worm_layer = WormLayer.new(sim, _look)
 	worm_layer.player_skin = Game.skin_v2
@@ -374,6 +375,11 @@ func _react() -> void:
 					overlay.note("BOOM! 1 worm caught in the Red Zone" if caught == 1 else "BOOM! %d worms caught in the Red Zone" % caught)
 				if view.visible(x, y, 1500.0):
 					Game.haptic()
+			Feed.Beat.RED_CUT:
+				if who == 0:
+					Game.play(Game.Cue.FALL, 0.7)
+					Game.haptic()
+					overlay.note("Red Zone burnt your tail! -%s" % Score.indian(int(f[o + 7] * Score.SCALE)))
 			Feed.Beat.BOSS_IN:
 				Game.play(Game.Cue.MEGA, 0.9)
 				overlay.boss(labels[k])
@@ -429,6 +435,16 @@ func _build_frame(ranking: PackedInt32Array, lead: int, boss: int) -> void:
 	f.mass = p[5]
 	f.coins = int(p[16])
 	f.perks = sim.snake_perks(0)
+	# Minimap: the player's body shape, thinned to <= 40 points (head first).
+	f.trail.clear()
+	if f.player_alive:
+		var body := sim.snake_body(0)
+		var pts := body.size() / 2
+		var every := maxi(1, ceili(pts / 40.0))
+		for j in range(0, pts, every):
+			f.trail.append(Vector2(body[j * 2], body[j * 2 + 1]))
+		if pts > 1 and (pts - 1) % every != 0:
+			f.trail.append(Vector2(body[(pts - 1) * 2], body[(pts - 1) * 2 + 1]))
 	f.rank = sim.player_rank()
 	f.field = ranking.size()
 	f.mode = mode

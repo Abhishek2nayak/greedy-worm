@@ -1,0 +1,111 @@
+{
+ "id": 113,
+ "name": "vetaal",
+ "title": "Vetaal",
+ "rarity": "epic",
+ "price": 3500,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#B9DDEB",
+  "secondary": "#4A362B",
+  "glow": "#46E4F5"
+ },
+ "material": "neon",
+ "material_params": {
+  "neon_color": "#46E4F5",
+  "emission_strength": 0.3
+ },
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "strip_widths": 4.1406,
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   420,
+   426,
+   40,
+   42
+  ],
+  "eyes_open": [
+   422,
+   0,
+   121,
+   244,
+   268,
+   133
+  ],
+  "eyes_closed": [
+   545,
+   0,
+   121,
+   244,
+   268,
+   133
+  ],
+  "eyes_happy": [
+   668,
+   0,
+   121,
+   244,
+   268,
+   133
+  ],
+  "eyes_angry": [
+   791,
+   0,
+   121,
+   244,
+   268,
+   133
+  ],
+  "eyes_wide": [
+   0,
+   428,
+   121,
+   244,
+   268,
+   133
+  ],
+  "eyes_x": [
+   123,
+   428,
+   121,
+   244,
+   268,
+   133
+  ],
+  "mouth_closed": [
+   246,
+   428,
+   92,
+   221,
+   362,
+   144
+  ],
+  "mouth_open": [
+   340,
+   428,
+   92,
+   211,
+   362,
+   146
+  ],
+  "pupils": [
+   434,
+   428,
+   45,
+   122,
+   315,
+   194
+  ]
+ }
+}

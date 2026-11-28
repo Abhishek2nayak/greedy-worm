@@ -33,6 +33,21 @@ func _init() -> void:
 	_f.resize(96 * 7)
 
 
+## v15: food that fits the arena. Each floor keeps only the foods whose colours suit it (warm fruit and sweets on
+## lava, cool and fresh ones in the lagoon), repeated to fill all 20 art slots so the sim's art indices still work.
+const THEME_FOODS := {
+	"LAVA": ["food_00", "food_01", "food_02", "food_03", "food_05", "food_06", "food_07", "food_09", "food_15"],
+	"LAGOON": ["food_12", "food_16", "food_17", "food_10", "food_11", "food_13", "food_14", "food_04", "food_08", "food_gummy_bear"],
+}
+
+
+func theme(floor_key: String) -> void:
+	var names: Array = THEME_FOODS.get(floor_key, Art.FOODS)
+	foods.clear()
+	for k in Art.FOODS.size():
+		foods.append(Art.tex(names[k % names.size()]))
+
+
 func launch(x: float, y: float, who: int, morsel: int, art: int, worth: float) -> void:
 	var i := _next
 	_next = (_next + 1) % 96
@@ -56,7 +71,7 @@ func clear() -> void:
 static func size_of(kind: int, worth: float) -> float:
 	match kind:
 		Pantry.FOOD: return 46.0 + 6.0 * log(worth + 1.0)
-		Pantry.DROP: return minf(84.0, 50.0 + 8.0 * log(worth + 1.0))
+		Pantry.DROP: return minf(104.0, 48.0 + 11.0 * log(worth + 1.0))
 		Pantry.COIN: return 72.0
 		Pantry.FLASK: return 88.0
 		_: return 78.0

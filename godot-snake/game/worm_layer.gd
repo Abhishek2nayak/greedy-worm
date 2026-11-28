@@ -20,6 +20,10 @@ var info := PackedFloat32Array()
 var time := 0.0
 var _lead := -1
 var _boss := -1
+var _dt := 0.0
+## The crown sits behind the King's head, opposite the way it moves; eased so a quick turn doesn't flick it.
+var _crown_for := -1
+var _crown_ang := 0.0
 var _look_for: Callable
 ## Skin name the player wears (play.gd sets it from Game.skin_v2).
 var player_skin := "raja_bagh"
@@ -97,6 +101,7 @@ func render(v: WormView, alpha: float, lead: int, boss: int, dt: float) -> void:
 	_lead = lead
 	_boss = boss
 	time += dt
+	_dt = dt
 	_update_skins()
 	transform = camera(v)
 	info = sim.render(v.cx, v.cy, v.scale, v.screen_w, v.screen_h, alpha)
@@ -155,8 +160,15 @@ func _draw_tags() -> void:
 			# Capped so the 160 px crown art never gets blown up past its own size.
 			var c := clampf(sr * 1.05, 14.0, 80.0)
 			var bob := sin(time * 3.0) * c * 0.1
-			var lift := sr * 1.6 + tag_size + c * 0.6 if named else sr * 1.4 + c * 0.6
-			Art.crown(tags, hx, hy - lift + bob, c)
+			# v15: behind the head (on the neck), never in front where it hid the way ahead.
+			var h := info[o + 3]
+			if _crown_for != i:
+				_crown_for = i
+				_crown_ang = h
+			else:
+				_crown_ang = lerp_angle(_crown_ang, h, minf(1.0, _dt * 6.0))
+			var back := sr * 1.25 + c * 0.35
+			Art.crown(tags, hx - cos(_crown_ang) * back, hy - sin(_crown_ang) * back + bob, c)
 
 
 func _bubble(cx: float, cy: float, head_r: float, left: float, shielded: bool) -> void:

@@ -41,6 +41,14 @@ func _ready() -> void:
 	bench = OS.get_environment("GREEDY_BENCH") != "" or FileAccess.file_exists("user://bench.txt")
 	if bench:
 		print("BENCH user dir: ", OS.get_user_data_dir())
+	# Test hook: a file user://coins.txt holding a number adds that many coins once, then is deleted.
+	# Push it with `adb shell run-as <pkg> sh -c 'echo 100000 > files/coins.txt'` (only a debuggable app allows run-as, so players can't use it).
+	if FileAccess.file_exists("user://coins.txt"):
+		var add := FileAccess.get_file_as_string("user://coins.txt").strip_edges().to_int()
+		DirAccess.remove_absolute(OS.get_user_data_dir().path_join("coins.txt"))
+		if add > 0:
+			coins += add
+			print("TEST coins +", add, " -> ", coins)
 	# Test hook: GREEDY_SHOT=path.png[,seconds] saves a frame and quits.
 	var shot := OS.get_environment("GREEDY_SHOT")
 	if shot != "":

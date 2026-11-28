@@ -147,6 +147,7 @@ void Snake::spawn(float x, float y, float dir, float start_mass) {
 	guard = SPAWN_GUARD;
 	kills = coins = morsels = 0;
 	eaten = spent = alive_for = 0;
+	big_bites = 0;
 	peak_mass = mass;
 	sprint_glow = 0;
 	lay_trail();
@@ -164,6 +165,20 @@ void Snake::revive(float x, float y, float dir, float kept_mass) {
 	morsels = m;
 	alive_for = t;
 	peak_mass = std::max(best, kept_mass);
+}
+
+float Snake::cut_by(float share) {
+	share = mathx::clamp(share, 0.0f, 1.0f);
+	float kept = std::max(10.0f, mass * (1.0f - share));
+	float lost = std::max(0.0f, mass - kept);
+	if (lost <= 0) return 0.0f;
+	mass = kept;
+	length_f = segments_for_f(mass);
+	length = segments_for(mass);
+	tail_t = 1.0f;
+	rebuild_body();
+	rebuild_box();
+	return lost;
 }
 
 void Snake::push_inside(float limit) {
@@ -774,7 +789,7 @@ bool Pilot::can_sprint(Arena &arena, Snake &me) {
 
 void Pilot::bounce_bodies(Arena &arena, Snake &me) {
 	float hx = me.hx, hy = me.hy;
-	float margin = me.radius() + trait[1] * std::max(1.0f, me.girth / slim_girth(me.mass));
+	float margin = me.radius() + trait[1] * BOT_WITS * std::max(1.0f, me.girth / slim_girth(me.mass));
 	float k = hunting ? trait[2] : BOT_PUSH;
 	BodyIndex &b = arena.bodies;
 	b.for_each_near(hx, hy, margin + b.widest, [&](int idx) {
@@ -988,10 +1003,39 @@ void Arena::run_red_zone(float dt) {
 			int caught = 0;
 			for (size_t n = 0; n < snakes.size(); n++) {
 				Snake *s = snakes[n];
-				if (!s->alive || s->guarded() || !z.inside_at(s->hx, s->hy)) continue;
-				if (s->is_player) lost_to_red = true;
-				kill(s, nullptr);
-				caught++;
+				if (!s->alive || s->guarded()) continue;
+				if (z.inside_at(s->hx, s->hy)) {
+					if (s->is_player) lost_to_red = true;
+					kill(s, nullptr);
+					caught++;
+					continue;
+				}
+				// v15: head escaped but some body didn't: the worm loses as many segments as were inside the blast
+				// (taken off the tail), and the burnt part is left as food where it lay.
+				int inside = 0;
+				float burnt_x[MAX_SEGMENTS], burnt_y[MAX_SEGMENTS];
+				for (int k = 1; k < s->length; k++) {
+					if (z.inside_at(s->bx[k], s->by[k])) {
+						burnt_x[inside] = s->bx[k];
+						burnt_y[inside] = s->by[k];
+						inside++;
+					}
+				}
+				if (inside == 0) continue;
+				float r = s->radius();
+				float lost = s->cut_by((float)inside / (float)s->length);
+				if (lost <= 0) continue;
+				int pieces = std::min(inside, DEATH_PIECES_MAX);
+				float each = std::max(1.0f, lost * DROP_SHARE / pieces);
+				for (int n = 0; n < pieces; n++) {
+					int k = n * inside / pieces;
+					pantry.add(burnt_x[k] + (rng.next_float() - 0.5f) * r * 0.3f, burnt_y[k] + (rng.next_float() - 0.5f) * r * 0.3f, DROP,
+						rng.next_int(FOOD_ART), each, clock, DROP_LIFE_MIN + rng.next_float() * DROP_LIFE_SPREAD, rng.next_float() * TAU_F);
+				}
+				Happening &c = feed.post(RED_CUT, s->id);
+				c.amount = lost;
+				c.x = s->hx;
+				c.y = s->hy;
 			}
 			Happening &h = feed.post(RED_BLAST, player->id);
 			h.x = z.x;
@@ -1210,16 +1254,7 @@ void Arena::settle_crashes() {
 }
 
 void Arena::kill(Snake *s, Snake *by) {
-	// One pellet per two segments (same total worth), so a fallen worm leaves a trail, not a carpet.
-	int pieces = std::clamp(s->length / 2, 6, MAX_SEGMENTS);
-	float each = std::max(1.0f, s->mass * DROP_SHARE / pieces);
-	for (int placed = 0; placed < pieces; placed++) {
-		int idx = std::min(placed * 2, s->length - 1);
-		float jx = (rng.next_float() - 0.5f) * s->radius() * 1.8f;
-		float jy = (rng.next_float() - 0.5f) * s->radius() * 1.8f;
-		pantry.add(s->bx[idx] + jx, s->by[idx] + jy, DROP, rng.next_int(FOOD_ART), each, clock,
-			DROP_LIFE_MIN + rng.next_float() * DROP_LIFE_SPREAD, rng.next_float() * TAU_F);
-	}
+	drop_along(s->bx, s->by, s->length, s->radius(), 0, s->mass * DROP_SHARE, DEATH_PIECES_MAX);
 	Happening &f = feed.post(FELL, s->id);
 	f.other = by ? by->id : -1;
 	f.x = s->hx;
@@ -1259,6 +1294,39 @@ void Arena::kill(Snake *s, Snake *by) {
 	if (!s->is_player) s->respawn_in = BOT_RESPAWN_MIN + rng.next_float() * BOT_RESPAWN_SPREAD;
 }
 
+// Lays `total` worth of food evenly along the body from segment `from` to the tail, hugging the body line
+// (v15: was one pellet per two segments with a wide random scatter, so big worms left a loose spray).
+void Arena::drop_along(const float *bx, const float *by, int length, float r, int from, float total, int max_pieces) {
+	int last = length - 1;
+	if (from >= last || total <= 0) return;
+	float run = 0;
+	for (int k = from; k < last; k++) run += dist(bx[k], by[k], bx[k + 1], by[k + 1]);
+	// About one pellet every 0.75 body radii, so the pellets touch and read as one glowing line.
+	int pieces = std::clamp((int)(run / (r * 0.75f)) + 1, 4, max_pieces);
+	float each = std::max(1.0f, total / pieces);
+	float gap = run / std::max(1, pieces - 1);
+	int seg = from;
+	float into = 0, at = 0;
+	for (int n = 0; n < pieces; n++) {
+		float want = n * gap;
+		while (seg < last - 1) {
+			float len = dist(bx[seg], by[seg], bx[seg + 1], by[seg + 1]);
+			if (at + len >= want) break;
+			at += len;
+			seg++;
+		}
+		float len = dist(bx[seg], by[seg], bx[seg + 1], by[seg + 1]);
+		into = len > 1e-3f ? mathx::clamp((want - at) / len, 0.0f, 1.0f) : 0.0f;
+		float x = bx[seg] + (bx[seg + 1] - bx[seg]) * into;
+		float y = by[seg] + (by[seg + 1] - by[seg]) * into;
+		float jit = r * 0.3f;
+		x += (rng.next_float() - 0.5f) * jit;
+		y += (rng.next_float() - 0.5f) * jit;
+		pantry.add(x, y, DROP, rng.next_int(FOOD_ART), each, clock, DROP_LIFE_MIN + rng.next_float() * DROP_LIFE_SPREAD,
+			rng.next_float() * TAU_F);
+	}
+}
+
 void Arena::feed_snake(Snake *s, float dt) {
 	float hx = s->hx, hy = s->hy;
 	if (s->has(MAGNET)) {
@@ -1295,15 +1363,18 @@ void Arena::consume(Snake *s, int i) {
 			s->mass += pantry.worth[i] * factor;
 			s->eaten += pantry.worth[i] * factor;
 			s->morsels++;
+			if (factor > 1.0f || pantry.worth[i] >= BIG_BITE) s->big_bites += pantry.worth[i] * factor;
 			break;
 		}
 		case COIN:
 			s->coins++;
+			s->big_bites += std::max(BIG_BITE, s->mass * 0.02f);
 			if (s->is_player) feed.post(COIN_BEAT, s->id);
 			break;
 		case FLASK: {
 			int perk = pantry.art[i];
 			s->perks[perk] = PERK_SECONDS[perk];
+			s->big_bites += std::max(BIG_BITE, s->mass * 0.03f);
 			if (s->is_player) feed.post(PERK_BEAT, s->id).perk = perk;
 			if (i == mega_flask) mega_flask = -1;
 			break;
@@ -1314,11 +1385,23 @@ void Arena::consume(Snake *s, int i) {
 			s->mass += TREAT_WORTH[t] * factor;
 			s->eaten += TREAT_WORTH[t] * factor;
 			s->morsels++;
+			s->big_bites += std::max(BIG_BITE, TREAT_WORTH[t] * factor);
 			s->coins += TREAT_COINS[t];
 			if (TREAT_PERK[t] >= 0) s->perks[TREAT_PERK[t]] = std::max(s->perks[TREAT_PERK[t]], TREAT_PERK_SECONDS[t]);
 			int surprise = t == TREAT_MYSTERY ? random_perk(rng) : -1;
 			if (surprise >= 0) s->perks[surprise] = std::max(s->perks[surprise], PERK_SECONDS[surprise]);
 			if (t == TREAT_CHILI_BOMB) burst(pantry.x[i], pantry.y[i], s->radius());
+			// v15 surprise box: besides the power, it pops a ring of food and a few coins round the worm.
+			if (t == TREAT_MYSTERY) {
+				burst(s->hx, s->hy, s->radius() * 0.6f, MYSTERY_FOOD, MYSTERY_WORTH);
+				float ring = std::max(140.0f, s->radius() * 2.6f);
+				for (int c = 0; c < MYSTERY_COINS; c++) {
+					float a = c * TAU_F / MYSTERY_COINS + rng.next_float() * 0.5f;
+					float cx = s->hx + std::cos(a) * ring, cy = s->hy + std::sin(a) * ring;
+					if (dist(cx, cy, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM) continue;
+					pantry.add(cx, cy, COIN, 0, 1.0f, clock, DROP_LIFE_MIN, rng.next_float() * TAU_F);
+				}
+			}
 			if (s->is_player) {
 				Happening &h = feed.post(TREAT_BEAT, s->id);
 				h.art = t;
@@ -1337,14 +1420,14 @@ void Arena::consume(Snake *s, int i) {
 	if (s->pilot) s->pilot->ate();
 }
 
-void Arena::burst(float x, float y, float radius) {
+void Arena::burst(float x, float y, float radius, int pieces, float worth) {
 	float ring = std::max(160.0f, radius * 4.0f);
-	for (int k = 0; k < BURST_PIECES; k++) {
-		float a = k * TAU_F / BURST_PIECES + rng.next_float() * 0.3f;
+	for (int k = 0; k < pieces; k++) {
+		float a = k * TAU_F / pieces + rng.next_float() * 0.3f;
 		float r = ring * (0.6f + rng.next_float() * 0.6f);
 		float px = x + std::cos(a) * r, py = y + std::sin(a) * r;
 		if (dist(px, py, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM) continue;
-		pantry.add(px, py, DROP, rng.next_int(FOOD_ART), BURST_WORTH, clock, DROP_LIFE_MIN, rng.next_float() * TAU_F);
+		pantry.add(px, py, DROP, rng.next_int(FOOD_ART), worth, clock, DROP_LIFE_MIN, rng.next_float() * TAU_F);
 	}
 }
 
