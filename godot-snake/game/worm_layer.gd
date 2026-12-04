@@ -14,6 +14,8 @@ var shadow := Node2D.new()
 var glow := Node2D.new()
 var bodies := Node2D.new()
 var tags := Node2D.new()
+## Ad recording (tools/ugc/director.gd) turns names off; crowns and bubbles stay.
+var show_names := true
 var pool: Array[Node2D] = []
 ## Per drawn live worm: [index, hx, hy, heading, radius, lod, item] from the last render.
 var info := PackedFloat32Array()
@@ -148,7 +150,7 @@ func _draw_tags() -> void:
 		if st[11] > 0.0 or st[12] > 0.0:
 			var perks := sim.snake_perks(i)
 			_bubble(hx, hy, sr, st[12], perks[Perk.SHIELD] > 0.0)
-		var named := i != 0 and (i == _lead or st[5] > NAME_MASS or i == _boss) and sr > 5.0
+		var named := show_names and i != 0 and (i == _lead or st[5] > NAME_MASS or i == _boss) and sr > 5.0
 		var tag_size := maxf(22.0, sr * 0.9)
 		if named:
 			var font := Fonts.medium()

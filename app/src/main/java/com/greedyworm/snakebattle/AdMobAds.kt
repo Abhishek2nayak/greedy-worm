@@ -5,11 +5,8 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.widget.FrameLayout
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -111,94 +108,96 @@ class AdMobAds private constructor(private val app: Context) : Ads {
         ad.show(activity) { earned = true }
     }
 
-    fun loadBanner(container: FrameLayout) {
-        if (noAds) {
-            container.removeAllViews()
-            return
-        }
-        if (BuildConfig.AD_BANNER.isEmpty()) return
-        val adView = AdView(container.context).apply {
-            setAdSize(AdSize.BANNER)
-            adUnitId = BuildConfig.AD_BANNER
-        }
-        container.removeAllViews()
-        container.addView(adView)
-        adView.loadAd(AdRequest.Builder().build())
-    }
-
     private fun begin() {
         Thread {
             MobileAds.initialize(app) {
-                main.post {
-                    loadInterstitial()
-                    loadRewarded()
-                    loadCoinRewarded()
-                    loadPowerRewarded()
-                }
+                main.post { slots.forEach { it.request() } }
             }
         }.start()
     }
 
-    private fun loadInterstitial() {
-        if (BuildConfig.AD_ROUND_BREAK.isEmpty()) return
+    // One ad unit's loading. After a failure (no fill) it waits longer each time: 30 s, 1, 2, 4, 8, then every 15 min,
+    // back to 30 s after a success. Nothing is requested while the app is in the background: a load that comes due then
+    // waits and runs when the player is back (onForeground). Before this, every unit retried every 30 s forever, even in
+    // the background, which sent thousands of requests with almost no impressions.
+    private inner class Slot(private val load: (Slot) -> Unit) {
+        private var failures = 0
+        private var busy = false
+        var waiting = false
+
+        fun request() {
+            if (busy) return
+            if (!foreground) {
+                waiting = true
+                return
+            }
+            waiting = false
+            busy = true
+            load(this)
+        }
+
+        fun loaded() {
+            busy = false
+            failures = 0
+        }
+
+        fun failed() {
+            busy = false
+            failures++
+            val delay = minOf(RETRY_MS shl minOf(failures - 1, 6), MAX_RETRY_MS)
+            main.postDelayed({ request() }, delay)
+        }
+    }
+
+    private val interstitialSlot = Slot { slot ->
+        if (BuildConfig.AD_ROUND_BREAK.isEmpty()) return@Slot
         InterstitialAd.load(app, BuildConfig.AD_ROUND_BREAK, AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     interstitial = ad
+                    slot.loaded()
                 }
 
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    main.postDelayed({ loadInterstitial() }, RETRY_MS)
-                }
+                override fun onAdFailedToLoad(error: LoadAdError) = slot.failed()
             })
     }
 
-    private fun loadRewarded() {
-        if (BuildConfig.AD_REVIVE.isEmpty()) return
-        RewardedAd.load(app, BuildConfig.AD_REVIVE, AdRequest.Builder().build(),
+    private fun rewardedSlot(unit: String, keep: (RewardedAd) -> Unit) = Slot { slot ->
+        if (unit.isEmpty()) return@Slot
+        RewardedAd.load(app, unit, AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
-                    rewarded = ad
+                    keep(ad)
+                    slot.loaded()
                 }
 
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    main.postDelayed({ loadRewarded() }, RETRY_MS)
-                }
+                override fun onAdFailedToLoad(error: LoadAdError) = slot.failed()
             })
     }
 
-    private fun loadCoinRewarded() {
-        if (BuildConfig.AD_COIN_REWARD.isEmpty()) return
-        RewardedAd.load(app, BuildConfig.AD_COIN_REWARD, AdRequest.Builder().build(),
-            object : RewardedAdLoadCallback() {
-                override fun onAdLoaded(ad: RewardedAd) {
-                    coinRewarded = ad
-                }
+    private val rewardedSlot = rewardedSlot(BuildConfig.AD_REVIVE) { rewarded = it }
+    private val coinSlot = rewardedSlot(BuildConfig.AD_COIN_REWARD) { coinRewarded = it }
+    private val powerSlot = rewardedSlot(BuildConfig.AD_POWER_UP) { powerRewarded = it }
+    private val slots = listOf(interstitialSlot, rewardedSlot, coinSlot, powerSlot)
 
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    main.postDelayed({ loadCoinRewarded() }, RETRY_MS)
-                }
-            })
-    }
-
-    private fun loadPowerRewarded() {
-        if (BuildConfig.AD_POWER_UP.isEmpty()) return
-        RewardedAd.load(app, BuildConfig.AD_POWER_UP, AdRequest.Builder().build(),
-            object : RewardedAdLoadCallback() {
-                override fun onAdLoaded(ad: RewardedAd) {
-                    powerRewarded = ad
-                }
-
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    main.postDelayed({ loadPowerRewarded() }, RETRY_MS)
-                }
-            })
-    }
+    private fun loadInterstitial() = interstitialSlot.request()
+    private fun loadRewarded() = rewardedSlot.request()
+    private fun loadCoinRewarded() = coinSlot.request()
+    private fun loadPowerRewarded() = powerSlot.request()
 
     companion object {
         private const val BREAKS_PER_AD = 3
         private const val MIN_GAP_MS = 60_000L
         private const val RETRY_MS = 30_000L
+        private const val MAX_RETRY_MS = 15 * 60_000L
+
+        // False while the game is in the background (GodotGameActivity onPause / onResume).
+        @Volatile private var foreground = true
+
+        fun onForeground(on: Boolean) {
+            foreground = on
+            if (on) started?.let { ads -> ads.main.post { ads.slots.filter { it.waiting }.forEach { it.request() } } }
+        }
 
         private var started: AdMobAds? = null
 

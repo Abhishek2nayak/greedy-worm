@@ -62,7 +62,6 @@ func _ready() -> void:
 	var fill := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	fill.tween_property(_bar, "progress", 1.0, FILL_SECONDS).from(0.0)
 	get_tree().create_timer(SHOW_SECONDS).timeout.connect(_go_home)
-	Game.set_banner(false)
 
 
 # Tap anywhere to skip.

@@ -53,6 +53,14 @@ void WormSim::debug_resize(float factor) {
 	if (arena && arena->player->alive) arena->player->mass = std::clamp(arena->player->mass * factor, 10.0f, 200000.0f);
 }
 
+// Ad recording (tools/ugc/director.gd): the player cannot die and shows no shield; lure stops bots dodging its body.
+void WormSim::debug_director(bool immortal, bool lure) {
+	if (!arena) return;
+	arena->player->immortal = immortal;
+	arena->player->lure = lure;
+	if (immortal) arena->player->guard = 0; // no spawn bubble on camera
+}
+
 void WormSim::debug_gather(int count, float radius) {
 	if (!arena || !arena->player->alive) return;
 	worm::Snake *p = arena->player;
@@ -99,6 +107,24 @@ PackedFloat32Array WormSim::zone() const {
 	float v[] = {z.x, z.y, z.r, z.next_x, z.next_y, z.next_r, z.shrinking ? 1.0f : 0.0f, z.phase_left, (float)z.stage, z.closed() ? 1.0f : 0.0f};
 	out.resize(10);
 	for (int i = 0; i < 10; i++) out.set(i, v[i]);
+	return out;
+}
+
+void WormSim::debug_creature(int kind) {
+	if (arena && kind >= 0 && kind < worm::CREATURE_KINDS) arena->debug_creature(kind);
+}
+
+// Live treasure creatures, CREATURE_STRIDE floats each:
+// kind, x, y (interpolated by alpha), heading, radius, scared, hits, hide, hurt, phase, speed, life.
+PackedFloat32Array WormSim::creatures(float alpha) const {
+	PackedFloat32Array out;
+	if (!arena) return out;
+	for (const worm::Creature &c : arena->creatures) {
+		if (!c.alive) continue;
+		float v[] = {(float)c.kind, c.px + (c.x - c.px) * alpha, c.py + (c.y - c.py) * alpha, c.heading, c.radius(), c.scared,
+			(float)c.hits, c.hide, c.hurt, c.phase, c.speed, c.life};
+		for (float f : v) out.push_back(f);
+	}
 	return out;
 }
 
@@ -332,8 +358,11 @@ void WormSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("ranking"), &WormSim::ranking);
 	ClassDB::bind_method(D_METHOD("zone"), &WormSim::zone);
 	ClassDB::bind_method(D_METHOD("red_zone"), &WormSim::red_zone);
+	ClassDB::bind_method(D_METHOD("creatures", "alpha"), &WormSim::creatures);
+	ClassDB::bind_method(D_METHOD("debug_creature", "kind"), &WormSim::debug_creature);
 	ClassDB::bind_method(D_METHOD("snake_state", "i"), &WormSim::snake_state);
 	ClassDB::bind_method(D_METHOD("debug_gather", "count", "radius"), &WormSim::debug_gather);
+	ClassDB::bind_method(D_METHOD("debug_director", "immortal", "lure"), &WormSim::debug_director);
 	ClassDB::bind_method(D_METHOD("render_setup", "items", "shadow_item", "glow_item", "soft_tex", "shadow_tex"), &WormSim::render_setup);
 	ClassDB::bind_method(D_METHOD("set_skin", "i", "body_tex", "head_tex", "glow", "glow_on", "rev", "strip_widths", "face_tex", "face", "material"), &WormSim::set_skin);
 	ClassDB::bind_method(D_METHOD("skins_needed"), &WormSim::skins_needed);

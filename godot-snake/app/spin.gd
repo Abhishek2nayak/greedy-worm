@@ -29,7 +29,6 @@ func _ready() -> void:
 		Game.set_int("spin_day", 0)
 		Game.acknowledge_spin()
 	Game.play_music("home")
-	Game.set_banner(false)
 	_build()
 	_wheel.angle = SpinWheel.landing_angle(Game.last_spin_index)
 	_pill.snap(Game.coins)
@@ -150,7 +149,7 @@ func _header() -> Control:
 	ribbon.offset_top = 2 * UI.dp()
 	ribbon.offset_bottom = 50 * UI.dp()
 	bar.add_child(ribbon)
-	var close := DButton.new("btn_close", "✕", 24.0, 48.0, 48.0)
+	var close := CloseButton.new(48.0)
 	close.shadow_color = UI.INK
 	close.shadow_dy = INK_SHADOW
 	close.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)

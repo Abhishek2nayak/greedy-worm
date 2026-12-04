@@ -14,8 +14,6 @@ var _width_dp := 410.0
 
 
 func _init(title: String, ribbon_drawable: String, width_dp: float) -> void:
-	# Modal: the native ad banner hides while this is shown (Game.track_modal).
-	tree_entered.connect(func() -> void: Game.track_modal(self))
 	_width_dp = width_dp
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -36,7 +34,7 @@ func _init(title: String, ribbon_drawable: String, width_dp: float) -> void:
 	_ribbon.font_px = roundi(26.0 * UI.dp())
 	var tw := _ribbon.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _ribbon.font_px).x
 	_ribbon.custom_minimum_size.x = maxf(240.0 * UI.dp(), tw + 60.0 * UI.dp())
-	_close = DButton.new("btn_close", "✕", 24.0, 52.0, 52.0)
+	_close = CloseButton.new(52.0)
 	_close.shadow_color = Color(0, 0, 0, 0.6)
 	_close.shadow_dy = 1.5
 	_close.pressed.connect(close)

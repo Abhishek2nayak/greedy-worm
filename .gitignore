@@ -14,3 +14,7 @@ captures/
 *.jks
 keystore.properties
 __pycache__/
+
+# Ad recordings (tools/ugc) and their temporary settings override
+work/ugc/
+godot-snake/override.cfg

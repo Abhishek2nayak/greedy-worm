@@ -17,11 +17,6 @@ var _action: DButton
 var _colors: HFlowContainer
 
 
-func _init() -> void:
-	# Modal: the native ad banner hides while this is shown (Game.track_modal).
-	tree_entered.connect(func() -> void: Game.track_modal(self))
-
-
 func _ready() -> void:
 	var d := UI.dp()
 	visible = false
@@ -90,13 +85,12 @@ func _ready() -> void:
 	_action.pressed.connect(func() -> void: acted.emit(look))
 	info.add_child(_action)
 	row.add_child(info)
-	var close := DButton.new("btn_close_round", "", 20.0, 40.0, 40.0)
+	var close := CloseButton.new(40.0)
 	close.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	close.offset_left = -28.0 * d
 	close.offset_right = 12.0 * d
 	close.offset_top = -12.0 * d
 	close.offset_bottom = 28.0 * d
-	SkinsKit.overlay(close, func(layer: Control) -> void: SkinsKit.cross(layer, layer.size * 0.5 + Vector2(0, -1.5 * d), 13.0 * d, UI.TEXT_MAIN, 3.0 * d))
 	close.pressed.connect(dismiss)
 	holder.add_child(close)
 	visibility_changed.connect(func() -> void: _worm.set_process(is_visible_in_tree()))

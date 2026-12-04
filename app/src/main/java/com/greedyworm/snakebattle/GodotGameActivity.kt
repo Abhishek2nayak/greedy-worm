@@ -30,6 +30,12 @@ class GodotGameActivity : GodotActivity() {
     override fun onResume() {
         super.onResume()
         goFullscreen(window.decorView)
+        AdMobAds.onForeground(true)
+    }
+
+    override fun onPause() {
+        AdMobAds.onForeground(false)
+        super.onPause()
     }
 
     override fun getHostPlugins(godot: Godot): Set<GodotPlugin> = setOf(AndroidServices(godot, this))
@@ -89,31 +95,6 @@ class AndroidServices(godot: Godot, private val host: GodotGameActivity) : Godot
     fun privacyRequired(): Boolean = onUi { AdMobAds.privacyOptionsRequired(host) }
 
     @Volatile private var adResult = 0
-    private var banner: android.widget.FrameLayout? = null
-
-    @UsedByGodot
-    // Hiding keeps the loaded banner (paused, so it doesn't refresh unseen) and showing it again resumes it, so a popup
-    // opening and closing on Home doesn't fire a new ad request each time. No Ads removes it for good.
-    fun setBanner(show: Boolean) = host.runOnUiThread {
-        val ad = banner?.getChildAt(0) as? com.google.android.gms.ads.AdView
-        if (profile.noAds) {
-            banner?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
-            ad?.destroy()
-            banner = null
-        } else if (!show) {
-            banner?.visibility = android.view.View.GONE
-            ad?.pause()
-        } else if (banner != null) {
-            banner?.visibility = android.view.View.VISIBLE
-            ad?.resume()
-        } else {
-            val network = AdMobAds.instance() ?: return@runOnUiThread
-            val container = android.widget.FrameLayout(host)
-            host.addContentView(container, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL))
-            network.loadBanner(container)
-            banner = container
-        }
-    }
 
     @UsedByGodot
     fun adReady(kind: String): Boolean = onUi {

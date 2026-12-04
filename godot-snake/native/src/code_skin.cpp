@@ -1,6 +1,6 @@
 // Code skins: plain-colour worms drawn entirely in code, in any colour (docs/ARCHITECTURE.md §8, "code skins").
-// Classic look: a soft, smooth tube with no outline, big googly eyes side by side near the front, a red oval mouth at
-// the tip. They go through the normal skin path (strip mesh + face layers + moods); only the pictures come from here:
+// Classic look: a soft, smooth tube with no outline, big googly eyes side by side near the front, and (v16) a huge
+// goofy grin across the tip: a cheesy row of teeth when closed, a wide-open D with buck teeth and a tongue when eating. They go through the normal skin path (strip mesh + face layers + moods); only the pictures come from here:
 //   make_code_strip(colours)  body strip, 256x64 (one colour = solid, more = a smooth seamless gradient)
 //   make_code_head(colour)    the head disc for the face's base layer, half resolution (204x204)
 //   make_code_face()          one face atlas shared by every code worm (eyes, mouths, moods) + its slot rects
@@ -29,10 +29,17 @@ const Color MOUTH(0.90f, 0.08f, 0.12f);     // red oval mouth
 const Color MOUTH_IN(0.45f, 0.03f, 0.08f);  // inside of the open mouth
 
 // Face layout on the 512 canvas.
-constexpr float EX = C + R * 0.28f, EY = 60.0f, ER = 62.0f; // big googly eyes, side by side, almost touching
-constexpr float MX = C + R * 0.82f;                          // mouth centre, at the tip
+constexpr float EX = C + 20.0f, EY = 60.0f, ER = 62.0f; // big googly eyes, side by side, almost touching
+// The grin: the part of a circle round (GX, C) of radius GR in front of the line x = GL, so it is a "D" lying across
+// the tip, almost as wide as the head (its corners stay clear of the eyes).
+constexpr float GX = C + 20.0f, GR = 172.0f, GL = C + 100.0f;
 
 float cov(float d) { return std::clamp(0.5f - d / AA, 0.0f, 1.0f); }
+float sd_box(float x, float y, float cx, float cy, float hx, float hy, float r) {
+	float qx = std::fabs(x - cx) - hx + r, qy = std::fabs(y - cy) - hy + r;
+	return std::sqrt(std::max(qx, 0.0f) * std::max(qx, 0.0f) + std::max(qy, 0.0f) * std::max(qy, 0.0f)) +
+			std::min(std::max(qx, qy), 0.0f) - r;
+}
 float len(float x, float y) { return std::sqrt(x * x + y * y); }
 float sd_circle(float x, float y, float cx, float cy, float r) { return len(x - cx, y - cy) - r; }
 float sd_ellipse(float x, float y, float cx, float cy, float rx, float ry) {
@@ -51,6 +58,13 @@ float sd_arc(float x, float y, float cx, float cy, float r, float a0, float a1, 
 	float e0 = len(x - (cx + std::cos(a0) * r), y - (cy + std::sin(a0) * r));
 	float e1 = len(x - (cx + std::cos(a1) * r), y - (cy + std::sin(a1) * r));
 	return std::min(e0, e1) - w * 0.5f;
+}
+
+// Signed distance to the grin "D" (scaled by k round its flat edge, for the open mouth).
+float sd_grin(float x, float y, float back) {
+	float circle = len(x - GX, y - C) - GR;
+	float flat = GL - back - x;
+	return std::max(circle, flat);
 }
 
 // One premultiplied pixel, painted back to front.
@@ -99,17 +113,41 @@ Px layer(int slot, float x, float y) {
 	float cy = C + side * EY;
 	switch (slot) {
 		case WormSim::F_MOUTH_CLOSED: {
-			float d = sd_ellipse(x, y, MX, C, 20.0f, 40.0f);
-			p.over(Color(0.55f, 0.03f, 0.07f), cov(d - 3.0f));
-			p.over(MOUTH, cov(d));
-			p.over(Color(1, 0.6f, 0.6f, 0.6f), cov(sd_ellipse(x, y, MX - 7.0f, C - 15.0f, 6.0f, 11.0f)));
+			// Cheesy grin: dark-red lips round a full row of white teeth, a gap line between top and bottom teeth,
+			// and little tooth lines across.
+			float d = sd_grin(x, y, 0.0f);
+			p.over(Color(0.45f, 0.02f, 0.06f), cov(d - 7.0f));
+			p.over(MOUTH, cov(d - 2.0f));
+			float teeth = d + 9.0f;
+			if (teeth < AA) {
+				Color tooth(1.0f, 0.98f, 0.92f);
+				p.over(tooth, cov(teeth));
+				float gap = std::fabs(x - (GL + 38.0f)) - 3.0f;
+				p.over(Color(0.55f, 0.35f, 0.35f), cov(std::max(gap, teeth)));
+				for (int k = -6; k <= 6; k++) {
+					float line = std::fabs(y - (C + k * 26.0f)) - 2.0f;
+					p.over(Color(0.75f, 0.68f, 0.66f), cov(std::max(line, teeth)) * 0.8f);
+				}
+				// Soft shading toward the corners so the teeth look round.
+				float edge = std::clamp((std::fabs(y - C) - 80.0f) / 70.0f, 0.0f, 1.0f);
+				p.over(Color(0.6f, 0.35f, 0.4f, 0.35f * edge), cov(teeth));
+			}
 			break;
 		}
 		case WormSim::F_MOUTH_OPEN: {
-			float d = sd_ellipse(x, y, MX - 2.0f, C, 28.0f, 50.0f);
-			p.over(Color(0.55f, 0.03f, 0.07f), cov(d - 4.0f));
-			p.over(MOUTH, cov(d));
-			p.over(MOUTH_IN, cov(sd_ellipse(x, y, MX + 2.0f, C, 18.0f, 38.0f)));
+			// Wide open: dark inside, pink tongue at the front, two big buck teeth hanging from the top lip.
+			float d = sd_grin(x, y, 12.0f);
+			p.over(Color(0.45f, 0.02f, 0.06f), cov(d - 7.0f));
+			p.over(MOUTH, cov(d - 2.0f));
+			float in = d + 9.0f;
+			p.over(MOUTH_IN, cov(in));
+			p.over(Color(1.0f, 0.45f, 0.55f), cov(std::max(sd_ellipse(x, y, GX + GR - 34.0f, C, 44.0f, 82.0f), in)));
+			p.over(Color(0.85f, 0.25f, 0.38f), cov(std::max(sd_segment(x, y, GX + GR - 70.0f, C, GX + GR + 4.0f, C, 5.0f), in)));
+			for (float sd : {-1.0f, 1.0f}) {
+				float t = sd_box(x, y, GL + 14.0f, C + sd * 20.0f, 26.0f, 18.0f, 6.0f);
+				p.over(Color(0.6f, 0.5f, 0.5f), cov(t - 2.0f));
+				p.over(Color(1.0f, 0.98f, 0.92f), cov(t));
+			}
 			break;
 		}
 		case WormSim::F_EYES_OPEN:
@@ -167,15 +205,15 @@ struct Place {
 	float cx, cy, cw, ch;
 };
 const Place PLACES[] = {
-	{WormSim::F_EYES_OPEN, 0, 0, 234, 118, 156, 276},
-	{WormSim::F_PUPILS, 80, 0, 234, 118, 156, 276},
-	{WormSim::F_EYES_CLOSED, 160, 0, 234, 118, 156, 276},
-	{WormSim::F_EYES_HAPPY, 0, 140, 234, 118, 156, 276},
-	{WormSim::F_EYES_ANGRY, 80, 140, 234, 118, 156, 276},
-	{WormSim::F_EYES_WIDE, 160, 140, 234, 118, 156, 276},
-	{WormSim::F_EYES_X, 0, 280, 234, 118, 156, 276},
-	{WormSim::F_MOUTH_CLOSED, 80, 280, 392, 210, 56, 92},
-	{WormSim::F_MOUTH_OPEN, 112, 280, 384, 200, 68, 112},
+	{WormSim::F_EYES_OPEN, 0, 0, 198, 118, 156, 276},
+	{WormSim::F_PUPILS, 80, 0, 198, 118, 156, 276},
+	{WormSim::F_EYES_CLOSED, 160, 0, 198, 118, 156, 276},
+	{WormSim::F_EYES_HAPPY, 0, 140, 198, 118, 156, 276},
+	{WormSim::F_EYES_ANGRY, 80, 140, 198, 118, 156, 276},
+	{WormSim::F_EYES_WIDE, 160, 140, 198, 118, 156, 276},
+	{WormSim::F_EYES_X, 0, 280, 198, 118, 156, 276},
+	{WormSim::F_MOUTH_CLOSED, 80, 280, 328, 92, 132, 328},
+	{WormSim::F_MOUTH_OPEN, 148, 280, 324, 88, 136, 336},
 };
 
 } // namespace

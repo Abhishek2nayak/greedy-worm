@@ -19,15 +19,14 @@ android {
         applicationId = "com.greedyworm.snakebattle"
         minSdk = 24
         targetSdk = 36
-        versionCode = 15
-        versionName = "2.0.4"
+        versionCode = 17
+        versionName = "2.0.6"
         // The game's native simulation (godot-snake/native) is built for these; Godot's own library ships for the same.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // AdMob: release builds use the real IDs, debug builds Google's test IDs so taps never count.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-8461892248802427~6190962576"
         buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-8461892248802427/3895971729\"")
         buildConfigField("String", "AD_REVIVE", "\"ca-app-pub-8461892248802427/5016326759\"")
-        buildConfigField("String", "AD_BANNER", "\"ca-app-pub-8461892248802427/6171440415\"")
         buildConfigField("String", "AD_COIN_REWARD", "\"ca-app-pub-8461892248802427/2745386637\"")
         buildConfigField("String", "AD_POWER_UP", "\"ca-app-pub-8461892248802427/1049161587\"")
     }
@@ -60,11 +59,14 @@ android {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "AD_ROUND_BREAK", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "AD_REVIVE", "\"ca-app-pub-3940256099942544/5224354917\"")
-            buildConfigField("String", "AD_BANNER", "\"ca-app-pub-3940256099942544/6300978111\"")
             buildConfigField("String", "AD_COIN_REWARD", "\"ca-app-pub-3940256099942544/5224354917\"")
             buildConfigField("String", "AD_POWER_UP", "\"ca-app-pub-3940256099942544/5224354917\"")
         }
     }
+
+    // Store the native libraries (mostly the 71 MB Godot engine) compressed, so Play's install screen shows ~45 MB
+    // instead of ~94 MB. The phone unpacks them on install, so the game takes a bit more storage.
+    packaging { jniLibs { useLegacyPackaging = true } }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

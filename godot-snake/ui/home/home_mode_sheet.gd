@@ -16,8 +16,6 @@ var _cards: Array[_ModeCard] = []
 
 
 func _init() -> void:
-	# Modal: the native ad banner hides while this is shown (Game.track_modal).
-	tree_entered.connect(func() -> void: Game.track_modal(self))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
@@ -35,10 +33,8 @@ func _init() -> void:
 		_cards.append(card)
 		place(card, 4, CARD_Y[i], 31, 22)
 
-	var close := DButton.new("btn_close_round", "✕", 20.0, 0.0)
+	var close := CloseButton.new(0.0)
 	close.custom_minimum_size = Vector2.ZERO
-	close.shadow_color = Color(0, 0, 0, 0.6)
-	close.shadow_dy = 1.5
 	close.pressed.connect(closed.emit)
 	place(close, 93, 4, 5, 11)
 

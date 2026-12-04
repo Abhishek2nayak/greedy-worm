@@ -37,7 +37,6 @@ var _poll_left := POLL
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Game.play_music("home")
-	Game.set_banner(false)
 	_build()
 	_coins_seen = Game.coins
 	_pill.snap(_coins_seen)
@@ -312,7 +311,7 @@ func _offer_card(p: Dictionary, i: int) -> Control:
 	if p.coins > 0:
 		lines.append("+ %s coins" % Sticker.group(p.coins))
 	if p.remove_ads:
-		lines.append("No banner, no ads between rounds")
+		lines.append("No ads between rounds")
 	var info := UI.label("\n".join(lines), 14.0, UI.INK)
 	info.label_settings.font = Fonts.heavy()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -8,8 +8,13 @@ const AD_COIN_REWARD := 50
 const FREE_GIFT := 50
 const SPIN_REWARDS := [25, 50, 75, 100, 150, 200, 300, 500]
 const SAVE_PATH := "user://greedy_profile.cfg"
-enum Cue { MUNCH, COIN, MEGA, TAKEDOWN, FALL, TAP, ARRIVE, SUMMARY }
-const CUE_FILE := ["sfx_eat.ogg", "sfx_coin.ogg", "sfx_powerup.ogg", "sfx_kill.ogg", "sfx_die.ogg", "sfx_click.ogg", "sfx_spawn.wav", "sfx_results.ogg"]
+## v16: every big moment has its own sound (they used to share MEGA / FALL / ARRIVE). The new ones are synthesised
+## (scratchpad sfx.py pattern: numpy, no samples) and live next to the old ones in assets/audio/.
+enum Cue { MUNCH, COIN, MEGA, TAKEDOWN, FALL, TAP, ARRIVE, SUMMARY, RED_WARN, RED_ARMED, RED_BLAST, BURN, FEAST10, SHIELD,
+	PERK, BONK, JACKPOT, BOSS, ZONE, GULP }
+const CUE_FILE := ["sfx_eat.ogg", "sfx_coin.ogg", "sfx_powerup.ogg", "sfx_kill.ogg", "sfx_die.ogg", "sfx_click.ogg", "sfx_spawn.wav", "sfx_results.ogg",
+	"sfx_red_warn.wav", "sfx_red_armed.wav", "sfx_red_blast.wav", "sfx_burn.wav", "sfx_feast10.wav", "sfx_shield.wav",
+	"sfx_perk.wav", "sfx_bonk.wav", "sfx_jackpot.wav", "sfx_boss.wav", "sfx_zone.wav", "sfx_gulp.wav"]
 const MUNCH_GAP_MS := 670
 
 var android: Object = null
@@ -236,6 +241,10 @@ var look_id: int:
 
 var floor_key: String:
 	get:
+		# Test hook: GREEDY_FLOOR=<key> forces a floor (e.g. LAVA without buying it).
+		var forced := OS.get_environment("GREEDY_FLOOR")
+		if forced != "" and FloorPainter.FLOORS.has(forced):
+			return forced
 		var k := get_str("arena_background", "CLASSIC")
 		return k if FloorPainter.FLOORS.has(k) and owns_floor(k) else "CLASSIC"
 
@@ -525,48 +534,6 @@ func watch_coin_ad() -> bool:
 func round_break() -> void:
 	if android != null and not no_ads:
 		await watch_ad("break")
-
-
-## The AdMob banner is a native view drawn above the whole game surface: nothing Godot draws can cover it. So a screen
-## says whether it wants the banner (`set_banner`), and every modal registers itself (`track_modal`); the banner only
-## shows while the screen wants it and no tracked modal is visible.
-var _banner_wanted := false
-var _modals: Array[Control] = []
-var _banner_shown := -1
-
-
-func set_banner(show: bool) -> void:
-	_banner_wanted = show
-	_apply_banner()
-
-
-## Call from a modal's _ready (popups, sheets, detail panels): the banner hides whenever it is visible in the tree and
-## comes back when it is hidden or freed.
-func track_modal(m: Control) -> void:
-	if _modals.has(m):
-		return
-	_modals.append(m)
-	m.visibility_changed.connect(_apply_banner)
-	m.tree_exited.connect(func() -> void:
-		_modals.erase(m)
-		_apply_banner())
-	_apply_banner()
-
-
-func _apply_banner() -> void:
-	var covered := false
-	for m in _modals:
-		if is_instance_valid(m) and m.is_inside_tree() and m.is_visible_in_tree():
-			covered = true
-			break
-	# Store-screenshot mode (a file user://store_shots.txt on the phone): never show the banner.
-	var shots := FileAccess.file_exists("user://store_shots.txt")
-	var show := _banner_wanted and not no_ads and not covered and not shots
-	if int(show) == _banner_shown:
-		return
-	_banner_shown = int(show)
-	if android:
-		android.setBanner(show)
 
 
 func haptic() -> void:

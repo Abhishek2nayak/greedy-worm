@@ -35,8 +35,6 @@ var _built := false
 
 func _ready() -> void:
 	var d := UI.dp()
-	# The ad banner only shows on the Home lobby; this whole screen (skins, themes, free coins) covers it.
-	Game.set_banner(false)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_browsing = Game.look_id
 	var bg := TextureRect.new()

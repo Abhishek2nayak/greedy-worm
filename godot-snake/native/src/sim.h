@@ -106,6 +106,19 @@ constexpr float TURBO_FACTOR = 1.35f;
 constexpr float AGILITY_FACTOR = 1.6f;
 constexpr float TAIL_GROW = 0.55f;
 constexpr float TAIL_GROW_MIN = 1.5f;
+// v16 treasure creatures: first one this long into a round, then one every EVERY..EVERY+SPREAD seconds,
+// at most CREATURES_AT_ONCE roaming (crab and slime bits not counted). Bots within BOT_CREATURE_SEEK give chase.
+// Kept rare on purpose: the map already has plenty of food, so a creature should feel like an event.
+constexpr float CREATURE_FIRST = 90.0f;
+constexpr float CREATURE_EVERY = 150.0f;
+constexpr float CREATURE_SPREAD = 60.0f;
+constexpr int CREATURES_AT_ONCE = 1;
+constexpr float CREATURE_LIFE = 45.0f;
+constexpr float CREATURE_FLEE = 650.0f;     // runs from any head this close (plus its own radius)
+constexpr float CREATURE_DRAIN = 0.11f;     // stamina lost per second of running
+constexpr float CREATURE_REST = 0.2f;       // stamina regained per second of calm
+constexpr float BOT_CREATURE_SEEK = 900.0f;
+constexpr float CREATURE_DASH = 1.0f;       // seconds of panic dash after each bump
 // v15: bots keep 75% of their old dodging distance.
 constexpr float BOT_WITS = 0.75f;
 
@@ -165,6 +178,28 @@ int random_treat(Rng &rng);
 
 enum Morsel { FOOD, DROP, COIN, FLASK, TREAT, MORSEL_COUNT };
 
+// Treasure creatures (v16): roam the map, run from worms, and burst into coins and food when caught.
+// PIGGY breaks after 3 bumps, SLIME splits into 3 BITs, CRAB (legendary, once a round) needs 3 bumps and hides.
+enum CreatureKind { PIGGY, SLIME, SLIME_BIT, CRAB, CREATURE_KINDS };
+struct Creature {
+	int kind = PIGGY;
+	bool alive = false;
+	float x = 0, y = 0, px = 0, py = 0; // position now and at the start of the step (for render interpolation)
+	float heading = 0, speed = 0;
+	float stamina = 1;    // 1 fresh .. 0 worn out: running drains it, calm refills it
+	float life = 0;       // seconds left before it escapes
+	float scared = 0;     // eased 0..1, for the face
+	float hide = 0;       // crab: seconds left shut in its chest
+	float hit_cool = 0;   // seconds before it can be bumped again
+	float hurt = 0;       // seconds since the last bump shows (face)
+	float dash = 0;       // seconds of panic dash left after a bump (faster than a sprinting worm)
+	float phase = 0;      // animation clock (hop, waddle)
+	float wander_x = 0, wander_y = 0;
+	int hits = 0;
+	float radius() const;
+	int needs() const { return kind == PIGGY || kind == CRAB ? 3 : 1; }
+};
+
 // A worm's look as the sim knows it: a catalog id, or a "wild" two-colour worm (id -1).
 struct LookRef {
 	int id = 0;
@@ -206,6 +241,7 @@ private:
 	bool need_target = true, wandering = false, chasing = false;
 	float rest_left = 0, wander_x = tune::CENTER, wander_y = tune::CENTER, sprint_left = 0;
 	int goal_pellet = -1;
+	int goal_creature = -1;
 	float goal_x = 0, goal_y = 0, recheck_left = 0;
 	float force_x = 0, force_y = 0;
 	bool force_on = false;
@@ -216,6 +252,7 @@ private:
 	void aim_at(Snake &me, float x, float y, int pellet);
 	void pick_target(Arena &arena, Snake &me);
 	bool seek(Arena &arena, Snake &me, float range, int look);
+	bool seek_creature(Arena &arena, Snake &me);
 	int random_food(Arena &arena);
 	void far_side(Snake &me);
 	bool move_to_player(Arena &arena, Snake &me);
@@ -248,6 +285,8 @@ public:
 	float box_min_x = 0, box_max_x = 0, box_min_y = 0, box_max_y = 0;
 	float perks[PERK_COUNT];
 	float guard = 0;
+	bool immortal = false; // recording only (WormSim::debug_director): never dies, no shield bubble
+	bool lure = false;     // recording only: bots do not steer round this body
 	int kills = 0, coins = 0, morsels = 0;
 	float eaten = 0, spent = 0, alive_for = 0, peak_mass = 0;
 	float big_bites = 0; // running worth of big bites (specials, x5/x10, big drops): drives the swallow bulge
@@ -347,7 +386,7 @@ private:
 	void insert(Snake *s, int k, float x, float y, float r);
 };
 
-enum Beat { ATE, COIN_BEAT, PERK_BEAT, TREAT_BEAT, PLAYER_KILL, PLAYER_FELL, FELL, MEGA_FLASK, ZONE_SHRINK, RED_WARN, RED_ARMED, RED_BLAST, BOSS_IN, BOSS_DOWN, RED_CUT };
+enum Beat { ATE, COIN_BEAT, PERK_BEAT, TREAT_BEAT, PLAYER_KILL, PLAYER_FELL, FELL, MEGA_FLASK, ZONE_SHRINK, RED_WARN, RED_ARMED, RED_BLAST, BOSS_IN, BOSS_DOWN, RED_CUT, CREATURE_IN, CREATURE_HIT, CREATURE_CAUGHT };
 
 struct Happening {
 	int beat = 0, who = -1, other = -1;
@@ -437,6 +476,9 @@ public:
 	float play_time = 0;
 	bool over = false, won = false, lost_to_zone = false;
 	int place_at_death = 0;
+	static constexpr int CREATURE_SLOTS = 8;
+	Creature creatures[CREATURE_SLOTS];
+	void debug_creature(int kind);
 
 	float mode_seconds() const { return mode == TIME_RUSH ? 180.0f : 0.0f; }
 	float time_left() const { return std::max(0.0f, mode_seconds() - play_time); }
@@ -458,11 +500,17 @@ private:
 	int next_id = 0, crowd_target = tune::BOTS_LOW;
 	float crowd_clock = 0, rank_clock = 0, expiry_clock = 0, mega_clock = 0, hunt_clock = 0, boss_clock = 0;
 	int bosses_seen = 0;
+	float creature_clock = 0, crab_at = 0;
+	bool crab_seen = false;
 	std::vector<Snake *> doomed, doomed_by, spared, called;
 	std::vector<int> doomed_at;
 	std::vector<float> doomed_ram;
 
 	void drain_outsiders(float dt);
+	void run_creatures(float dt);
+	int spawn_creature(int kind, float x, float y);
+	void creature_bumped(Creature &c, Snake *by);
+	void creature_loot(float x, float y, float ring, int coins, int food, float worth);
 	void run_red_zone(float dt);
 	void run_boss(float dt);
 	void check_finish();
@@ -501,6 +549,11 @@ private:
 	static constexpr float BOSS_FIRST = 100.0f, BOSS_EVERY = 160.0f, BOSS_HUNT = 75.0f, BOSS_MIN_MASS = 2500.0f,
 		BOSS_FACTOR = 5.0f, BOSS_MAX_MASS = 30000.0f;
 	static constexpr int BOSS_COINS = 100;
+	// Giant bots in Classic: GIANTS_LOW..HIGH of them alive at a time, mass 30000..80000 (score 3..8 lakh).
+	static constexpr int GIANTS_LOW = 4, GIANTS_HIGH = 6;
+	static constexpr float GIANT_MIN_MASS = 30000.0f, GIANT_MAX_MASS = 80000.0f;
+	int giants_target = GIANTS_LOW;
+	int giants_alive() const;
 	friend class Pilot;
 };
 

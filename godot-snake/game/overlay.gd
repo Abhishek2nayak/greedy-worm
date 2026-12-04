@@ -137,7 +137,12 @@ class Frame:
 	var zone := PackedFloat32Array()
 	var red := PackedFloat32Array()
 	var survivors := 0
+	var creatures := PackedFloat32Array() ## WormSim.creatures() rows (CreaturePainter.STRIDE)
 	var trail := PackedVector2Array() ## the player's body in world units, head first, thinned (minimap)
+
+
+## Ad recording (tools/ugc/director.gd): only the score card and the notes / takedown banners.
+var ad_clean := false
 
 
 func draw(c: CanvasItem, f: Frame, v: WormView, pad: SteerPad, stock: PackedInt32Array, countdown: float) -> void:
@@ -146,13 +151,15 @@ func draw(c: CanvasItem, f: Frame, v: WormView, pad: SteerPad, stock: PackedInt3
 	_zone_warning(c, f, v, u)
 	_red_warning(c, f, v, u)
 	_score_card(c, f, v, u)
-	_top_five(c, f, v, u)
-	_minimap(c, f, u)
-	_mode_card(c, f, u)
-	_perk_row(c, f, v, u)
-	_shelf_buttons(c, v, u, stock)
+	if not ad_clean:
+		_top_five(c, f, v, u)
+		_minimap(c, f, u)
+		_mode_card(c, f, u)
+		_perk_row(c, f, v, u)
+		_shelf_buttons(c, v, u, stock)
 	_notes_and_banner(c, v, u)
-	_controls(c, pad)
+	if not ad_clean:
+		_controls(c, pad)
 	if countdown > 0.0:
 		_countdown_text(c, v, u, countdown)
 
@@ -262,6 +269,16 @@ func _minimap(c: CanvasItem, f: Frame, u: float) -> void:
 	if red.size() > 0 and red[0] != 0.0:
 		var col := Color8(0xFF, 0x2D, 0x2D, 0xAA) if red[0] == 2.0 else Color8(0xFF, 0x2D, 0x2D, 0x66)
 		Art.circle(c, cx + (red[1] - Tune.CENTER) * k, cy + (red[2] - Tune.CENTER) * k, maxf(6.0 * u, red[3] * k), col)
+	# Treasure creatures: pulsing dots in their colour (the Loot Crab bigger, with a white ring).
+	for j in f.creatures.size() / CreaturePainter.STRIDE:
+		var o := j * CreaturePainter.STRIDE
+		var kind := int(f.creatures[o])
+		var cp := Vector2(cx + (f.creatures[o + 1] - Tune.CENTER) * k, cy + (f.creatures[o + 2] - Tune.CENTER) * k)
+		var big := kind == CreaturePainter.CRAB
+		var cr := (4.5 if big else (2.0 if kind == CreaturePainter.SLIME_BIT else 3.2)) * u + 1.2 * u * sin(clock * 7.0 + j)
+		Art.circle(c, cp.x, cp.y, cr, CreaturePainter.TINT[kind])
+		if big:
+			c.draw_arc(cp, cr + 1.5 * u, 0, TAU, 20, WHITE, 1.5 * u)
 	if f.boss.x >= 0.0:
 		var pulse := 4.0 * u + 1.5 * u * sin(clock * 8.0)
 		var bp := Vector2(cx + (f.boss.x - Tune.CENTER) * k, cy + (f.boss.y - Tune.CENTER) * k)

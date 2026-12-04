@@ -50,7 +50,6 @@ func _ready() -> void:
 	_build_toast()
 	refresh()
 	Game.play_music("home")
-	Game.set_banner(true)
 
 
 func _notification(what: int) -> void:

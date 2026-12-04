@@ -18,7 +18,7 @@ class Profile(context: Context) {
         sp.edit().putString("owned_looks", (owned + ids).joinToString(",")).apply()
     }
 
-    // Bought "Remove Ads": no banner and no ads between rounds. Rewarded ads stay, since the player asks for those.
+    // Bought "Remove Ads": no ads between rounds. Rewarded ads stay, since the player asks for those.
     var noAds: Boolean
         get() = sp.getBoolean("no_ads", false)
         set(v) = sp.edit().putBoolean("no_ads", v).apply()

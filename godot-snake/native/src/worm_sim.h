@@ -36,6 +36,8 @@ public:
 	void revive_player();
 	void debug_skip(float seconds);
 	void debug_resize(float factor);
+	void debug_director(bool immortal, bool lure);
+	void debug_creature(int kind);
 	// Bench only: moves up to `count` live bots into a ring round the player so the screen is crowded.
 	void debug_gather(int count, float radius);
 
@@ -61,6 +63,7 @@ public:
 	PackedFloat32Array zone() const;
 	// [phase, x, y, r, left]
 	PackedFloat32Array red_zone() const;
+	PackedFloat32Array creatures(float alpha) const;
 
 	// One worm. [alive, hx, hy, heading, aim, mass, girth, radius, length, sprint_glow, alive_for, guard, shield_left,
 	//  is_player, aura, kills, coins, morsels, eaten, spent, peak_mass, pulse, look_rev, box_min_x, box_max_x, box_min_y, box_max_y]

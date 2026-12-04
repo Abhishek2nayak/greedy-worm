@@ -1,6 +1,58 @@
 # Handoff: Worm Clash: Snake Battle (formerly Greedy Worm) — latest 2026-11-27e
 
 
+
+## Latest session (2026-12-04): version 17 / 2.0.6 = old game, parked files moved out (uncommitted) — START HERE
+
+- Gameplay is the same as version 16. A smaller arena / fewer worms was tried and **reverted on the user's request**.
+- `packaging { jniLibs { useLegacyPackaging = true } }` is on (user approved): Play's install screen 94 -> 45 MB.
+- **Parked files are outside the repo** in `~/Desktop/worm-clash-extra-files/`: `new-skins/`, `neon-and-juice/`, promo
+  images. Branch `hold/neon-juice` still exists too.
+- Plan for downloadable skins and the server: `godot-snake/docs/SERVER_PLAN.md` (not started).
+
+## Session (2026-12-03): version 16 / 2.0.5 cleanup pass (uncommitted)
+
+- **On hold (user's call):** Neon Rush + Juice Splash floors are saved on branch `hold/neon-juice` (commit fd64c9b, a
+  full snapshot that also holds the creatures/recorder work of that moment) and removed from this branch. The 10 v15
+  skins (vetaal ... yamdoot_lekhak) moved to `art/skins_hold/` (build output, move back into `godot-snake/skins/` and
+  rerun the index line in tools/skin_build.py to restore). Unknown saved skin ids fall back to the default skin.
+- **Home banner removed** everywhere (Game.set_banner/track_modal, Kotlin setBanner/loadBanner, AD_BANNER).
+- **Ad request loop fixed** (`AdMobAds.kt` Slot): retries back off 30 s .. 15 min, nothing loads in the background
+  (`AdMobAds.onForeground` from GodotGameActivity onResume/onPause). It was 17K requests / 19 impressions.
+- **Red Zone** no longer lands on the player (`RedZone::place`: edge 250..1500 from the player, retries near the wall).
+- **Creature coins cut ~60%**, swapped for food (Piggy ~12, Slime ~9, Crab ~29 coins per catch).
+- **CloseButton** (`ui/close_button.gd`): code-drawn red candy close button with squash/spring; used by every popup.
+- **Sounds:** 12 new synthesised SFX in `assets/audio/*.wav` (red warn/armed/blast, burn, feast10, shield, perk, bonk,
+  jackpot, boss, zone, gulp), mapped in play.gd `_react`. Made with a numpy script (scratchpad, not kept).
+- **Code worms' face:** eyes moved back, huge grin with teeth (closed) / wide D with buck teeth + tongue (eating),
+  `native/src/code_skin.cpp`.
+- **Ad recorder:** player steers round bodies by simulating its real turning (`director.gd _safe_aim`); every take
+  counts head-over-body frames and record.sh says CLEAN or record again. hunt/king/growth measured 0 in most runs.
+- Release AAB built (version 16 / 2.0.5) at `app/build/outputs/bundle/release/app-release.aab`.
+
+## Session (2026-11-29c): ad recorder + marketing plan
+
+- `tools/ugc/record.sh <scene> <look>` records a staged round with Godot's movie writer (1080x1920, 60 fps, game
+  audio) to `work/ugc/raw/` (+ `.json` event log). Scenes in `tools/ugc/director.gd`: growth, hunt, coil, creatures,
+  king. Uses a throwaway save (`XDG_DATA_HOME=work/ugc/.userdata`) and a temporary `godot-snake/override.cfg`.
+- `tools/ugc/make_ad.py` cuts a raw clip into an ad (hook text, cuts on events, counter, logo end card).
+- Game hooks added for it (all off by default): `WormSim.debug_director(immortal, lure)` (Snake::immortal / lure in
+  sim.h/.cpp), `play.world_height`, `Overlay.ad_clean`, `WormLayer.show_names`. Linux debug lib rebuilt; Android
+  libs not rebuilt (the fields default to off, so nothing changes until the next Android build).
+- Marketing: `marketing/30_DIN_PLAN.md` (30-day plan), `marketing/UGC_ADS.md` (ad scripts, edit prompts, where to post).
+
+## Latest session (2026-11-29b): treasure creatures (v16 work, uncommitted)
+
+- Sim: `Creature` + `Arena::run_creatures` in `native/src/sim.{h,cpp}`. PIGGY (3 bumps), SLIME (splits into 3
+  SLIME_BITs), CRAB (legendary, once a round at 200-320 s, 3 bumps, hides when tired). First at 40 s, then every
+  60-90 s, max 2 roaming. Flee from heads within 650, stamina drains while running (fresh 1.25x cruise, tired 0.75x),
+  1 s panic dash faster than a sprint after each bump. Bots within 900 chase (`Pilot::seek_creature`). Loot =
+  pantry COIN + DROP rings (`creature_loot`). Beats CREATURE_IN/HIT/CAUGHT (15/16/17).
+- Draw: `game/creature_painter.gd` (placeholder shapes until `res://creatures/<id>/<variant>.png` exist; prompts in
+  `art/PROMPTS_creatures.md`), minimap dots in `overlay.gd`, notes/sounds in `play.gd`.
+- Test hook: `files/creatures.txt` on the phone (or desktop user dir) spawns all three right after the countdown
+  (`WormSim.debug_creature`, 300 ahead of the player). Remove the file to stop it.
+
 ## Latest session (2026-11-29): version 15 (2.0.4) gameplay pass — START HERE
 
 Uncommitted on `feat/godot-snake-game`; debug APK installed on the phone, user has not play-tested yet.

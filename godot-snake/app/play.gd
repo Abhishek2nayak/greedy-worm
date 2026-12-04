@@ -19,6 +19,10 @@ var pad := SteerPad.new()
 var overlay := Overlay.new()
 var popups := Popups.new()
 var pellets := PelletPainter.new()
+## Treasure creatures, drawn in world units on creature_layer (between pellets and worms).
+var creatures := CreaturePainter.new()
+var creature_layer := Node2D.new()
+var _creature_data := PackedFloat32Array()
 var floor_painter: FloorPainter
 
 var world := Node2D.new()
@@ -62,6 +66,8 @@ var perf: PerfHud
 ## How far between the last two sim steps this frame is drawn (0..1).
 var _alpha := 0.0
 var _bench_t := -1.0
+## World render height cap in real pixels (0 = screen height). The ad recorder (tools/ugc/director.gd) sets 0.
+var world_height := WORLD_HEIGHT
 
 
 func _ready() -> void:
@@ -100,6 +106,8 @@ func _ready() -> void:
 	pellet_world.add_child(pellet_items)
 	pellets.theme(Game.floor_key)
 	pellets.setup_native(sim, pellet_halos.get_canvas_item(), pellet_items.get_canvas_item())
+	world.add_child(creature_layer)
+	creature_layer.draw.connect(func() -> void: creatures.draw(creature_layer, _creature_data))
 	worm_layer = WormLayer.new(sim, _look)
 	worm_layer.player_skin = Game.skin_v2
 	world.add_child(worm_layer)
@@ -128,7 +136,6 @@ func _ready() -> void:
 	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(cards)
 	Game.play_music("game")
-	Game.set_banner(false)
 	mode = Game.mode
 	begin_round()
 
@@ -143,6 +150,7 @@ func begin_round() -> void:
 	_looks.clear()
 	_last_beep = -1
 	pellets.clear()
+	creatures.clear()
 	overlay.reset()
 	pad.reset()
 	if Game.power_play:
@@ -221,7 +229,7 @@ func _fit_world() -> void:
 	var px_h := float(DisplayServer.window_get_size().y)
 	var vis := get_viewport().get_visible_rect().size
 	var px_per_unit := px_h / maxf(vis.y, 1.0)
-	var vp_h := minf(px_h, WORLD_HEIGHT) if WORLD_HEIGHT > 0 else px_h
+	var vp_h := minf(px_h, world_height) if world_height > 0 else px_h
 	var k := vp_h / maxf(size.y * px_per_unit, 1.0) * px_per_unit
 	var want := Vector2i(ceili(size.x * k), ceili(size.y * k))
 	if world_vp.size != want:
@@ -282,6 +290,10 @@ func _tick(dt: float) -> void:
 	_player = sim.snake_state(0)
 	if countdown > 0.0:
 		countdown -= dt
+		if countdown <= 0.0 and FileAccess.file_exists("user://creatures.txt"):
+			# Test hook (file only a debuggable build lets you push): every creature at once, right after the countdown.
+			for kind in [CreaturePainter.PIGGY, CreaturePainter.SLIME, CreaturePainter.CRAB]:
+				sim.debug_creature(kind)
 		return
 	if _player[0] > 0.5:
 		if Game.bench:
@@ -307,6 +319,7 @@ func _tick(dt: float) -> void:
 			overlay.note("1 minute left!")
 	popups.track(_player[18], _player[19], dt)
 	pellets.tick(dt)
+	creatures.tick(dt)
 	overlay.tick(dt)
 	if _player[0] < 0.5:
 		after_fall += dt
@@ -341,14 +354,16 @@ func _react() -> void:
 			Feed.Beat.PERK:
 				var perk := int(f[o + 8])
 				if perk == Perk.FEAST10:
-					Game.play(Game.Cue.MEGA, 0.85)
+					Game.play(Game.Cue.FEAST10, 0.9)
 					overlay.note("x10 FEAST! Everything counts ten times")
 				elif perk == Perk.SHIELD:
-					Game.play(Game.Cue.ARRIVE, 0.7)
+					Game.play(Game.Cue.SHIELD, 0.8)
 					overlay.note("SHIELD UP! Untouchable for %ds" % int(Perk.SECONDS[perk]))
+				else:
+					Game.play(Game.Cue.PERK, 0.7)
 			Feed.Beat.TREAT:
 				var t := int(f[o + 6])
-				Game.play(Game.Cue.COIN if Treat.COINS[t] > 0 else Game.Cue.TAP, 0.7)
+				Game.play(Game.Cue.COIN if Treat.COINS[t] > 0 else Game.Cue.GULP, 0.8)
 				var surprise := int(f[o + 8])
 				overlay.note("%s %s for %ds" % [Treat.BLURB[t], Perk.TITLE[surprise], int(Perk.SECONDS[surprise])] if surprise >= 0 else Treat.BLURB[t])
 			Feed.Beat.PLAYER_KILL:
@@ -361,34 +376,59 @@ func _react() -> void:
 			Feed.Beat.MEGA_FLASK:
 				overlay.note("x10 Feast spotted nearby! Check the map")
 			Feed.Beat.RED_WARN:
-				Game.play(Game.Cue.ARRIVE, 0.9)
+				Game.play(Game.Cue.RED_WARN, 0.75)
 				overlay.note("RED ZONE incoming! Stay out of the circle")
 				Game.haptic()
 			Feed.Beat.RED_ARMED:
-				Game.play(Game.Cue.MEGA, 0.7)
+				Game.play(Game.Cue.RED_ARMED, 0.7)
 				overlay.note("Red Zone armed! Bonus food inside... dare?")
 			Feed.Beat.RED_BLAST:
-				Game.play(Game.Cue.FALL, 0.9)
+				Game.play(Game.Cue.RED_BLAST, 0.95 if view.visible(x, y, 1500.0) else 0.45)
 				overlay.red_blast()
 				var caught := int(f[o + 7])
 				if caught > 0 and _player[0] > 0.5:
 					overlay.note("BOOM! 1 worm caught in the Red Zone" if caught == 1 else "BOOM! %d worms caught in the Red Zone" % caught)
 				if view.visible(x, y, 1500.0):
 					Game.haptic()
+			Feed.Beat.CREATURE_IN:
+				var kind := int(f[o + 6])
+				if kind == CreaturePainter.CRAB:
+					Game.play(Game.Cue.BOSS, 0.6)
+					overlay.note("LOOT CRAB appeared! The jackpot is on the map")
+					Game.haptic()
+				else:
+					Game.play(Game.Cue.ARRIVE, 0.6)
+					overlay.note("%s spotted! Catch it for coins" % CreaturePainter.TITLE[kind])
+			Feed.Beat.CREATURE_HIT:
+				if who == 0:
+					Game.play(Game.Cue.BONK, 0.85)
+					Game.haptic()
+			Feed.Beat.CREATURE_CAUGHT:
+				var kind := int(f[o + 6])
+				creatures.caught(kind, x, y)
+				if who == 0:
+					Game.play(Game.Cue.JACKPOT, 0.9)
+					Game.haptic()
+					if kind == CreaturePainter.SLIME:
+						overlay.note("Crystal Slime split! Catch the pieces")
+					elif kind != CreaturePainter.SLIME_BIT:
+						overlay.note("%s cracked open! Grab the coins" % CreaturePainter.TITLE[kind])
+				elif kind == CreaturePainter.CRAB:
+					overlay.note("%s grabbed the Loot Crab!" % labels[k] if labels[k] != "" else "Someone grabbed the Loot Crab!")
 			Feed.Beat.RED_CUT:
 				if who == 0:
-					Game.play(Game.Cue.FALL, 0.7)
+					Game.play(Game.Cue.BURN, 0.85)
 					Game.haptic()
 					overlay.note("Red Zone burnt your tail! -%s" % Score.indian(int(f[o + 7] * Score.SCALE)))
 			Feed.Beat.BOSS_IN:
-				Game.play(Game.Cue.MEGA, 0.9)
+				Game.play(Game.Cue.BOSS, 0.9)
 				overlay.boss(labels[k])
 				Game.haptic()
 			Feed.Beat.BOSS_DOWN:
 				Game.play(Game.Cue.MEGA, 1.0)
 				overlay.boss_down()
 			Feed.Beat.ZONE_SHRINK:
-				Game.play(Game.Cue.ARRIVE, 0.9)
+				Game.play(Game.Cue.ZONE, 0.8)
 				overlay.zone_alarm()
 				Game.haptic()
 
@@ -411,6 +451,9 @@ func _render() -> void:
 	var pt := Time.get_ticks_usec()
 	pellet_world.transform = WormLayer.camera(view)
 	sim.render_pellets(view.cx, view.cy, view.scale, view.screen_w, view.screen_h)
+	_creature_data = sim.creatures(_alpha)
+	creature_layer.transform = pellet_world.transform
+	creature_layer.queue_redraw()
 	perf.pellets_us = Time.get_ticks_usec() - pt
 	_build_frame(lead_ranking, lead, boss)
 	floor_painter.prepare(view)
@@ -469,6 +512,7 @@ func _build_frame(ranking: PackedInt32Array, lead: int, boss: int) -> void:
 			f.radar.append([boxes[j * 8 + 1], boxes[j * 8 + 2], boxes[j * 8 + 3], _look(i, int(st[22])).colors[0]])
 	var mega := sim.mega_flask()
 	f.mega = sim.pellet_pos(mega) if mega >= 0 and sim.pellet_live(mega) else Vector2(-1, -1)
+	f.creatures = _creature_data
 	f.boss = Vector2(-1, -1)
 	if boss >= 0:
 		var bs := sim.snake_state(boss)

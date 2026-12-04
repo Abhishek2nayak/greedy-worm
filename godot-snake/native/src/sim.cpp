@@ -556,15 +556,24 @@ RedZone::Event RedZone::step(float dt, float px, float py, float player_radius, 
 
 void RedZone::place(float px, float py, float player_radius) {
 	r = R_MIN + rng->next_float() * (R_MAX - R_MIN) + player_radius * R_PER_RADIUS;
-	float a = rng->next_float() * TAU_F;
-	float d = r * (0.45f + rng->next_float() * 0.6f);
-	float cx = px + std::cos(a) * d, cy = py + std::sin(a) * d;
-	float lim = ARENA_RADIUS - r - 200.0f;
-	float dx = cx - CENTER, dy = cy - CENTER;
-	float dd = std::sqrt(dx * dx + dy * dy);
-	if (dd > lim && dd > 1.0f) {
-		cx = CENTER + dx / dd * lim;
-		cy = CENTER + dy / dd * lim;
+	// v16: it used to be centred 0.45..1.05 radii from the player, so the player nearly always started inside it.
+	// Now it lands at a random spot nearby with its edge 250..1500 away: on or near screen (the bait is a choice),
+	// never on top of the player.
+	float cx = px, cy = py;
+	for (int attempt = 0; attempt < 8; attempt++) {
+		float a = rng->next_float() * TAU_F;
+		float d = r + 250.0f + rng->next_float() * 1250.0f;
+		cx = px + std::cos(a) * d;
+		cy = py + std::sin(a) * d;
+		// Kept inside the arena; near the wall that can pull it back towards the player, so then try another side.
+		float lim = ARENA_RADIUS - r - 200.0f;
+		float dx = cx - CENTER, dy = cy - CENTER;
+		float dd = std::sqrt(dx * dx + dy * dy);
+		if (dd > lim && dd > 1.0f) {
+			cx = CENTER + dx / dd * lim;
+			cy = CENTER + dy / dd * lim;
+		}
+		if (mathx::dist(cx, cy, px, py) > r + 150.0f) break;
 	}
 	x = cx;
 	y = cy;
@@ -653,6 +662,18 @@ void Pilot::steer(Arena &arena, Snake &me, float dt) {
 		pick_target(arena, me);
 		need_target = false;
 	}
+	if (goal_creature >= 0 && !hunting) {
+		// Chasing a treasure creature: lead it a little, give up when it is gone or got away.
+		const Creature &c = arena.creatures[goal_creature];
+		float range = BOT_CREATURE_SEEK * 1.6f;
+		if (!c.alive || d2(me.hx, me.hy, c.x, c.y) > range * range) {
+			goal_creature = -1;
+			need_target = true;
+		} else {
+			float lead = std::min(250.0f, c.speed * 0.5f);
+			me.aim = mathx::heading(me.hx, me.hy, c.x + std::cos(c.heading) * lead, c.y + std::sin(c.heading) * lead);
+		}
+	}
 	bool is_alert = sharp || alert(arena, me);
 	if (hunting) {
 		if (!move_to_player(arena, me)) need_target = true;
@@ -689,12 +710,14 @@ bool Pilot::alert(Arena &arena, Snake &me) {
 void Pilot::aim_at(Snake &me, float x, float y, int pellet) {
 	me.aim = mathx::heading(me.hx, me.hy, x, y);
 	goal_pellet = pellet;
+	goal_creature = -1;
 	goal_x = x;
 	goal_y = y;
 }
 
 void Pilot::pick_target(Arena &arena, Snake &me) {
 	float sense = sharp ? SHARP_SEEK : 1.0f;
+	if (seek_creature(arena, me)) return;
 	if (seek(arena, me, BOT_DROP_SEEK * sense, LOOK_DROPS)) return;
 	if (seek(arena, me, BOT_LOOT_SEEK, LOOK_LOOT)) return;
 	float reach = me.radius() * BOT_FOOD_SEEK * sense;
@@ -726,6 +749,25 @@ bool Pilot::seek(Arena &arena, Snake &me, float range, int look) {
 	});
 	if (best < 0) return false;
 	aim_at(me, pantry.x[best], pantry.y[best], best);
+	return true;
+}
+
+bool Pilot::seek_creature(Arena &arena, Snake &me) {
+	float range = BOT_CREATURE_SEEK * (sharp ? 1.25f : 1.0f);
+	float best_d = range * range;
+	int best = -1;
+	for (int i = 0; i < Arena::CREATURE_SLOTS; i++) {
+		const Creature &c = arena.creatures[i];
+		if (!c.alive) continue;
+		float d = d2(me.hx, me.hy, c.x, c.y);
+		if (d < best_d) {
+			best_d = d;
+			best = i;
+		}
+	}
+	if (best < 0) return false;
+	aim_at(me, arena.creatures[best].x, arena.creatures[best].y, -1);
+	goal_creature = best;
 	return true;
 }
 
@@ -794,7 +836,7 @@ void Pilot::bounce_bodies(Arena &arena, Snake &me) {
 	BodyIndex &b = arena.bodies;
 	b.for_each_near(hx, hy, margin + b.widest, [&](int idx) {
 		Snake *o = b.owner[idx];
-		if (o == nullptr || o == &me || !o->alive || o->guarded()) return;
+		if (o == nullptr || o == &me || !o->alive || o->guarded() || o->lure) return;
 		float r = margin + b.pr[idx];
 		float r2 = r * r;
 		float dd = d2(hx, hy, b.px[idx], b.py[idx]);
@@ -818,7 +860,7 @@ void Pilot::dodge_ahead(Arena &arena, Snake &me) {
 		float px = me.hx + cx * f, py = me.hy + cy * f;
 		b.for_each_near(px, py, room + b.widest, [&](int k) {
 			Snake *o = b.owner[k];
-			if (o == nullptr || o == &me || !o->alive || o->guarded()) return;
+			if (o == nullptr || o == &me || !o->alive || o->guarded() || o->lure) return;
 			float lim = room + b.pr[k];
 			float dx = px - b.px[k], dy = py - b.py[k];
 			float dd = dx * dx + dy * dy;
@@ -911,11 +953,16 @@ void Arena::start(const std::string &name, LookRef look, bool warmup, Mode m, in
 	mega_clock = 0;
 	killer_name.clear();
 	next_id = 0;
+	for (Creature &c : creatures) c.alive = false;
+	creature_clock = CREATURE_FIRST;
+	crab_seen = false;
+	crab_at = mode == TIME_RUSH ? 90.0f + rng.next_float() * 40.0f : 200.0f + rng.next_float() * 120.0f;
 
 	player = new Snake(next_id++, name, look, true);
 	player->aura = aura;
 	snakes.push_back(player);
 	crowd_target = mode == ZONE_ROYALE ? 90 : BOTS_LOW + rng.next_int(BOTS_HIGH - BOTS_LOW + 1);
+	giants_target = GIANTS_LOW + rng.next_int(GIANTS_HIGH - GIANTS_LOW + 1);
 	for (int i = 0; i < crowd_target; i++) spawn_bot(new_bot(), true);
 	float sx, sy;
 	safe_spot(0, PLAYER_ROOM, sx, sy);
@@ -952,6 +999,7 @@ void Arena::step(float dt, bool hold_player) {
 	find_crashes();
 	for (size_t n = 0; n < snakes.size(); n++) if (snakes[n]->alive) feed_snake(snakes[n], dt);
 	settle_crashes();
+	if (!hold_player) run_creatures(dt);
 	if (mode == ZONE_ROYALE && !hold_player) drain_outsiders(dt);
 	if (mode == CLASSIC && !hold_player) {
 		run_red_zone(dt);
@@ -1003,7 +1051,7 @@ void Arena::run_red_zone(float dt) {
 			int caught = 0;
 			for (size_t n = 0; n < snakes.size(); n++) {
 				Snake *s = snakes[n];
-				if (!s->alive || s->guarded()) continue;
+				if (!s->alive || s->guarded() || s->immortal) continue;
 				if (z.inside_at(s->hx, s->hy)) {
 					if (s->is_player) lost_to_red = true;
 					kill(s, nullptr);
@@ -1135,6 +1183,7 @@ void Arena::spawn_bot(Snake *s, bool first_wave) {
 	float u = rng.next_float();
 	float m;
 	if (mode != CLASSIC) m = 10.0f + u * u * 40.0f;
+	else if (giants_alive() < giants_target) m = GIANT_MIN_MASS + u * (GIANT_MAX_MASS - GIANT_MIN_MASS);
 	else if (first_wave) m = 10.0f + u * u * u * 12000.0f;
 	else m = 10.0f + u * u * u * u * 3000.0f;
 	s->name = nickname(rng);
@@ -1142,6 +1191,14 @@ void Arena::spawn_bot(Snake *s, bool first_wave) {
 	s->aura = rng.next_float() < 0.12f ? 1 + rng.next_int(7) : 0;
 	if (s->pilot) s->pilot->respawn();
 	s->spawn(sx, sy, rng.next_float() * TAU_F, m);
+}
+
+// v16: a few giant worms (score 3..8 lakh) always roam a Classic round, so the King's crown has to be earned instead
+// of being reached in a few minutes. A dead giant is replaced by the next bot that respawns (out of sight).
+int Arena::giants_alive() const {
+	int n = 0;
+	for (Snake *s : snakes) if (s->alive && !s->is_player && s->mass >= GIANT_MIN_MASS * 0.8f) n++;
+	return n;
 }
 
 void Arena::safe_spot(float away, float room, float &ox, float &oy) {
@@ -1178,7 +1235,7 @@ void Arena::find_crashes() {
 		if (!s->alive) continue;
 		float hx = s->nose_x(), hy = s->nose_y();
 		bool past_rim = dist(hx, hy, CENTER, CENTER) + s->radius() * 0.2f > ARENA_RADIUS;
-		if (s->guarded()) {
+		if (s->guarded() || s->immortal) {
 			if (past_rim) s->push_inside(ARENA_RADIUS - s->radius() * 0.6f);
 			continue;
 		}
@@ -1226,7 +1283,7 @@ void Arena::pair_head_ons() {
 		if (doomed_at[i] != 0) continue;
 		Snake *s = doomed[i];
 		Snake *o = doomed_by[i];
-		if (!o || !o->alive || o->guarded() || std::find(doomed.begin(), doomed.end(), o) != doomed.end()) continue;
+		if (!o || !o->alive || o->guarded() || o->immortal || std::find(doomed.begin(), doomed.end(), o) != doomed.end()) continue;
 		float lim = (s->radius() + o->radius()) * HIT_FACTOR + std::fabs(s->radius() - o->radius()) * SNOUT;
 		float dd = d2(o->nose_x(), o->nose_y(), s->hx, s->hy);
 		if (dd >= lim * lim) continue;
@@ -1618,6 +1675,247 @@ void Arena::refresh_ranking() {
 	std::stable_sort(ranking.begin(), ranking.end(), [](Snake *a, Snake *b) { return a->mass > b->mass; });
 	auto it = std::find(ranking.begin(), ranking.end(), player);
 	player_rank = it != ranking.end() ? (int)(it - ranking.begin()) + 1 : (int)ranking.size() + 1;
+}
+
+// --- Treasure creatures (v16) ---------------------------------------------------------------------------------
+
+float Creature::radius() const {
+	switch (kind) {
+		case PIGGY: return 58.0f;
+		case SLIME: return 52.0f;
+		case SLIME_BIT: return 28.0f;
+		default: return 85.0f;
+	}
+}
+
+namespace {
+// How fast each kind runs, as a share of the run speed; the slime moves in hops.
+const float CREATURE_PACE[CREATURE_KINDS] = {1.0f, 1.08f, 1.2f, 0.92f};
+} // namespace
+
+int Arena::spawn_creature(int kind, float x, float y) {
+	for (int i = 0; i < CREATURE_SLOTS; i++) {
+		Creature &c = creatures[i];
+		if (c.alive) continue;
+		c = Creature();
+		c.kind = kind;
+		c.alive = true;
+		c.x = c.px = c.wander_x = x;
+		c.y = c.py = c.wander_y = y;
+		c.heading = rng.next_float() * TAU_F;
+		c.life = kind == SLIME_BIT ? 18.0f : (kind == CRAB ? CREATURE_LIFE * 1.4f : CREATURE_LIFE);
+		c.phase = rng.next_float() * 10.0f;
+		return i;
+	}
+	return -1;
+}
+
+void Arena::debug_creature(int kind) {
+	// Test hook: on screen just ahead of the player, spread out by kind.
+	float d = 300.0f;
+	float side = (kind - 1.5f) * 0.6f;
+	int i = spawn_creature(kind, player->hx + std::cos(player->heading + side) * d, player->hy + std::sin(player->heading + side) * d);
+	if (i >= 0) {
+		Happening &h = feed.post(CREATURE_IN, player->id);
+		h.art = kind;
+		h.x = creatures[i].x;
+		h.y = creatures[i].y;
+	}
+}
+
+void Arena::creature_loot(float x, float y, float ring, int coins, int food, float worth) {
+	for (int k = 0; k < coins + food; k++) {
+		bool coin = k < coins;
+		int n = coin ? coins : food;
+		int j = coin ? k : k - coins;
+		float a = j * TAU_F / std::max(1, n) + rng.next_float() * 0.5f + (coin ? 0.0f : 0.3f);
+		float r = ring * (0.45f + rng.next_float() * 0.75f);
+		float px = x + std::cos(a) * r, py = y + std::sin(a) * r;
+		if (dist(px, py, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM) continue;
+		if (coin) pantry.add(px, py, COIN, 0, 0, clock, 30.0f, rng.next_float() * TAU_F);
+		else pantry.add(px, py, DROP, rng.next_int(FOOD_ART), worth, clock, DROP_LIFE_MIN, rng.next_float() * TAU_F);
+	}
+}
+
+void Arena::creature_bumped(Creature &c, Snake *by) {
+	c.hits++;
+	c.hit_cool = 0.8f;
+	c.hurt = 0.6f;
+	c.hide = 0;
+	c.dash = CREATURE_DASH;
+	int kind = c.kind;
+	float cx0, cy0;
+	// Knocked away from the head that hit it, so a bump reads as a bump and the next one takes a chase.
+	float a = mathx::heading(by->hx, by->hy, c.x, c.y);
+	float push = by->radius() + c.radius() + 70.0f;
+	c.x = by->hx + std::cos(a) * push;
+	c.y = by->hy + std::sin(a) * push;
+	c.heading = a;
+	c.stamina = std::max(c.stamina, 0.45f);
+	cx0 = c.x;
+	cy0 = c.y;
+	float ring = std::max(140.0f, c.radius() * 2.4f);
+	if (c.hits < c.needs()) {
+		// v16: coins cut ~60% (players got far too many); the rest of the loot is food, so the burst looks as big.
+		if (c.kind == CRAB) creature_loot(c.x, c.y, ring, 2, 6, 5.0f);
+		else creature_loot(c.x, c.y, ring, 1, 3, 4.0f);
+		Happening &h = feed.post(CREATURE_HIT, by->id);
+		h.art = c.kind;
+		h.x = c.x;
+		h.y = c.y;
+		h.amount = (float)c.hits;
+		return;
+	}
+	c.alive = false;
+	switch (c.kind) {
+		case PIGGY: creature_loot(c.x, c.y, ring * 1.3f, 10, 20, 5.0f); break;
+		case SLIME:
+			creature_loot(c.x, c.y, ring, 2, 5, 4.0f);
+			for (int k = 0; k < 3; k++) {
+				float ba = a + (k - 1) * 1.6f;
+				int j = spawn_creature(SLIME_BIT, c.x + std::cos(ba) * 70.0f, c.y + std::sin(ba) * 70.0f);
+				if (j >= 0) {
+					creatures[j].heading = ba;
+					creatures[j].scared = 1.0f;
+					creatures[j].hit_cool = 0.6f;
+				}
+			}
+			break;
+		case SLIME_BIT: creature_loot(c.x, c.y, ring, 2, 5, 4.0f); break;
+		default:
+			creature_loot(c.x, c.y, ring * 1.6f, 25, 47, 7.0f);
+			place_flask(random_perk(rng), 30.0f, c.x, c.y);
+			break;
+	}
+	// c may now hold a slime bit (the slot was free again), so report what was caught from the copies.
+	Happening &h = feed.post(CREATURE_CAUGHT, by->id);
+	h.art = kind;
+	h.label = by->name;
+	h.x = cx0;
+	h.y = cy0;
+}
+
+void Arena::run_creatures(float dt) {
+	if (player->alive) {
+		creature_clock -= dt;
+		if (creature_clock <= 0) {
+			creature_clock = CREATURE_EVERY + rng.next_float() * CREATURE_SPREAD;
+			int roaming = 0;
+			for (const Creature &c : creatures) if (c.alive && (c.kind == PIGGY || c.kind == SLIME)) roaming++;
+			if (roaming < CREATURES_AT_ONCE) {
+				int kind = rng.next_bool() ? PIGGY : SLIME;
+				for (int attempt = 0; attempt < 12; attempt++) {
+					float a = rng.next_float() * TAU_F;
+					float d = SPAWN_OUT_OF_SIGHT * 0.8f + rng.next_float() * 600.0f;
+					float x = player->hx + std::cos(a) * d, y = player->hy + std::sin(a) * d;
+					if (dist(x, y, safe_x(), safe_y()) > safe_r() * 0.88f) continue;
+					int i = spawn_creature(kind, x, y);
+					if (i >= 0) {
+						Happening &h = feed.post(CREATURE_IN, player->id);
+						h.art = kind;
+						h.x = x;
+						h.y = y;
+					}
+					break;
+				}
+			}
+		}
+		if (!crab_seen && play_time >= crab_at) {
+			crab_seen = true;
+			float a = rng.next_float() * TAU_F;
+			float x = player->hx + std::cos(a) * SPAWN_OUT_OF_SIGHT, y = player->hy + std::sin(a) * SPAWN_OUT_OF_SIGHT;
+			float dd = dist(x, y, safe_x(), safe_y()), lim = safe_r() * 0.85f;
+			if (dd > lim) {
+				x = safe_x() + (x - safe_x()) / dd * lim;
+				y = safe_y() + (y - safe_y()) / dd * lim;
+			}
+			int i = spawn_creature(CRAB, x, y);
+			if (i >= 0) {
+				Happening &h = feed.post(CREATURE_IN, player->id);
+				h.art = CRAB;
+				h.x = x;
+				h.y = y;
+			}
+		}
+	}
+	for (int i = 0; i < CREATURE_SLOTS; i++) {
+		Creature &c = creatures[i];
+		if (!c.alive) continue;
+		c.px = c.x;
+		c.py = c.y;
+		c.life -= dt;
+		c.phase += dt;
+		c.hit_cool = std::max(0.0f, c.hit_cool - dt);
+		c.hurt = std::max(0.0f, c.hurt - dt);
+		if (c.life <= 0) {
+			c.alive = false; // got away
+			continue;
+		}
+		float cr = c.radius();
+		float flee = CREATURE_FLEE + cr;
+		float best = flee * flee;
+		Snake *threat = nullptr, *hitter = nullptr;
+		for (Snake *s : snakes) {
+			if (!s->alive) continue;
+			float d = d2(s->hx, s->hy, c.x, c.y);
+			float touch = s->radius() + cr * 0.8f;
+			if (c.hit_cool <= 0 && d < touch * touch && (!hitter || s->is_player)) hitter = s;
+			if (d < best) {
+				best = d;
+				threat = s;
+			}
+		}
+		if (hitter) {
+			creature_bumped(c, hitter);
+			if (!c.alive) continue;
+		}
+		float want_dir = c.heading, want_speed;
+		if (threat) {
+			c.scared = std::min(1.0f, c.scared + dt * 4.0f);
+			float d = std::sqrt(best);
+			want_dir = mathx::heading(threat->hx, threat->hy, c.x, c.y) + std::sin(c.phase * 2.3f) * 0.45f;
+			c.stamina = std::max(0.0f, c.stamina - dt * CREATURE_DRAIN);
+			if (c.kind == CRAB && c.hide <= 0 && c.stamina < 0.4f && d < 380.0f) c.hide = 2.2f;
+			// Fresh it outruns a cruising worm (1.25x); worn out a cruising worm catches it, a sprint always does.
+			want_speed = CRUISE_SPEED * (0.75f + 0.5f * c.stamina) * CREATURE_PACE[c.kind];
+		} else {
+			c.scared = std::max(0.0f, c.scared - dt * 1.5f);
+			c.stamina = std::min(1.0f, c.stamina + dt * CREATURE_REST);
+			if (d2(c.x, c.y, c.wander_x, c.wander_y) < 60.0f * 60.0f || rng.next_float() < dt * 0.15f) {
+				float a = rng.next_float() * TAU_F, r = 200.0f + rng.next_float() * 400.0f;
+				c.wander_x = c.x + std::cos(a) * r;
+				c.wander_y = c.y + std::sin(a) * r;
+			}
+			want_dir = mathx::heading(c.x, c.y, c.wander_x, c.wander_y);
+			want_speed = CRUISE_SPEED * 0.35f * CREATURE_PACE[c.kind];
+		}
+		if (c.dash > 0) {
+			// Panic dash straight away from whoever bumped it: a moment faster than a sprint, so each bump is a chase.
+			c.dash -= dt;
+			want_dir = c.heading;
+			want_speed = SPRINT_SPEED * 1.15f * CREATURE_PACE[c.kind];
+			c.speed = want_speed;
+		}
+		if (c.hide > 0) {
+			c.hide -= dt;
+			want_speed = 0;
+			if (c.hide <= 0) c.stamina = std::max(c.stamina, 0.6f);
+		}
+		// Stay inside the play area: steer back to the middle near the rim (or the zone's edge).
+		float sx = safe_x(), sy = safe_y(), sr = safe_r() - cr - 150.0f;
+		float dc = dist(c.x, c.y, sx, sy);
+		if (dc > sr * 0.92f) want_dir = mathx::heading(c.x, c.y, sx, sy) + std::sin(c.phase) * 0.5f;
+		c.heading = mathx::turn_toward(c.heading, want_dir, 5.0f * dt);
+		c.speed = mathx::approach(c.speed, want_speed, 900.0f * dt);
+		float hop = c.kind == SLIME || c.kind == SLIME_BIT ? 0.3f + 1.4f * std::max(0.0f, std::sin(c.phase * 7.0f)) : 1.0f;
+		c.x += std::cos(c.heading) * c.speed * hop * dt;
+		c.y += std::sin(c.heading) * c.speed * hop * dt;
+		float moved = dist(c.x, c.y, sx, sy);
+		if (moved > sr && moved > 1.0f) {
+			c.x = sx + (c.x - sx) / moved * sr;
+			c.y = sy + (c.y - sy) / moved * sr;
+		}
+	}
 }
 
 } // namespace worm
