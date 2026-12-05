@@ -10,6 +10,8 @@ var look: Look:
 		queue_redraw()
 ## A new-engine skin (SkinLibrary). When set it wins over `look`.
 var skin: SkinDef
+## Accessory id to wear ("" = none).
+var accessory := ""
 var segments := 18
 ## How fast the wave runs down the body; 0 holds it still.
 var speed := 1.0
@@ -19,6 +21,9 @@ var sway := 0.9
 var _t := 0.0
 var _native := WormSim.new()
 var _skin_item := Node2D.new()
+var _acc_item := Node2D.new()
+var _head := [Vector2.ZERO, 0.0, 1.0] # position, heading, radius
+var _drawn: SkinDef
 
 
 func _ready() -> void:
@@ -26,6 +31,11 @@ func _ready() -> void:
 	_skin_item.material = SkinLibrary.standard_material()
 	_skin_item.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_skin_item)
+	add_child(_acc_item)
+	_acc_item.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_acc_item.draw.connect(func() -> void:
+		if accessory != "" and _drawn:
+			Accessories.draw(_acc_item, accessory, _drawn, _head[0], _head[2], _head[1]))
 
 
 func _process(delta: float) -> void:
@@ -57,6 +67,9 @@ func _refresh() -> void:
 			p = prev + (p - prev).normalized() * gap
 		pts.append(p)
 		prev = p
+	_drawn = skin
+	_head = [pts[0], (pts[0] - pts[1]).angle(), r]
+	_acc_item.queue_redraw()
 	if _skin_item.material != skin.material:
 		_skin_item.material = skin.material
 	_native.render_preview(_skin_item.get_canvas_item(), pts, r, skin.body.get_rid(), skin.strip_widths,

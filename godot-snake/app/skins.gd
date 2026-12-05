@@ -1,5 +1,5 @@
 extends Control
-## Skins: Explore (Featured / Free / All), My Skins, Backgrounds and Free coins, with a detail panel to buy and equip.
+## Skins: Explore (Featured / Free / All), My Skins, Accessories, Backgrounds and Free coins, with a detail panel to buy and equip.
 ## Port of SkinsActivity.kt.
 ##
 ## Opens on `Game.get_meta("skins_tab")` when a screen set it (the tab numbers are the Kotlin constants below).
@@ -10,10 +10,11 @@ const TAB_EXPLORE := 0
 const TAB_MINE := 1
 const TAB_FREE := 3
 const TAB_BACKGROUNDS := 4
+const TAB_ACCESSORIES := 5
 const FILTERS := ["Featured", "Free", "All"]
 ## Rail order and icons: [tab, label, icon drawable].
 const RAIL := [[TAB_EXPLORE, "Explore", "pic_chest"], [TAB_MINE, "My Skins", "icon_tshirt"],
-	[TAB_BACKGROUNDS, "Backgrounds", "icon_themes"], [TAB_FREE, "Free", "icon_watch_ad"]]
+	[TAB_ACCESSORIES, "Accessories", "icon_accessories"], [TAB_BACKGROUNDS, "Backgrounds", "icon_themes"], [TAB_FREE, "Free", "icon_watch_ad"]]
 
 var _tab := TAB_EXPLORE
 var _browsing := 0
@@ -25,6 +26,7 @@ var _mine_grid: SkinGrid
 var _explore_cards := {}
 var _mine_cards := {}
 var _floors: FloorPage
+var _accessories: AccessoryPage
 var _free: FreePage
 var _detail: SkinDetail
 var _coins: Label
@@ -78,6 +80,10 @@ func _ready() -> void:
 	_floors.changed.connect(_refresh)
 	_floors.need_coins.connect(_pick.bind(TAB_FREE))
 	_pages[TAB_BACKGROUNDS] = _floors
+	_accessories = AccessoryPage.new()
+	_accessories.changed.connect(_refresh)
+	_accessories.need_coins.connect(_pick.bind(TAB_FREE))
+	_pages[TAB_ACCESSORIES] = _accessories
 	for tab in _pages:
 		holder.add_child(_pages[tab])
 	_detail = SkinDetail.new()
@@ -185,6 +191,8 @@ func _pick(tab: int) -> void:
 		_fill_mine()
 	if tab == TAB_BACKGROUNDS:
 		_floors.refresh()
+	if tab == TAB_ACCESSORIES:
+		_accessories.refresh()
 	if tab == TAB_FREE:
 		_free.refresh()
 	_refresh()

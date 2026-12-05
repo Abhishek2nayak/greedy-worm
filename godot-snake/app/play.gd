@@ -110,6 +110,7 @@ func _ready() -> void:
 	creature_layer.draw.connect(func() -> void: creatures.draw(creature_layer, _creature_data))
 	worm_layer = WormLayer.new(sim, _look)
 	worm_layer.player_skin = Game.skin_v2
+	worm_layer.player_accessory = Game.accessory
 	world.add_child(worm_layer)
 	world.add_child(worm_layer.tags)
 	world.move_child(popup_layer, -1)
@@ -305,7 +306,8 @@ func _tick(dt: float) -> void:
 	_react()
 	if sim.over() and not reported:
 		reported = true
-		Game.play(Game.Cue.MEGA, 0.8)
+		if _player[0] > 0.5:
+			Game.play(Game.Cue.MEGA, 0.8)
 		_report()
 	if mode == Arena.Mode.TIME_RUSH and not sim.over():
 		var left := int(sim.time_left())
@@ -371,7 +373,8 @@ func _react() -> void:
 				overlay.takedown(labels[k])
 				Game.haptic()
 			Feed.Beat.PLAYER_FELL:
-				Game.play(Game.Cue.FALL, 0.85)
+				Game.play(Game.Cue.FALL)
+				Game.duck_music(1.4)
 				Game.haptic()
 			Feed.Beat.MEGA_FLASK:
 				overlay.note("x10 Feast spotted nearby! Check the map")
@@ -746,7 +749,6 @@ func show_summary() -> void:
 	card.home.connect(_home)
 	card.power.connect(_power_again)
 	cards.add_child(card)
-	Game.play(Game.Cue.SUMMARY, 0.8)
 
 
 func _bonus_for(s: Dictionary) -> int:

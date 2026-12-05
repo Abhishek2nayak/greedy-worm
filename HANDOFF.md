@@ -2,7 +2,32 @@
 
 
 
-## Latest session (2026-12-04): version 17 / 2.0.6 = old game, parked files moved out (uncommitted) — START HERE
+## Latest session (2026-12-05): sound mix, golden drop glow, skin picks (uncommitted) — START HERE
+
+- **Sound:** `Game.CUE_FILE` = [file, pitch, gain]. "Game over" plays the moment the player dies (music dips), effects sit
+  under the music, round music is louder (`MUSIC_VOLUME`). No sound on the results card any more.
+- **Dead-worm food glow** (`assets/res/drop_glow.png`) is a soft dark-green glow (user asked: glow, not a ring, dark green).
+- **Version is 17 / 2.0.6** again (user asked). Release file: `work/WormClash-2.0.6-v17-new.aab`. Click sound = old one (HEAD).
+- **New skins the user picked:** bhains_ji, murga_pagal, baingan_babu, capy_bhai, sloth_don (art in `art/skins/`, not built
+  into the game yet). The other 5 are in `~/Desktop/worm-clash-extra-files/skins-not-selected/`.
+- **Themes (floor + matching food): only suggested, not built.** User wants Candy, Ocean, Neon.
+- **Slim Godot engine:** `app/engine-libs/<abi>/libgodot_android.so` (git-ignored) replaces the Maven one
+  (`pickFirsts` in app/build.gradle.kts). Built from Godot 4.7.2-stable source in `~/tools/godot-src/godot` with
+  `tools/build_slim_engine.sh <arm64|arm32|x86_64>` (2D only, GL Compatibility, no physics/nav/XR/Vulkan/advanced GUI,
+  only gdscript/freetype/text_server_fb/ogg/vorbis/webp/svg modules; needs NDK 29.0.14206865 + Swappy). Keep
+  `deprecated` ON: the game uses Color8 / Image.create and godot-cpp needs get_godot_version. Engine 71 -> 24 MB,
+  Play download ~42.5 -> ~27 MB. If engine-libs is missing, the build silently uses the full Maven engine.
+  A new script/scene feature that needs a removed class (3D, physics, RichTextLabel, PopupMenu...) needs a rebuild.
+
+## Session (2026-12-04b): version 18 / 2.0.7, new sounds + Accessories (uncommitted)
+
+- **Sounds:** the user's 6 Pixabay files (originals in `art/audio/pixabay/`) replace the 12 disliked WAVs, which are in
+  `~/Desktop/worm-clash-extra-files/old-sounds`. `Game.CUE_FILE` = [file, pitch] per Cue. New round music, cut to loop.
+- **Skins -> Accessories:** data in `godot-snake/accessories/` (index.json + PNG), `game/accessories.gd`,
+  `ui/skins/accessory_page.gd`. Only the player wears them. Starter art is SVG in `art/accessories/`. Coins only.
+- **Prompts for the user to run:** `art/PROMPTS_10_new_skins.md`, `PROMPTS_floors.md`, `PROMPTS_accessories.md`.
+
+## Session (2026-12-04): version 17 / 2.0.6 = old game, parked files moved out (uncommitted)
 
 - Gameplay is the same as version 16. A smaller arena / fewer worms was tried and **reverted on the user's request**.
 - `packaging { jniLibs { useLegacyPackaging = true } }` is on (user approved): Play's install screen 94 -> 45 MB.

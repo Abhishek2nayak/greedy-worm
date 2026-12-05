@@ -8,13 +8,17 @@ const AD_COIN_REWARD := 50
 const FREE_GIFT := 50
 const SPIN_REWARDS := [25, 50, 75, 100, 150, 200, 300, 500]
 const SAVE_PATH := "user://greedy_profile.cfg"
-## v16: every big moment has its own sound (they used to share MEGA / FALL / ARRIVE). The new ones are synthesised
-## (scratchpad sfx.py pattern: numpy, no samples) and live next to the old ones in assets/audio/.
-enum Cue { MUNCH, COIN, MEGA, TAKEDOWN, FALL, TAP, ARRIVE, SUMMARY, RED_WARN, RED_ARMED, RED_BLAST, BURN, FEAST10, SHIELD,
+enum Cue { MUNCH, COIN, MEGA, TAKEDOWN, FALL, TAP, ARRIVE, RED_WARN, RED_ARMED, RED_BLAST, BURN, FEAST10, SHIELD,
 	PERK, BONK, JACKPOT, BOSS, ZONE, GULP }
-const CUE_FILE := ["sfx_eat.ogg", "sfx_coin.ogg", "sfx_powerup.ogg", "sfx_kill.ogg", "sfx_die.ogg", "sfx_click.ogg", "sfx_spawn.wav", "sfx_results.ogg",
-	"sfx_red_warn.wav", "sfx_red_armed.wav", "sfx_red_blast.wav", "sfx_burn.wav", "sfx_feast10.wav", "sfx_shield.wav",
-	"sfx_perk.wav", "sfx_bonk.wav", "sfx_jackpot.wav", "sfx_boss.wav", "sfx_zone.wav", "sfx_gulp.wav"]
+## Sound of each Cue: [file, pitch, gain]. The pitch lets moments that share a recording still sound different. The gain
+## evens out the recordings' loudness and keeps effects under the music; only "game over" (FALL) is meant to stand out.
+const CUE_FILE := [["sfx_eat.ogg", 1.0, 0.45], ["sfx_coin.ogg", 1.0, 0.4], ["sfx_win.ogg", 1.0, 0.45],
+	["sfx_kill.ogg", 1.0, 0.35], ["sfx_gameover.ogg", 1.0, 1.0], ["sfx_click.ogg", 1.0, 1.0], ["sfx_spawn.wav", 1.0, 0.5],
+	["sfx_spawn.wav", 0.7, 0.4], ["sfx_powerup.ogg", 0.75, 0.12], ["sfx_kill.ogg", 0.55, 0.35], ["sfx_demon.ogg", 1.25, 0.35],
+	["sfx_win.ogg", 1.25, 0.4], ["sfx_sparkle.ogg", 0.8, 0.35], ["sfx_sparkle.ogg", 1.0, 0.4], ["sfx_coin.ogg", 0.75, 0.35],
+	["sfx_win.ogg", 1.1, 0.4], ["sfx_demon.ogg", 0.85, 0.3], ["sfx_spawn.wav", 0.55, 0.4], ["sfx_eat.ogg", 0.75, 0.25]]
+## Music loudness per track, so both tracks sound equally loud.
+const MUSIC_VOLUME := {"home": 0.35, "game": 0.8}
 const MUNCH_GAP_MS := 670
 
 var android: Object = null
@@ -25,6 +29,7 @@ var _next_player := 0
 var _munch_until := 0
 var _music := AudioStreamPlayer.new()
 var _music_track := ""
+var _duck: Tween
 
 ## Set by the mode sheet / results for the next round.
 var power_play := false
@@ -37,7 +42,7 @@ func _ready() -> void:
 		var path: String = OS.get_environment("GREEDY_WORM_SAVE")
 		_cfg.load(path if path != "" else SAVE_PATH)
 	for f in CUE_FILE:
-		_cues.append(load("res://assets/audio/" + f))
+		_cues.append(load("res://assets/audio/" + f[0]))
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -247,6 +252,28 @@ var floor_key: String:
 			return forced
 		var k := get_str("arena_background", "CLASSIC")
 		return k if FloorPainter.FLOORS.has(k) and owns_floor(k) else "CLASSIC"
+
+
+## The accessory the player wears ("" = none).
+var accessory: String:
+	get:
+		var id := get_str("accessory", "")
+		return id if not Accessories.by_id(id).is_empty() and owns_accessory(id) else ""
+
+
+func owns_accessory(id: String) -> bool:
+	return id == "" or int(Accessories.by_id(id).get("price", 1)) == 0 or get_bool("owns_acc_" + id, false)
+
+
+func equip_accessory(id: String) -> bool:
+	if not owns_accessory(id):
+		var price := int(Accessories.by_id(id).get("price", 0))
+		if coins < price:
+			return false
+		coins -= price
+		set_bool("owns_acc_" + id, true)
+	set_str("accessory", id)
+	return true
 
 
 func owns_floor(k: String) -> bool:
@@ -459,7 +486,8 @@ func play(cue: int, volume := 1.0) -> void:
 	var p := _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
 	p.stream = _cues[cue]
-	p.volume_db = linear_to_db(maxf(volume, 0.001))
+	p.pitch_scale = CUE_FILE[cue][1]
+	p.volume_db = linear_to_db(maxf(volume * CUE_FILE[cue][2], 0.001))
 	p.play()
 
 
@@ -476,7 +504,7 @@ func click() -> void:
 
 
 ## Starts a looping track ("home" or "game") unless music is off.
-func play_music(track: String, volume := 0.35) -> void:
+func play_music(track: String) -> void:
 	_music_track = track
 	if track == "" or not music_on or DisplayServer.get_name() == "headless":
 		_music.stop()
@@ -487,8 +515,23 @@ func play_music(track: String, volume := 0.35) -> void:
 	var s := load(path) as AudioStreamOggVorbis
 	s.loop = true
 	_music.stream = s
-	_music.volume_db = linear_to_db(volume)
+	if _duck:
+		_duck.kill()
+	_music.volume_db = linear_to_db(MUSIC_VOLUME[track])
 	_music.play()
+
+
+## Dips the music for a moment so a voice is heard clearly, then brings it back.
+func duck_music(seconds: float) -> void:
+	if not sound_on or not _music.playing:
+		return
+	var full := linear_to_db(MUSIC_VOLUME[_music_track])
+	if _duck:
+		_duck.kill()
+	_duck = create_tween()
+	_duck.tween_property(_music, "volume_db", full - 12.0, 0.08)
+	_duck.tween_interval(seconds)
+	_duck.tween_property(_music, "volume_db", full, 0.5)
 
 
 func pause_music(paused: bool) -> void:

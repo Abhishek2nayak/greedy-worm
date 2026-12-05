@@ -66,7 +66,14 @@ android {
 
     // Store the native libraries (mostly the 71 MB Godot engine) compressed, so Play's install screen shows ~45 MB
     // instead of ~94 MB. The phone unpacks them on install, so the game takes a bit more storage.
-    packaging { jniLibs { useLegacyPackaging = true } }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            // A slimmed Godot engine (2D only, built by ~/tools/godot-src/build_slim.sh) in app/engine-libs/<abi>/
+            // replaces the full one from the Maven package. The app's own copy is picked first.
+            pickFirsts += "**/libgodot_android.so"
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -133,6 +140,7 @@ val wormsimLibs = tasks.register<Copy>("prepareWormSimLibs") {
     into(layout.buildDirectory.dir("generated/wormsimLibs"))
 }
 android.sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/wormsimLibs"))
+android.sourceSets.getByName("main").jniLibs.srcDir("engine-libs")
 tasks.named("preBuild") { dependsOn(wormsimLibs) }
 android.androidResources.ignoreAssetsPattern = "!.svn:!.git:!*~"
 tasks.named("preBuild") { dependsOn(godotAssets) }

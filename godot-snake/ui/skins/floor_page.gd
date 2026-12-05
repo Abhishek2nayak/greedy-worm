@@ -63,6 +63,7 @@ func _refresh_stage() -> void:
 		return
 	_worm.look = Look.by_id(Game.look_id)
 	_worm.skin = SkinLibrary.by_name(Game.skin_v2)
+	_worm.accessory = Game.accessory
 	heading.text = _title(selected).to_upper()
 	hint.text = ""
 	_view.material = _painter(_keys[selected]).material

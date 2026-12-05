@@ -29,6 +29,8 @@ var _crown_ang := 0.0
 var _look_for: Callable
 ## Skin name the player wears (play.gd sets it from Game.skin_v2).
 var player_skin := "raja_bagh"
+## Accessory the player wears ("" = none).
+var player_accessory := ""
 
 
 func _init(s: WormSim, look_for: Callable) -> void:
@@ -147,6 +149,8 @@ func _draw_tags() -> void:
 		var st := sim.snake_state(i)
 		if st.size() == 0:
 			continue
+		if i == 0 and player_accessory != "":
+			Accessories.draw(tags, player_accessory, SkinLibrary.by_name(player_skin), Vector2(hx, hy), sr, info[o + 3])
 		if st[11] > 0.0 or st[12] > 0.0:
 			var perks := sim.snake_perks(i)
 			_bubble(hx, hy, sr, st[12], perks[Perk.SHIELD] > 0.0)
@@ -170,6 +174,8 @@ func _draw_tags() -> void:
 			else:
 				_crown_ang = lerp_angle(_crown_ang, h, minf(1.0, _dt * 6.0))
 			var back := sr * 1.25 + c * 0.35
+			if i == 0 and Accessories.by_id(player_accessory).get("anchor", "") == "head":
+				back += sr * 0.9 # clear of the hat
 			Art.crown(tags, hx - cos(_crown_ang) * back, hy - sin(_crown_ang) * back + bob, c)
 
 
