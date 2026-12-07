@@ -95,7 +95,14 @@ def build_body(src, out, check):
         band = band[:, k:]
         w = band.shape[1]
         note("FIXED", "body seam", f"edge difference {seam:.1f}/255, ends cross-faded")
+    return finish_strip(band, out, check)
 
+
+def finish_strip(band, out, check, core_h=None):
+    """Balances the light top/bottom, scales the strip to STRIP_H and saves it. core_h: rows of the body itself when
+    the strip also carries a fringe margin (segment skins); the strip then repeats every w / core_h body widths."""
+    h, w = band.shape[:2]
+    core_h = core_h or h
     # Rotation-safe light: the luminance profile across the band must mirror top/bottom. Fix by scaling each row
     # toward the mirrored average, which keeps the pattern and colours and only moves the light.
     prof = lum(band).mean(1)
@@ -119,13 +126,233 @@ def build_body(src, out, check):
         imp = out / "body.png.import"
         if not imp.exists():
             imp.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=0\n')
-    return {"strip_widths": round(out_w / STRIP_H, 4), "size": [out_w, STRIP_H], "image": img}
+    return {"strip_widths": round(w / core_h, 4), "fringe": round(h / core_h - 1.0, 4), "size": [out_w, STRIP_H],
+            "image": img}
+
+
+# --- Body from one segment (recipe v2) ------------------------------------------------------------------------------
+# The artist draws ONE plate (segment.png, optional segment_b.png). Art faces down, so in the source the tail is up and
+# the head is down; after the turn the head is +X. Plates are stacked tail to head with overlap, each plate drawn over
+# the one behind it, so their rounded tail-side edges show like real scales. A strip of N plates (N a multiple of the
+# pattern) is cut from an endless row, so it repeats with no seam by construction.
+SEG_TARGET_WIDTHS = 6.0
+
+
+STAMP_PX = 256   # plate atlas: pixels per body width
+STAMP_PAD = 0.06  # transparent margin on each side of a plate, in body widths (no bleeding between cells)
+
+
+def build_stamp(plates, pattern, cols, top, hgt, core_h, pitch, out, check):
+    """Stamped body (SKIN_STANDARD §3b): the plates themselves, side by side in one atlas, for the renderer to draw
+    one rotated quad per plate along the worm (Little Big Snake style: plates fan open on the outside of a bend)."""
+    keys = [k for k in dict.fromkeys(pattern)]
+    pad = int(round(STAMP_PAD * core_h))
+    cells = []
+    for k in keys:
+        a = plates[k]
+        cell = np.zeros((hgt, cols.max() - cols.min() + 1 + 2 * pad, 4), np.float32)
+        y0, y1 = max(0, top), min(a.shape[0], top + hgt)
+        cell[y0 - top: y1 - top, pad: pad + cols.max() - cols.min() + 1] = a[y0:y1, cols.min(): cols.max() + 1]
+        cells.append(cell)
+    atlas = np.concatenate(cells, 1)
+    scale = STAMP_PX / core_h
+    cw = int(round(cells[0].shape[1] * scale))
+    img = Image.fromarray(atlas.astype(np.uint8), "RGBA").resize((cw * len(cells), int(round(hgt * scale))), Image.LANCZOS)
+    if not check:
+        img.save(out / "plates.png")
+        imp = out / "plates.png.import"
+        if not imp.exists():
+            imp.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=0\nmipmaps/generate=true\n')
+    meta = {"atlas": "plates.png", "cells": len(cells), "stride": round(pitch / core_h, 4), "tail": -1,
+            "len": round(cells[0].shape[1] / core_h, 4), "across": round(hgt / core_h, 4),
+            "pattern": [keys.index(k) for k in pattern]}
+    note("PASS", "stamp", f"{len(cells)} plate(s) {img.width // len(cells)}x{img.height}px, one every {meta['stride']} body widths")
+    return meta, img
+
+
+# --- Disc skins (snake-skin-kit, Worms Zone style) ----------------------------------------------------------------
+# body_0.png, body_1.png ... (round discs), optional tail.png; kit canvas: part radius KIT_R px at the centre, art facing
+# up (skin.yaml facing: up). The renderer stamps one disc every `stride` body widths, head-ward discs on top.
+KIT_R = 110.0
+
+
+def build_disc(src, disc, out, check):
+    bodies = []
+    for k in range(8):
+        f = src / f"body_{k}.png"
+        if f.exists():
+            bodies.append(rgba(f)[1])
+    if not bodies:
+        note("MISSING", "body_0.png", "disc skins need at least one disc")
+        return None
+    cells = list(bodies)
+    tail = -1
+    if disc.get("tail", True) and (src / "tail.png").exists():
+        tail = len(cells)
+        cells.append(rgba(src / "tail.png")[1])
+    if any(c.shape != cells[0].shape for c in cells):
+        note("FLAG", "disc sizes", "every disc / tail image must be the same size")
+        return None
+    kr = KIT_R * cells[0].shape[1] / 256.0
+    core = 2.0 * kr
+    scale = STAMP_PX / core
+    cw = int(round(cells[0].shape[1] * scale))
+    ims = [Image.fromarray(c.astype(np.uint8), "RGBA").resize((cw, cw), Image.LANCZOS) for c in cells]
+    atlas = Image.new("RGBA", (cw * len(ims), cw), (0, 0, 0, 0))
+    for i, im in enumerate(ims):
+        atlas.paste(im, (i * cw, 0))
+    pattern = [int(k) for k in disc.get("pattern", [0])]
+    if any(k < 0 or k >= len(bodies) for k in pattern):
+        note("FLAG", "disc pattern", f"pattern uses a disc that doesn't exist ({len(bodies)} found)")
+        return None
+    stride = float(disc.get("stride", 0.32))
+    note("PASS" if 0.2 <= stride <= 0.45 else "FLAG", "disc stride", f"{stride} body widths (0.23 = kit preview look)")
+    if not check:
+        atlas.save(out / "plates.png")
+        imp = out / "plates.png.import"
+        if not imp.exists():
+            imp.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=0\nmipmaps/generate=true\n')
+    meta = {"atlas": "plates.png", "cells": len(ims), "stride": stride, "len": round(cells[0].shape[1] / core, 4),
+            "across": round(cells[0].shape[0] / core, 4), "pattern": pattern, "tail": tail}
+    note("PASS", "discs", f"{len(bodies)} disc(s){' + tail' if tail >= 0 else ''}, pattern {pattern}")
+    return {"strip_widths": 4.0, "fringe": 0.0, "stamp": meta, "stamp_image": atlas, "image": atlas}
+
+
+def build_kit_head(src, out, check, eye_shift=0.10):
+    """Kit head: head.png (empty sockets), eyeballs.png (both whites, drawn `eye_shift` units forward: 0.1 for kit v3,
+    0 for scale skins whose eyes already sit on the sockets), pupil.png (one drawn at the middle of each eye white;
+    (±0.45, 0.24) if that can't be found); optional eye mood sprites on the eyeballs canvas. Mapped onto our 512 face
+    canvas."""
+    if not (src / "head.png").exists():
+        note("MISSING", "head.png")
+        return None
+    _, head = rgba(src / "head.png")
+    kr = KIT_R * head.shape[1] / 256.0
+    c = head.shape[1] / 2.0
+    # After the turn (facing up -> right), "forward" is +x in the image and the kit's left/right is the image's y.
+    def at(a, fwd, side=0.0):
+        return normalise(a, c - fwd * kr, c - side * kr, kr)
+    layers = {"base": at(head, 0.0)}
+    eye_files = {"eyes_open": "eyeballs.png", "eyes_closed": "eyes_closed.png", "eyes_happy": "eyes_happy.png",
+                 "eyes_angry": "eyes_angry.png", "eyes_wide": "eyes_wide.png", "eyes_x": "eyes_x.png"}
+    for lname, fname in eye_files.items():
+        if (src / fname).exists():
+            layers[lname] = at(rgba(src / fname)[1], eye_shift)
+    if (src / "pupil.png").exists():
+        pu = rgba(src / "pupil.png")[1]
+        spots = [(0.24 + eye_shift - 0.10, 0.45), (0.24 + eye_shift - 0.10, -0.45)]
+        if (src / "eyeballs.png").exists():
+            # The middle of each eye white, in kit units (forward, side) from the canvas centre. The image is already
+            # turned (forward = +x), so the two eyes are the upper and lower halves.
+            ea = rgba(src / "eyeballs.png")[1][..., 3] > 40
+            ec = ea.shape[1] / 2.0
+            found = []
+            for half in (slice(0, ea.shape[0] // 2), slice(ea.shape[0] // 2, ea.shape[0])):
+                ys, xs = np.nonzero(ea[half, :])
+                if len(xs) > 50:
+                    ys = ys + half.start
+                    found.append(((xs.mean() - ec) / kr + eye_shift, (ys.mean() - ec) / kr))
+            if len(found) == 2:
+                spots = found
+                note("PASS", "pupils", "placed at the eye centres " + ", ".join(f"({sd:+.2f}, {fw:.2f})" for fw, sd in found))
+        # pupil.png is drawn centred: move its middle onto each spot.
+        layers["pupils"] = np.maximum(*[at(pu, fw, sd) for fw, sd in spots])
+    # Mouth: either a ready layer (mouth.png / mouth_open.png, transparent except the mouth) or a whole head with the
+    # mouth drawn in (head_mouth.png closed, head_mouth_open.png open: edits of head.png). From a whole head only what
+    # changed against head.png in the front part of the head is kept, so a slightly redrawn back of the head is ignored.
+    # The engine fades mouth_open in and mouth_closed out while the worm eats, gasps or is knocked out.
+    h, w = head.shape[:2]
+    front = np.broadcast_to(np.arange(w)[None, :] > c + 0.30 * kr, (h, w))
+    for lname, layer_file, whole_file in (("mouth_closed", "mouth.png", "head_mouth.png"),
+                                          ("mouth_open", "mouth_open.png", "head_mouth_open.png")):
+        if (src / layer_file).exists():
+            layers[lname] = at(rgba(src / layer_file)[1], 0.0)
+        elif (src / whole_file).exists():
+            v = rgba(src / whole_file)[1]
+            if v.shape != head.shape:
+                note("FLAG", whole_file, f"size {v.shape[1]}x{v.shape[0]} differs from head.png; skipped")
+                continue
+            d = np.abs(v[..., :3] * v[..., 3:] / 255.0 - head[..., :3] * head[..., 3:] / 255.0).mean(2) \
+                + np.abs(v[..., 3] - head[..., 3]) * 0.5
+            m = soft_mask(d, 22, 5, front, close=6)
+            if m.max() < 0.5:
+                note("FLAG", whole_file, "no change against head.png found in the front of the head; skipped")
+                continue
+            layers[lname] = at(layer_from(v, m), 0.0)
+            note("PASS", lname, f"from {whole_file}")
+    if "mouth_open" in layers and "mouth_closed" not in layers:
+        note("FLAG", "mouth", "mouth_open without a closed mouth: head.png must show the closed mouth itself")
+    missing = [k for k in eye_files if k not in layers] + ([] if "pupils" in layers else ["pupils"])
+    note("PASS" if not missing else "FLAG", "kit face", f"{len(layers)} layers" + (f"; missing {', '.join(missing)} (engine falls back)" if missing else ""))
+    return pack(layers, out, check)
+
+
+def build_segments(src, seg, out, check, stamp=False):
+    pattern = str(seg.get("pattern", "A")).upper()
+    overlap = float(seg.get("overlap", 0.45))
+    plates = {}
+    for key, fname in (("A", "segment.png"), ("B", "segment_b.png")):
+        if key in pattern:
+            if not (src / fname).exists():
+                note("MISSING", fname, f"needed by pattern {pattern}")
+                return None
+            plates[key] = rgba(src / fname)[1]
+    a = plates["A"]
+    if any(p.shape != a.shape for p in plates.values()):
+        note("FLAG", "segment sizes", "segment_b.png must be the same size as segment.png")
+        return None
+    alpha = a[..., 3] > 20
+    rows, cols = np.where(alpha.any(1))[0], np.where(alpha.any(0))[0]
+    if len(rows) == 0:
+        note("FLAG", "segment", "empty image")
+        return None
+    # Core = rows that are mostly plate; fringe rows hold only spikes / legs, which cover little of the plate length.
+    plen = cols.max() - cols.min() + 1
+    cover = alpha[:, cols.min(): cols.max() + 1].mean(1)
+    core = np.where(cover > 0.6)[0]
+    if len(core) == 0:
+        note("FLAG", "segment", "no solid plate found")
+        return None
+    mid = (core.min() + core.max()) / 2.0
+    core_h = core.max() - core.min() + 1
+    half = max(mid - rows.min(), rows.max() - mid) + 1  # symmetric around the core, spikes included
+    pitch = max(1, int(round(plen * (1.0 - overlap))))
+    n = max(1, int(round(SEG_TARGET_WIDTHS * core_h / pitch / len(pattern)))) * len(pattern)
+    length = n * pitch
+    note("PASS", "segment", f"plate {plen}x{core_h}px, pitch {pitch}px, {n} plates per strip, pattern {pattern}")
+    if (core.max() - core.min()) and abs(mid - a.shape[0] / 2.0) > a.shape[0] * 0.05:
+        note("FIXED", "segment centre", f"plate centred across the body ({mid - a.shape[0] / 2.0:+.0f}px)")
+
+    top = int(np.floor(mid - half))
+    hgt = int(np.ceil(2 * half))
+    canvas = Image.new("RGBA", (length + 2 * plen + 2 * pitch, hgt), (0, 0, 0, 0))
+    left = plen + pitch  # canvas x of strip position 0
+    for k in range(-(plen // pitch + 2), n + plen // pitch + 2):
+        x = left + k * pitch - (cols.min())
+        if x + a.shape[1] < 0 or x > canvas.width:
+            continue
+        im = Image.fromarray(plates[pattern[k % len(pattern)]].astype(np.uint8), "RGBA")
+        layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        layer.paste(im, (x, -top))
+        canvas = Image.alpha_composite(canvas, layer)
+    band = np.array(canvas).astype(np.float32)[:, left: left + length]
+    cover = (band[..., 3] > 20).mean(1)
+    rows_core = int(round(core_h))
+    c0 = int(round(mid - top - core_h / 2.0))
+    full = cover[c0: c0 + rows_core].mean()
+    note("PASS" if full > 0.95 else "FLAG", "plates cover the body", f"{full * 100:.1f}% opaque (gaps: raise overlap)")
+    fringe = hgt / core_h - 1.0
+    note("PASS" if fringe <= 0.6 else "FLAG", "fringe", f"spikes reach {fringe * 100:.0f}% of the body width past it (max 60%)")
+    res = finish_strip(band, out, check, core_h=core_h)
+    if stamp:
+        res["stamp"], res["stamp_image"] = build_stamp(plates, pattern, cols, top, hgt, core_h, pitch, out, check)
+    return res
 
 
 MASK_CHANNELS = {"emission": 0, "shine": 1, "height": 2, "clear": 3}
 
 
-def build_mask(body_img, rules, out, check):
+def build_mask(body_img, rules, out, check, fname="mask.png"):
     """Effect mask from colour rules in skin.yaml, e.g. mask: {shine: {hue: [41, 68], sat: 0.35, val: 0.5}}.
     hue in degrees (a range may wrap past 360), sat/val minimums 0..1. Channels: emission R, shine G, height B, clear A."""
     a = np.array(body_img.convert("RGBA")).astype(np.float32) / 255.0
@@ -162,8 +389,8 @@ def build_mask(body_img, rules, out, check):
         mask[..., MASK_CHANNELS[name]] = np.array(ch).astype(np.float32) / 255.0
         note("PASS", f"mask {name}", f"{sel.mean() * 100:.1f}% of the strip")
     if not check:
-        Image.fromarray((mask * 255).astype(np.uint8), "RGBA").save(out / "mask.png")
-    return "mask.png"
+        Image.fromarray((mask * 255).astype(np.uint8), "RGBA").save(out / fname)
+    return fname
 
 
 # --- Head ---------------------------------------------------------------------------------------------------------
@@ -371,11 +598,31 @@ def main():
     print(f"Skin {name} (id {meta.get('id')}, art facing {meta.get('facing', 'right')})")
     if not check:
         out.mkdir(parents=True, exist_ok=True)
-    body = build_body(src / "body.png", out, check) if (src / "body.png").exists() else None
-    if body is None and not (src / "body.png").exists():
-        note("MISSING", "body.png")
+    if meta.get("body") in ("disc", "scale"):
+        disc = dict(meta.get("disc") or {})
+        body = build_disc(src, disc, out, check)
+        if body and meta.get("body") == "scale":
+            # Scale skins (SKIN_STANDARD §3d): the tail keeps the body's width and the head is the body's size.
+            body["stamp"]["taper"] = float(disc.get("taper", 1.0))
+            body["stamp"]["head"] = float(disc.get("head", 1.0))
+        elif body:
+            # Disc skins may set them too (kit preview look: taper 1.0, head 1.0); left out = renderer defaults.
+            for k in ("taper", "head"):
+                if k in disc:
+                    body["stamp"][k] = float(disc[k])
+    elif meta.get("segment") is not None or (src / "segment.png").exists():
+        body = build_segments(src, meta.get("segment") or {}, out, check, stamp=meta.get("body") == "stamp")
+    else:
+        body = build_body(src / "body.png", out, check) if (src / "body.png").exists() else None
+        if body is None and not (src / "body.png").exists():
+            note("MISSING", "body.png", "or segment.png")
     mask = build_mask(body["image"], meta["mask"], out, check) if body and meta.get("mask") else ""
-    face = build_head(src, out, check, meta.get("extras", []))
+    stamp = body.get("stamp") if body else None
+    if stamp and meta.get("mask"):
+        stamp["mask"] = build_mask(body["stamp_image"], meta["mask"], out, check, "plates_mask.png")
+    elif meta.get("body") == "stamp" and not stamp:
+        note("FLAG", "body: stamp", "needs segment.png (recipe v2)")
+    face = build_kit_head(src, out, check, 0.0 if meta.get("body") == "scale" else 0.10) if meta.get("body") in ("disc", "scale") else build_head(src, out, check, meta.get("extras", []))
     card = src / "card.png" if (src / "card.png").exists() else art / "card.png"
     has_card = card.exists()
     if not has_card:
@@ -398,7 +645,8 @@ def main():
         "palette": meta.get("palette", {}), "material": meta.get("material", "standard"),
         "material_params": meta.get("material_params", {}), "trail": meta.get("trail", ""),
         "signature": meta.get("signature", ""), "signature_params": meta.get("signature_params", {}),
-        "extras": meta.get("extras", []), "strip_widths": body["strip_widths"] if body else 4.0,
+        "extras": meta.get("extras", []), "fx": meta.get("fx", {}), "shadow": meta.get("shadow"), "strip_widths": body["strip_widths"] if body else 4.0,
+        "fringe": body["fringe"] if body else 0.0, "stamp": stamp or {},
         "card": "card.png" if has_card else "",
         "mask": mask,
         "head_canvas": HEAD, "head_radius": HEAD_R, "face": face or {},

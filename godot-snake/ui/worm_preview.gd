@@ -73,4 +73,4 @@ func _refresh() -> void:
 	if _skin_item.material != skin.material:
 		_skin_item.material = skin.material
 	_native.render_preview(_skin_item.get_canvas_item(), pts, r, skin.body.get_rid(), skin.strip_widths,
-		skin.face.get_rid(), skin.rects, _t, skin.head.get_rid() if skin.head else RID())
+		skin.face.get_rid(), skin.rects, _t, skin.head.get_rid() if skin.head else RID(), skin.fringe, skin.stamp)

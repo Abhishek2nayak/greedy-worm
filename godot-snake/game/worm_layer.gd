@@ -31,6 +31,8 @@ var _look_for: Callable
 var player_skin := "raja_bagh"
 ## Accessory the player wears ("" = none).
 var player_accessory := ""
+## Worm index -> the SkinDef it wears (null = placeholder art), for FxPainter.
+var skin_for := {}
 
 
 func _init(s: WormSim, look_for: Callable) -> void:
@@ -90,9 +92,10 @@ func _update_skins() -> void:
 			skin = SkinLibrary.by_name(player_skin)
 		else:
 			skin = SkinLibrary.for_bot(i, rev)
+		skin_for[i] = skin
 		if skin:
 			sim.set_skin(i, skin.body.get_rid(), skin.head.get_rid() if skin.head else RID(), skin.glow, false, rev, skin.strip_widths,
-				skin.face.get_rid(), skin.rects, skin.material.get_rid())
+				skin.face.get_rid(), skin.rects, skin.material.get_rid(), skin.fringe, skin.stamp)
 			continue
 		var look: Look = _look_for.call(i, rev)
 		var tex := PlaceholderSkins.for_look(look)

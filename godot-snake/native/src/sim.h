@@ -119,6 +119,17 @@ constexpr float CREATURE_DRAIN = 0.11f;     // stamina lost per second of runnin
 constexpr float CREATURE_REST = 0.2f;       // stamina regained per second of calm
 constexpr float BOT_CREATURE_SEEK = 900.0f;
 constexpr float CREATURE_DASH = 1.0f;       // seconds of panic dash after each bump
+// Food Truck (roadmap 3.4): drives a curvy route for TRUCK_LIFE seconds, dropping food behind it. Never deadly:
+// worms pass under it. First one TRUCK_FIRST into a round, then every TRUCK_EVERY..+SPREAD seconds.
+constexpr float TRUCK_FIRST = 50.0f;
+constexpr float TRUCK_EVERY = 130.0f;
+constexpr float TRUCK_SPREAD = 50.0f;
+constexpr float TRUCK_LIFE = 28.0f;
+constexpr float TRUCK_SPEED = 0.85f;      // share of the cruise speed: a cruising worm keeps up, just
+constexpr float TRUCK_DROP_GAP = 0.08f;   // seconds between drops
+constexpr float TRUCK_DROP_WORTH = 3.0f;
+constexpr float TRUCK_COIN_GAP = 2.0f;    // a coin now and then
+constexpr float TRUCK_SPAWN = 1500.0f;    // spawns this far from the player, driving across their area
 // v15: bots keep 75% of their old dodging distance.
 constexpr float BOT_WITS = 0.75f;
 
@@ -180,7 +191,7 @@ enum Morsel { FOOD, DROP, COIN, FLASK, TREAT, MORSEL_COUNT };
 
 // Treasure creatures (v16): roam the map, run from worms, and burst into coins and food when caught.
 // PIGGY breaks after 3 bumps, SLIME splits into 3 BITs, CRAB (legendary, once a round) needs 3 bumps and hides.
-enum CreatureKind { PIGGY, SLIME, SLIME_BIT, CRAB, CREATURE_KINDS };
+enum CreatureKind { PIGGY, SLIME, SLIME_BIT, CRAB, TRUCK, CREATURE_KINDS };
 struct Creature {
 	int kind = PIGGY;
 	bool alive = false;
@@ -195,6 +206,7 @@ struct Creature {
 	float dash = 0;       // seconds of panic dash left after a bump (faster than a sprinting worm)
 	float phase = 0;      // animation clock (hop, waddle)
 	float wander_x = 0, wander_y = 0;
+	float drop_clock = 0, coin_clock = 0; // truck: seconds to the next drop / coin
 	int hits = 0;
 	float radius() const;
 	int needs() const { return kind == PIGGY || kind == CRAB ? 3 : 1; }
@@ -262,6 +274,7 @@ private:
 	void dodge_ahead(Arena &arena, Snake &me);
 	void bounce_rim(Arena &arena, Snake &me);
 	void flee_red_zone(Arena &arena, Snake &me);
+	void avoid_walls(Arena &arena, Snake &me);
 	void apply_force(Snake &me, float dt);
 };
 
@@ -293,6 +306,7 @@ public:
 	Pilot *pilot = nullptr;
 	int aura = 0;
 	float respawn_in = 0, sprint_glow = 0, pulse = 0;
+	float hurt = 0;     // 1 on a hit that didn't kill (red-zone burn, shield bounce), fades out; render only
 
 	~Snake() { delete pilot; }
 	bool has(int p) const { return perks[p] > 0.0f; }
@@ -308,6 +322,7 @@ public:
 	void revive(float x, float y, float dir, float kept_mass);
 	void perish() { alive = false; wants_sprint = false; }
 	void push_inside(float limit);
+	void bounce_off_walls(const Arena &arena);
 	float cut_by(float share); // loses this share of its mass off the tail at once, returns the mass lost
 	float advance(float dt);
 
@@ -328,6 +343,7 @@ public:
 	explicit Pantry(int capacity = 60000);
 	int capacity;
 	std::vector<float> x, y, worth, born_at, expire_at, wobble;
+	std::vector<float> dir; // heading of food that walks (biome critters); starts at the wobble phase
 	std::vector<int> art;
 	std::vector<uint8_t> live;
 	std::vector<int> kind;
@@ -495,12 +511,35 @@ public:
 	void refresh_ranking();
 
 	static constexpr int FOOD_ART = 20;
+	// Biome critters (Wild Garden): per food art slot, how that food moves (CRAWL...), how much more it is worth and
+	// how often it is kept when picked (rare ones are mostly re-rolled). Off on plain floors: no extra rng calls.
+	enum CritterMove { STILL, CRAWL, HOP, FLUTTER, RUN };
+	bool critters_on = false;
+	int critter_move[FOOD_ART] = {};
+	float critter_worth[FOOD_ART] = {};
+	float critter_keep[FOOD_ART] = {};
+	std::vector<int> critter_near;
+	int food_art();
+	void run_critters(float dt);
+
+	// Deadly walls inside the arena (maze maps), set before start: capsules, 5 floats each (ax, ay, bx, by, radius).
+	// A worm whose nose touches one dies like at the arena edge; bots, creatures and walking food steer round them and
+	// no food, coin or spawn lands inside them.
+	std::vector<float> walls;
+	bool lost_to_wall = false;
+	// Distance from (x, y) to the nearest wall surface (negative inside), with that wall's outward normal.
+	float wall_gap(float x, float y, float *nx = nullptr, float *ny = nullptr) const;
+	bool in_wall(float x, float y, float room) const { return !walls.empty() && wall_gap(x, y) < room; }
+	// Turns `heading` round a wall the point is heading into (looks `room` ahead), at up to `rate` rad/s.
+	void wall_steer(float x, float y, float &heading, float room, float rate, float dt) const;
+	// Pushes a circle of radius r out of any wall it overlaps.
+	void wall_push(float &x, float &y, float r) const;
 
 private:
 	int next_id = 0, crowd_target = tune::BOTS_LOW;
 	float crowd_clock = 0, rank_clock = 0, expiry_clock = 0, mega_clock = 0, hunt_clock = 0, boss_clock = 0;
 	int bosses_seen = 0;
-	float creature_clock = 0, crab_at = 0;
+	float creature_clock = 0, crab_at = 0, truck_clock = 0;
 	bool crab_seen = false;
 	std::vector<Snake *> doomed, doomed_by, spared, called;
 	std::vector<int> doomed_at;
@@ -508,6 +547,7 @@ private:
 
 	void drain_outsiders(float dt);
 	void run_creatures(float dt);
+	void run_truck(Creature &c, float dt);
 	int spawn_creature(int kind, float x, float y);
 	void creature_bumped(Creature &c, Snake *by);
 	void creature_loot(float x, float y, float ring, int coins, int food, float worth);

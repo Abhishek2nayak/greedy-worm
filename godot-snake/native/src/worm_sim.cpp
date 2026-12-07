@@ -20,6 +20,15 @@ worm::Snake *WormSim::at(int i) const {
 void WormSim::start(const String &name, int look_id, int mode, int aura, int64_t seed, bool warmup, float custom_snout) {
 	worm::g_custom_snout = custom_snout;
 	arena = std::make_unique<worm::Arena>((uint64_t)seed);
+	if (critter_moves.size() >= worm::Arena::FOOD_ART) {
+		arena->critters_on = true;
+		for (int k = 0; k < worm::Arena::FOOD_ART; k++) {
+			arena->critter_move[k] = critter_moves[k];
+			arena->critter_worth[k] = k < critter_worth.size() ? critter_worth[k] : 1.0f;
+			arena->critter_keep[k] = k < critter_keep.size() ? critter_keep[k] : 1.0f;
+		}
+	}
+	arena->walls.assign(wall_list.ptr(), wall_list.ptr() + wall_list.size());
 	arena->start(to_std(name), worm::look_by_id(look_id), warmup, (worm::Mode)mode, aura);
 	reset_visuals();
 }
@@ -87,6 +96,9 @@ int WormSim::mega_flask() const { return arena ? arena->mega_flask : -1; }
 String WormSim::killer_name() const { return arena ? to_godot(arena->killer_name) : String(); }
 bool WormSim::lost_to_zone() const { return arena && arena->lost_to_zone; }
 bool WormSim::lost_to_red() const { return arena && arena->lost_to_red; }
+bool WormSim::lost_to_wall() const { return arena && arena->lost_to_wall; }
+
+void WormSim::set_walls(const PackedFloat32Array &walls) { wall_list = walls; }
 int WormSim::place_at_death() const { return arena ? arena->place_at_death : 0; }
 int WormSim::player_rank() const { return arena ? arena->player_rank : 1; }
 int WormSim::survivors() const { return arena ? arena->survivors() : 0; }
@@ -108,6 +120,12 @@ PackedFloat32Array WormSim::zone() const {
 	out.resize(10);
 	for (int i = 0; i < 10; i++) out.set(i, v[i]);
 	return out;
+}
+
+void WormSim::set_critters(const PackedInt32Array &moves, const PackedFloat32Array &worth, const PackedFloat32Array &keep) {
+	critter_moves = moves;
+	critter_worth = worth;
+	critter_keep = keep;
 }
 
 void WormSim::debug_creature(int kind) {
@@ -351,6 +369,8 @@ void WormSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("killer_name"), &WormSim::killer_name);
 	ClassDB::bind_method(D_METHOD("lost_to_zone"), &WormSim::lost_to_zone);
 	ClassDB::bind_method(D_METHOD("lost_to_red"), &WormSim::lost_to_red);
+	ClassDB::bind_method(D_METHOD("lost_to_wall"), &WormSim::lost_to_wall);
+	ClassDB::bind_method(D_METHOD("set_walls", "walls"), &WormSim::set_walls);
 	ClassDB::bind_method(D_METHOD("place_at_death"), &WormSim::place_at_death);
 	ClassDB::bind_method(D_METHOD("player_rank"), &WormSim::player_rank);
 	ClassDB::bind_method(D_METHOD("survivors"), &WormSim::survivors);
@@ -360,23 +380,25 @@ void WormSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("red_zone"), &WormSim::red_zone);
 	ClassDB::bind_method(D_METHOD("creatures", "alpha"), &WormSim::creatures);
 	ClassDB::bind_method(D_METHOD("debug_creature", "kind"), &WormSim::debug_creature);
+	ClassDB::bind_method(D_METHOD("set_critters", "moves", "worth", "keep"), &WormSim::set_critters);
 	ClassDB::bind_method(D_METHOD("snake_state", "i"), &WormSim::snake_state);
 	ClassDB::bind_method(D_METHOD("debug_gather", "count", "radius"), &WormSim::debug_gather);
 	ClassDB::bind_method(D_METHOD("debug_director", "immortal", "lure"), &WormSim::debug_director);
 	ClassDB::bind_method(D_METHOD("render_setup", "items", "shadow_item", "glow_item", "soft_tex", "shadow_tex"), &WormSim::render_setup);
-	ClassDB::bind_method(D_METHOD("set_skin", "i", "body_tex", "head_tex", "glow", "glow_on", "rev", "strip_widths", "face_tex", "face", "material"), &WormSim::set_skin);
+	ClassDB::bind_method(D_METHOD("set_skin", "i", "body_tex", "head_tex", "glow", "glow_on", "rev", "strip_widths", "face_tex", "face", "material", "fringe", "stamp"), &WormSim::set_skin, DEFVAL(0.0f), DEFVAL(PackedFloat32Array()));
 	ClassDB::bind_method(D_METHOD("skins_needed"), &WormSim::skins_needed);
 	ClassDB::bind_method(D_METHOD("interp_head", "i", "alpha"), &WormSim::interp_head);
 	ClassDB::bind_method(D_METHOD("render", "cx", "cy", "scale", "screen_w", "screen_h", "alpha"), &WormSim::render);
 	ClassDB::bind_method(D_METHOD("render_stats"), &WormSim::render_stats);
 	ClassDB::bind_method(D_METHOD("set_pixel_scale", "k"), &WormSim::set_pixel_scale);
-	ClassDB::bind_method(D_METHOD("render_preview", "item", "pts", "r", "body_tex", "strip_widths", "face_tex", "face", "time", "head_tex"), &WormSim::render_preview, DEFVAL(RID()));
+	ClassDB::bind_method(D_METHOD("render_preview", "item", "pts", "r", "body_tex", "strip_widths", "face_tex", "face", "time", "head_tex", "fringe", "stamp"), &WormSim::render_preview, DEFVAL(RID()), DEFVAL(0.0f), DEFVAL(PackedFloat32Array()));
 	ClassDB::bind_method(D_METHOD("pellet_setup", "foods", "flasks", "treats", "coin", "halo", "halo_item", "item_item"), &WormSim::pellet_setup);
 	ClassDB::bind_method(D_METHOD("render_pellets", "cx", "cy", "scale", "screen_w", "screen_h"), &WormSim::render_pellets);
 	ClassDB::bind_static_method("WormSim", D_METHOD("make_strip", "colors", "pattern", "band", "width", "height"), &WormSim::make_strip);
 	ClassDB::bind_static_method("WormSim", D_METHOD("make_head", "a", "b", "size"), &WormSim::make_head);
 	ClassDB::bind_static_method("WormSim", D_METHOD("make_code_strip", "colors"), &WormSim::make_code_strip);
 	ClassDB::bind_static_method("WormSim", D_METHOD("make_code_head", "color"), &WormSim::make_code_head);
+	ClassDB::bind_static_method("WormSim", D_METHOD("make_code_ball", "color"), &WormSim::make_code_ball);
 	ClassDB::bind_static_method("WormSim", D_METHOD("make_code_face"), &WormSim::make_code_face);
 	ClassDB::bind_method(D_METHOD("snake_body", "i"), &WormSim::snake_body);
 	ClassDB::bind_method(D_METHOD("snake_perks", "i"), &WormSim::snake_perks);

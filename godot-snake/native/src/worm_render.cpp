@@ -97,7 +97,7 @@ struct Mesh {
 	}
 };
 
-std::vector<float> g_qx, g_qy, g_along, g_rad, g_nx, g_ny, g_swell;
+std::vector<float> g_qx, g_qy, g_along, g_rad, g_nx, g_ny, g_swell, g_base;
 Pts g_pts;
 std::vector<float> g_moved;
 // Godot packed arrays can't be built at library load (before the engine interface exists), so the shared meshes
@@ -276,7 +276,8 @@ void WormSim::render_setup(const TypedArray<RID> &p_items, const RID &p_shadow, 
 }
 
 void WormSim::set_skin(int i, const RID &body_tex, const RID &head_tex, const Color &glow, bool glow_on, int rev,
-		float strip_widths, const RID &face_tex, const PackedFloat32Array &face, const RID &material) {
+		float strip_widths, const RID &face_tex, const PackedFloat32Array &face, const RID &material, float fringe,
+		const PackedFloat32Array &stamp) {
 	if (!arena || i < 0 || i >= (int)arena->snakes.size()) return;
 	if (visuals.size() < arena->snakes.size()) pre_step();
 	Visual &v = visuals[i];
@@ -285,12 +286,34 @@ void WormSim::set_skin(int i, const RID &body_tex, const RID &head_tex, const Co
 	v.skin.face_tex = face_tex;
 	v.skin.material = material;
 	v.skin.strip_widths = strip_widths > 0.5f ? strip_widths : STRIP_WIDTHS;
+	v.skin.fringe = std::clamp(fringe, 0.0f, 0.6f);
 	v.skin.has_face = face_tex.is_valid() && face.size() >= FACE_SLOTS * 6;
 	for (int k = 0; k < FACE_SLOTS * 6; k++) v.skin.face[k] = k < face.size() ? face[k] : 0.0f;
 	v.skin.atlas_scale = face.size() > FACE_SLOTS * 6 ? face[FACE_SLOTS * 6] : 1.0f;
+	read_stamp(v.skin, stamp);
 	v.glow = glow;
 	v.glow_on = glow_on;
 	v.rev = rev;
+}
+
+void WormSim::read_stamp(SkinRef &s, const PackedFloat32Array &a) {
+	s.stamp_cells = 0;
+	s.stamp_plen = 0;
+	s.taper_end = TAPER_END;
+	s.head_fit = HEAD_FIT;
+	if (a.size() < 4 || a[0] < 1.0f) return;
+	s.stamp_cells = std::clamp((int)a[0], 1, 16);
+	s.stamp_stride = std::clamp((float)a[1], 0.1f, 2.0f);
+	s.stamp_len = std::clamp((float)a[2], 0.1f, 4.0f);
+	s.stamp_across = std::clamp((float)a[3], 0.1f, 4.0f);
+	s.stamp_tail = a.size() > 4 ? (int)a[4] : -1;
+	// The pattern runs until the end or a -1 marker; after the marker: tail end width, head size (SKIN_STANDARD §3d).
+	int k = 5;
+	while (k < a.size() && a[k] >= 0.0f && s.stamp_plen < 16) s.stamp_pattern[s.stamp_plen++] = (int)a[k++];
+	if (k < a.size() && a[k] < 0.0f) {
+		if (k + 1 < a.size()) s.taper_end = std::clamp((float)a[k + 1], 0.2f, 1.0f);
+		if (k + 2 < a.size()) s.head_fit = std::clamp((float)a[k + 2], 0.8f, 1.4f);
+	}
 }
 
 PackedInt32Array WormSim::skins_needed() const {
@@ -335,8 +358,23 @@ struct Draw {
 
 // Lays the strip (body mesh), and appends its shadow and glow into the shared meshes.
 // q: raw samples head first (world). r: unswollen radius. gulps: (pos, amp) pairs.
-void build_worm(int n, float r, float strip_widths, float scale, const float *gulps, int gulp_count, float swell_all, float seed, float fade,
-		int lod, bool shadow, float glow_amt, Color glow_col, float time) {
+// Stamped body: plates from an atlas, each its own rotated quad (cells == 0: the bending strip instead).
+struct Stamp {
+	int cells = 0;
+	float stride = 0.5f, len = 1.0f, across = 1.0f;
+	const int *pattern = nullptr;
+	int plen = 0;
+	int tail = -1;
+	float taper_end = TAPER_END;
+};
+struct Part {
+	Vector2 p, f, n;
+	float rad, base, swell, t;
+};
+std::vector<Part> g_parts;
+
+void build_worm(int n, float r, float strip_widths, float fringe, float scale, const float *gulps, int gulp_count, float swell_all, float seed, float fade,
+		int lod, bool shadow, float glow_amt, Color glow_col, float time, const Stamp &st = Stamp()) {
 	g_body.clear();
 	float seg_world = r * 0.6f;
 	float seg_px = seg_world * scale;
@@ -362,7 +400,7 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 	int m = g_pts.size();
 	if (m < 2) return;
 
-	g_along.resize(m); g_rad.resize(m); g_nx.resize(m); g_ny.resize(m); g_swell.resize(m);
+	g_along.resize(m); g_rad.resize(m); g_nx.resize(m); g_ny.resize(m); g_swell.resize(m); g_base.resize(m);
 	g_along[0] = 0;
 	for (int k = 1; k < m; k++) {
 		float dx = g_pts.x[k] - g_pts.x[k - 1], dy = g_pts.y[k] - g_pts.y[k - 1];
@@ -383,11 +421,13 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 			add *= neck * neck * (3.0f - 2.0f * neck);
 		}
 		float tt = std::clamp((total - g_along[k]) / taper_len, 0.0f, 1.0f);
-		float taper = TAPER_END + (1.0f - TAPER_END) * (1.0f - (1.0f - tt) * (1.0f - tt));
+		float taper = st.taper_end + (1.0f - st.taper_end) * (1.0f - (1.0f - tt) * (1.0f - tt));
 		g_swell[k] = add;
 		// Breathing: a slow, slight swell travelling tailward (not on tiny worms).
 		float breath = lod < 2 ? 1.0f + 0.018f * std::sin(time * 3.1f - g_along[k] / (2.0f * r) * 1.3f + seed * 6.0f) : 1.0f;
 		g_rad[k] = r * taper * (1.0f + add) * swell_all * breath;
+		// Width without gulp and breath: plate spacing uses it, so plates don't slide while food passes.
+		g_base[k] = r * taper * swell_all;
 		int a = std::max(k - win, 0), b = std::min(k + win, m - 1);
 		float fx = g_pts.x[a] - g_pts.x[b], fy = g_pts.y[a] - g_pts.y[b];
 		float l = std::sqrt(fx * fx + fy * fy);
@@ -396,6 +436,58 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		g_ny[k] = fx;
 	}
 
+	if (st.cells > 0) {
+		// Walk the body from the head, one plate every `stride` body widths (of the local, tapered width, so the
+		// thin tail stays closed). The pattern counts from the head, so plates keep their place as the worm grows.
+		g_parts.clear();
+		float stride = st.stride;
+		float d = 0.0f;
+		int j = 0;
+		while (d <= total && g_parts.size() < 4000) {
+			while (j < m - 2 && g_along[j + 1] < d) j++;
+			float seg = g_along[j + 1] - g_along[j];
+			float t = seg > 1e-5f ? std::clamp((d - g_along[j]) / seg, 0.0f, 1.0f) : 0.0f;
+			Part pt;
+			pt.p = Vector2(g_pts.x[j] + (g_pts.x[j + 1] - g_pts.x[j]) * t, g_pts.y[j] + (g_pts.y[j + 1] - g_pts.y[j]) * t);
+			Vector2 nn(g_nx[j] + (g_nx[j + 1] - g_nx[j]) * t, g_ny[j] + (g_ny[j + 1] - g_ny[j]) * t);
+			pt.n = nn.length() > 1e-5f ? nn.normalized() : Vector2(g_nx[j], g_ny[j]);
+			pt.f = Vector2(pt.n.y, -pt.n.x);
+			pt.rad = g_rad[j] + (g_rad[j + 1] - g_rad[j]) * t;
+			pt.base = g_base[j] + (g_base[j + 1] - g_base[j]) * t;
+			pt.swell = g_swell[j] + (g_swell[j + 1] - g_swell[j]) * t;
+			pt.t = d / total;
+			g_parts.push_back(pt);
+			d += std::max(stride * 2.0f * pt.base, 0.5f);
+		}
+		// A wave of breath runs down the chain (Worms Zone: 0.95..1.03, more while boosting), tail drawn first.
+		float boost = std::clamp(glow_amt / 0.32f, 0.0f, 1.0f);
+		// Glow wave by plate number (Little Big Snake style): a bright band every 24 plates runs tailward, kept off
+		// the first ~10 plates, stronger while boosting. Sent in vertex COLOR.r (worm_common.gdshaderinc).
+		float glow_power = 0.05f + 0.10f * boost, glow_time = time * 7.0f + seed * 24.0f;
+		int last_q = (int)g_parts.size() - 1;
+		for (int q = last_q; q >= 0; q--) {
+			// Small worms: every other plate, but the pattern still counts every plate, so the bands don't jump.
+			if (lod == 2 && (q & 1) && q != last_q) continue;
+			const Part &pt = g_parts[q];
+			int cell = st.plen > 0 ? st.pattern[q % st.plen] : 0;
+			if (st.tail >= 0 && q == (int)g_parts.size() - 1 && q > 0) cell = st.tail;
+			cell = std::clamp(cell, 0, st.cells - 1);
+			float wave = std::sin(time * 5.5f - q * (PI_F / 8.0f) + seed * 6.0f);
+			float pulse = lod < 2 ? 1.0f + 0.02f * wave + 0.06f * boost * (0.5f + 0.5f * wave) : 1.0f;
+			float L = st.len * 2.0f * pt.rad * pulse, A = st.across * 2.0f * pt.rad * pulse;
+			float u0 = (float)cell / st.cells, u1 = (float)(cell + 1) / st.cells;
+			float ramp = std::min(1.0f, (q + 1) * 0.1f);
+			float glow = lod < 2 ? glow_power * (1.0f + std::cos((q - glow_time) * (PI_F / 12.0f))) * 2.0f * ramp : 0.0f;
+			Color c(std::min(1.0f, glow), std::min(1.0f, pt.swell * 4.0f), seed * 0.5f, fade);
+			Vector2 hf = pt.f * (L * 0.5f), hn = pt.n * (A * 0.5f);
+			int i0 = g_body.add(pt.p - hf - hn, Vector2(u0, 0.0f), c);
+			int i1 = g_body.add(pt.p + hf - hn, Vector2(u1, 0.0f), c);
+			int i2 = g_body.add(pt.p + hf + hn, Vector2(u1, 1.0f), c);
+			int i3 = g_body.add(pt.p - hf + hn, Vector2(u0, 1.0f), c);
+			g_body.tri(i0, i1, i2);
+			g_body.tri(i0, i2, i3);
+		}
+	} else {
 	// Edges, with fold protection: an edge point may not slide backwards past the previous one on its side.
 	float period = strip_widths * 2.0f * r;
 	Vector2 prev_l, prev_r;
@@ -403,8 +495,10 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		Vector2 p(g_pts.x[k], g_pts.y[k]);
 		Vector2 nrm(g_nx[k], g_ny[k]);
 		Vector2 fwd(g_ny[k], -g_nx[k]);
-		Vector2 el = p - nrm * g_rad[k];
-		Vector2 er = p + nrm * g_rad[k];
+		// The strip may be wider than the body (fringe); its pattern still repeats every strip_widths body widths.
+		float half = g_rad[k] * (1.0f + fringe);
+		Vector2 el = p - nrm * half;
+		Vector2 er = p + nrm * half;
 		if (k > 0) {
 			if ((prev_l - el).dot(fwd) < 0.0f) el = prev_l;
 			if ((prev_r - er).dot(fwd) < 0.0f) er = prev_r;
@@ -412,7 +506,7 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		prev_l = el;
 		prev_r = er;
 		float u = -g_along[k] / period;
-		Color c(g_along[k] / total, std::min(1.0f, g_swell[k] * 4.0f), seed * 0.5f, fade);
+		Color c(0.0f, std::min(1.0f, g_swell[k] * 4.0f), seed * 0.5f, fade);
 		g_body.add(el, Vector2(u, 0.0f), c);
 		g_body.add(er, Vector2(u, 1.0f), c);
 	}
@@ -423,9 +517,9 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		Vector2 c(g_pts.x[last], g_pts.y[last]);
 		Vector2 nrm(g_nx[last], g_ny[last]);
 		Vector2 back(-g_ny[last], g_nx[last]);
-		float rad = g_rad[last];
+		float rad = g_rad[last] * (1.0f + fringe);
 		float u0 = -g_along[last] / period;
-		Color col(1.0f, 0.0f, seed * 0.5f, fade);
+		Color col(0.0f, 0.0f, seed * 0.5f, fade);
 		int center = g_body.add(c, Vector2(u0, 0.5f), col);
 		const int SEG = 6;
 		int prev = -1;
@@ -442,6 +536,7 @@ void build_worm(int n, float r, float strip_widths, float scale, const float *gu
 		g_body.tri(i, i + 2, i + 1);
 		g_body.tri(i + 1, i + 2, i + 3);
 	}
+	} // strip
 
 	// Shadow: the same outline nudged down-right (light from the top-left), into the shared shadow mesh.
 	if (shadow) {
@@ -614,7 +709,16 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 			}
 			worms++;
 		}
-		build_worm(n, r, skin->strip_widths, pscale, gulps, gulp_count, swell, seed, fade, d.lod, d.ghost < 0 && d.rpx >= 4.0f, glow_amt, glow_col, time);
+		Stamp st;
+		st.cells = skin->stamp_cells;
+		st.stride = skin->stamp_stride;
+		st.len = skin->stamp_len;
+		st.across = skin->stamp_across;
+		st.pattern = skin->stamp_pattern;
+		st.plen = skin->stamp_plen;
+		st.tail = skin->stamp_tail;
+		st.taper_end = skin->taper_end;
+		build_worm(n, r, skin->strip_widths, skin->fringe, pscale, gulps, gulp_count, swell, seed, fade, d.lod, d.ghost < 0 && d.rpx >= 4.0f, glow_amt, glow_col, time, st);
 		if (skin->material.is_valid()) rs->canvas_item_set_material(item, skin->material);
 		g_body.submit(rs, item, skin->body_tex);
 		vertices += (int)g_body.pts.size();
@@ -624,11 +728,12 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 			const float *w = vis ? vis->weight : (dead_for >= 0 ? dead_w : idle_w);
 			bool blink = vis && vis->blink_left > 0;
 			draw_face(item, *skin, Vector2(g_qx[0], g_qy[0]), heading, aim, r * swell, w, vis ? vis->mood_age : dead_for,
-					blink, hop, vis ? vis->mouth : 0.0f, vis ? vis->calm : 0.0f, vis ? vis->clock : time, dead_for, fade, seed, d.lod);
+					blink, hop, vis ? vis->mouth : 0.0f, vis ? vis->calm : 0.0f, vis ? vis->clock : time, dead_for, fade, seed, d.lod,
+					d.ghost < 0 ? snakes[d.snake]->hurt : 0.0f);
 		} else if (skin->head_tex.is_valid()) {
 			// Placeholder head: a round disc over the strip's front end; pops a little on every bite.
 			RID head_tex = skin->head_tex;
-			float size = 2.0f * r * HEAD_FIT * swell * (1.0f + 0.07f * hop) / HEAD_DISC;
+			float size = 2.0f * r * skin->head_fit * swell * (1.0f + 0.07f * hop) / HEAD_DISC;
 			Vector2 at(g_qx[0], g_qy[0]);
 			rs->canvas_item_add_set_transform(item, Transform2D(heading, at));
 			rs->canvas_item_add_texture_rect(item, Rect2(-size * 0.5f, -size * 0.5f, size, size), head_tex, false, Color(0.0f, 0.0f, 0.5f + seed * 0.5f, fade));
@@ -659,7 +764,7 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 // --- Faces -------------------------------------------------------------------------------------------------------
 
 void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float heading, float aim, float r, const float *w,
-		float age, bool blink, float hop, float mouth, float calm, float t, float dead_for, float fade, float seed, int lod) {
+		float age, bool blink, float hop, float mouth, float calm, float t, float dead_for, float fade, float seed, int lod, float hurt) {
 	RenderingServer *rs = RenderingServer::get_singleton();
 	constexpr float CANVAS = 512.0f, RAD = 200.0f, PUPIL_REACH = 10.0f;
 	bool dead = dead_for >= 0;
@@ -667,7 +772,7 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 	float pop = lod == 0 ? 0.09f * (1.0f - 0.75f * calm) * std::exp(-age * 9.0f) * std::cos(age * 28.0f) : 0.0f;
 	float chomp = hop * 0.07f;
 	float breath = 0.015f * std::sin(t * 3.1f + seed * 10.0f);
-	float k = r * HEAD_FIT / RAD;
+	float k = r * skin.head_fit / RAD;
 	float sx = k * (1.0f + pop + chomp + breath), sy = k * (1.0f - pop * 0.6f + chomp * 0.5f + breath);
 	Transform2D base = Transform2D(heading, Size2(sx, sy), 0.0f, at) * Transform2D(0.0f, Vector2(-CANVAS * 0.5f, -CANVAS * 0.5f));
 	auto layer = [&](int slot, float alpha, const Transform2D &xf) {
@@ -677,11 +782,11 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 		if (slot == F_BASE && skin.head_tex.is_valid()) {
 			// Code worms: the head disc is its own small texture (one per colour); the face atlas is shared.
 			rs->canvas_item_add_texture_rect(item, Rect2(f[4], f[5], f[2], f[3]), skin.head_tex, false,
-					Color(0.0f, 0.0f, 0.5f + seed * 0.5f, std::min(alpha, 1.0f) * fade));
+					Color(hurt, 0.0f, 0.5f + seed * 0.5f, std::min(alpha, 1.0f) * fade));
 			return true;
 		}
 		rs->canvas_item_add_texture_rect_region(item, Rect2(f[4], f[5], f[2], f[3]), skin.face_tex, Rect2(f[0], f[1], f[2] * skin.atlas_scale, f[3] * skin.atlas_scale),
-				Color(0.0f, 0.0f, 0.5f + seed * 0.5f, std::min(alpha, 1.0f) * fade));
+				Color(hurt, 0.0f, 0.5f + seed * 0.5f, std::min(alpha, 1.0f) * fade));
 		return true;
 	};
 	auto has = [&](int slot) { return skin.face[slot * 6 + 2] > 0.0f; };
@@ -736,7 +841,7 @@ void WormSim::draw_face(const RID &item, const SkinRef &skin, Vector2 at, float 
 }
 
 void WormSim::render_preview(const RID &item, const PackedVector2Array &pts, float r, const RID &body_tex, float strip_widths,
-		const RID &face_tex, const PackedFloat32Array &face, float time, const RID &head_tex) {
+		const RID &face_tex, const PackedFloat32Array &face, float time, const RID &head_tex, float fringe, const PackedFloat32Array &stamp) {
 	RenderingServer *rs = RenderingServer::get_singleton();
 	rs->canvas_item_clear(item);
 	int n = (int)pts.size();
@@ -750,11 +855,23 @@ void WormSim::render_preview(const RID &item, const PackedVector2Array &pts, flo
 	// build_worm spaces samples by r * 0.6 world units; the preview points are already in pixels at that spacing.
 	g_shadow.clear();
 	g_glow.clear();
-	build_worm(n, r, strip_widths, 1.0f, nullptr, 0, 1.0f, 0.37f, 1.0f, 0, false, 0.0f, Color(), time);
+	SkinRef ps;
+	read_stamp(ps, stamp);
+	Stamp st;
+	st.cells = ps.stamp_cells;
+	st.stride = ps.stamp_stride;
+	st.len = ps.stamp_len;
+	st.across = ps.stamp_across;
+	st.pattern = ps.stamp_pattern;
+	st.plen = ps.stamp_plen;
+	st.tail = ps.stamp_tail;
+	st.taper_end = ps.taper_end;
+	build_worm(n, r, strip_widths, std::clamp(fringe, 0.0f, 0.6f), 1.0f, nullptr, 0, 1.0f, 0.37f, 1.0f, 0, false, 0.0f, Color(), time, st);
 	g_body.submit(rs, item, body_tex);
 	SkinRef skin;
 	skin.face_tex = face_tex;
 	skin.head_tex = head_tex;
+	skin.head_fit = ps.head_fit;
 	skin.has_face = face_tex.is_valid() && face.size() >= FACE_SLOTS * 6;
 	for (int k = 0; k < FACE_SLOTS * 6 && k < face.size(); k++) skin.face[k] = face[k];
 	skin.atlas_scale = face.size() > FACE_SLOTS * 6 ? face[FACE_SLOTS * 6] : 1.0f;
@@ -801,6 +918,18 @@ struct Bucket {
 	Mesh mesh;
 };
 std::vector<Bucket> *g_buckets = nullptr;
+
+// A quad turned by `angle` (art drawn facing down turns to face angle + PI/2).
+inline void rquad(Mesh &m, float x, float y, float hw, float hh, float angle, Color c) {
+	float cs = std::cos(angle), sn = std::sin(angle);
+	auto at = [&](float u, float v) { return Vector2(x + u * cs - v * sn, y + u * sn + v * cs); };
+	int a = m.add(at(-hw, -hh), Vector2(0, 0), c);
+	m.add(at(hw, -hh), Vector2(1, 0), c);
+	m.add(at(hw, hh), Vector2(1, 1), c);
+	m.add(at(-hw, hh), Vector2(0, 1), c);
+	m.tri(a, a + 1, a + 2);
+	m.tri(a, a + 2, a + 3);
+}
 
 inline void quad(Mesh &m, float x, float y, float hw, float hh, Color c) {
 	int a = m.add(Vector2(x - hw, y - hh), Vector2(0, 0), c);
@@ -873,6 +1002,13 @@ int WormSim::render_pellets(float cx, float cy, float scale, float sw, float sh)
 		if (!tex.is_valid()) return;
 		float half = pellet_size(kind, worth) * 0.5f / ITEM_FILL * grow;
 		if (half * pscale < 1.2f) return;
+		if (kind == worm::FOOD && arena->critters_on && arena->critter_move[art] != worm::Arena::STILL) {
+			// Walking food faces where it goes, with a little waddle.
+			float ang = p.dir[i] - PI_F * 0.5f + std::sin(now * 14.0f + wob) * 0.12f;
+			rquad(bucket_for(kind, art, tex), x, y, half, half, ang, white);
+			drawn++;
+			return;
+		}
 		// The wobble is a gentle squash, not a turn, so every pellet of a texture stays in one batch.
 		float sq = 1.0f + bob * 6.0f * 0.006f;
 		quad(bucket_for(kind, art, tex), x, y + bob * 3.0f, half * sq, half / sq, white);

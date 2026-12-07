@@ -150,6 +150,7 @@ void Snake::spawn(float x, float y, float dir, float start_mass) {
 	big_bites = 0;
 	peak_mass = mass;
 	sprint_glow = 0;
+	hurt = 0;
 	lay_trail();
 	rebuild_body();
 	rebuild_box();
@@ -337,7 +338,7 @@ void Snake::rebuild_body() {
 // --- Pantry ----------------------------------------------------------------------------------------------------
 
 Pantry::Pantry(int cap)
-	: capacity(cap), x(cap), y(cap), worth(cap), born_at(cap), expire_at(cap), wobble(cap), art(cap), live(cap), kind(cap) {
+	: capacity(cap), x(cap), y(cap), worth(cap), born_at(cap), expire_at(cap), wobble(cap), dir(cap), art(cap), live(cap), kind(cap) {
 	cols = (int)(ARENA_SIZE / CELL) + 1;
 	first_in.assign(cols * cols, -1);
 	cell_of.assign(cap, 0);
@@ -369,6 +370,7 @@ int Pantry::add(float px, float py, int k, int art_index, float value, float now
 	born_at[i] = now;
 	expire_at[i] = life <= 0 ? 3.0e38f : now + life;
 	wobble[i] = phase;
+	dir[i] = phase;
 	live[i] = 1;
 	link(i, cell_index(px, py));
 	counts[k]++;
@@ -670,7 +672,8 @@ void Pilot::steer(Arena &arena, Snake &me, float dt) {
 			goal_creature = -1;
 			need_target = true;
 		} else {
-			float lead = std::min(250.0f, c.speed * 0.5f);
+			// Lead a fleeing creature; trail a Food Truck (its food falls out of the back).
+			float lead = c.kind == TRUCK ? -c.radius() * 2.0f : std::min(250.0f, c.speed * 0.5f);
 			me.aim = mathx::heading(me.hx, me.hy, c.x + std::cos(c.heading) * lead, c.y + std::sin(c.heading) * lead);
 		}
 	}
@@ -686,6 +689,11 @@ void Pilot::steer(Arena &arena, Snake &me, float dt) {
 			float r = std::sqrt(rng->next_float()) * arena.safe_r() * BOT_WANDER_SPAN;
 			wander_x = arena.safe_x() + std::cos(a) * r;
 			wander_y = arena.safe_y() + std::sin(a) * r;
+			if (arena.in_wall(wander_x, wander_y, 200.0f)) {
+				wander_x = arena.safe_x();
+				wander_y = arena.safe_y();
+				arena.wall_push(wander_x, wander_y, 300.0f);
+			}
 			aim_at(me, wander_x, wander_y, -1);
 		}
 	} else if (d2(me.hx, me.hy, wander_x, wander_y) <= BOT_WANDER_ARRIVE * BOT_WANDER_ARRIVE) {
@@ -697,6 +705,7 @@ void Pilot::steer(Arena &arena, Snake &me, float dt) {
 	sprint(arena, me, dt);
 	bounce_rim(arena, me);
 	flee_red_zone(arena, me);
+	avoid_walls(arena, me);
 	apply_force(me, dt);
 }
 
@@ -766,7 +775,15 @@ bool Pilot::seek_creature(Arena &arena, Snake &me) {
 		}
 	}
 	if (best < 0) return false;
-	aim_at(me, arena.creatures[best].x, arena.creatures[best].y, -1);
+	const Creature &c = arena.creatures[best];
+	if (c.kind == TRUCK) {
+		// Follow the food trail just behind the truck.
+		float back = c.radius() * 2.0f;
+		aim_at(me, c.x - std::cos(c.heading) * back, c.y - std::sin(c.heading) * back, -1);
+		goal_creature = best;
+		return true;
+	}
+	aim_at(me, c.x, c.y, -1);
 	goal_creature = best;
 	return true;
 }
@@ -919,7 +936,92 @@ void Pilot::apply_force(Snake &me, float dt) {
 	force_x = force_y = 0;
 }
 
+// Walls: look ahead along the heading and a little to each side; near a wall, push away from it and along it (to the
+// side the worm already leans), harder the closer it is. Every bot does this every step: a wall is never forgiving.
+void Pilot::avoid_walls(Arena &arena, Snake &me) {
+	if (arena.walls.empty()) return;
+	float r = me.radius();
+	float reach = r * 2.0f + me.speed() * 0.8f;
+	float margin = r * 1.2f + 60.0f;
+	const float spread[3] = {0.0f, 0.45f, -0.45f};
+	for (int k = 0; k < 3; k++) {
+		float a = me.heading + spread[k];
+		for (int step = 1; step <= 3; step++) {
+			float d = reach * step / 3.0f;
+			float nx, ny;
+			float gap = arena.wall_gap(me.hx + std::cos(a) * d, me.hy + std::sin(a) * d, &nx, &ny);
+			if (gap >= margin) continue;
+			float k_near = (1.0f - std::max(gap, 0.0f) / margin) * (1.0f - 0.25f * (step - 1)) * (k == 0 ? 1.0f : 0.6f);
+			float tx = -ny, ty = nx;
+			if (tx * std::cos(me.heading) + ty * std::sin(me.heading) < 0) { tx = -tx; ty = -ty; }
+			force_x += (nx * 1.2f + tx) * BOT_RIM_PUSH * 1.5f * k_near;
+			force_y += (ny * 1.2f + ty) * BOT_RIM_PUSH * 1.5f * k_near;
+			force_on = true;
+			break;
+		}
+	}
+	if (force_on && !wandering && goal_pellet >= 0 && arena.in_wall(goal_x, goal_y, r)) need_target = true;
+}
+
 // --- Arena -----------------------------------------------------------------------------------------------------
+
+float Arena::wall_gap(float x, float y, float *nx, float *ny) const {
+	float best = 3.0e38f, bx = 0, by = 1;
+	for (size_t i = 0; i + 4 < walls.size(); i += 5) {
+		float ax = walls[i], ay = walls[i + 1], ex = walls[i + 2] - ax, ey = walls[i + 3] - ay, wr = walls[i + 4];
+		float px = x - ax, py = y - ay;
+		float ll = ex * ex + ey * ey;
+		float h = ll > 1e-6f ? mathx::clamp((px * ex + py * ey) / ll, 0.0f, 1.0f) : 0.0f;
+		float dx = px - ex * h, dy = py - ey * h;
+		float d = std::sqrt(dx * dx + dy * dy);
+		if (d - wr < best) {
+			best = d - wr;
+			if (d > 1e-4f) { bx = dx / d; by = dy / d; }
+		}
+	}
+	if (nx) *nx = bx;
+	if (ny) *ny = by;
+	return best;
+}
+
+void Arena::wall_steer(float x, float y, float &heading, float room, float rate, float dt) const {
+	if (walls.empty()) return;
+	float nx, ny;
+	float gap = wall_gap(x + std::cos(heading) * room, y + std::sin(heading) * room, &nx, &ny);
+	if (gap >= room * 0.5f) return;
+	float tx = -ny, ty = nx;
+	if (tx * std::cos(heading) + ty * std::sin(heading) < 0) { tx = -tx; ty = -ty; }
+	heading = mathx::turn_toward(heading, std::atan2(ty + ny * 0.6f, tx + nx * 0.6f), rate * dt);
+}
+
+// A shielded worm cannot die on a wall: its head slides out and its heading bounces off like at the arena edge.
+void Snake::bounce_off_walls(const Arena &arena) {
+	float nx, ny;
+	float gap = arena.wall_gap(hx, hy, &nx, &ny);
+	float r = radius();
+	if (gap >= r) return;
+	hx += nx * (r - gap);
+	hy += ny * (r - gap);
+	float vx = std::cos(heading), vy = std::sin(heading);
+	float in = vx * nx + vy * ny;
+	if (in < 0) {
+		vx -= 2 * in * nx;
+		vy -= 2 * in * ny;
+		heading = std::atan2(vy, vx);
+		aim = heading;
+	}
+}
+
+void Arena::wall_push(float &x, float &y, float r) const {
+	if (walls.empty()) return;
+	for (int n = 0; n < 3; n++) {
+		float nx, ny;
+		float gap = wall_gap(x, y, &nx, &ny);
+		if (gap >= r) return;
+		x += nx * (r - gap + 1.0f);
+		y += ny * (r - gap + 1.0f);
+	}
+}
 
 static const char *BOSS_NAMES[5] = {"BOSS Kaal", "BOSS Raavan", "BOSS Titan", "BOSS Bhaukaal", "BOSS Dracula"};
 
@@ -938,6 +1040,7 @@ void Arena::start(const std::string &name, LookRef look, bool warmup, Mode m, in
 	bosses_seen = 0;
 	boss_kills = 0;
 	lost_to_red = false;
+	lost_to_wall = false;
 	play_time = 0;
 	over = won = lost_to_zone = false;
 	for (Snake *s : snakes) delete s;
@@ -955,6 +1058,7 @@ void Arena::start(const std::string &name, LookRef look, bool warmup, Mode m, in
 	next_id = 0;
 	for (Creature &c : creatures) c.alive = false;
 	creature_clock = CREATURE_FIRST;
+	truck_clock = TRUCK_FIRST + rng.next_float() * 20.0f;
 	crab_seen = false;
 	crab_at = mode == TIME_RUSH ? 90.0f + rng.next_float() * 40.0f : 200.0f + rng.next_float() * 120.0f;
 
@@ -990,6 +1094,7 @@ void Arena::step(float dt, bool hold_player) {
 	recruit_hunters(dt);
 	for (size_t n = 0; n < snakes.size(); n++) {
 		Snake *s = snakes[n];
+		s->hurt = std::max(0.0f, s->hurt - dt * 1.6f);
 		if (!s->alive) continue;
 		if (s->pilot) s->pilot->steer(*this, *s, dt);
 		if (hold_player && s->is_player) continue;
@@ -1000,6 +1105,7 @@ void Arena::step(float dt, bool hold_player) {
 	for (size_t n = 0; n < snakes.size(); n++) if (snakes[n]->alive) feed_snake(snakes[n], dt);
 	settle_crashes();
 	if (!hold_player) run_creatures(dt);
+	if (!hold_player) run_critters(dt);
 	if (mode == ZONE_ROYALE && !hold_player) drain_outsiders(dt);
 	if (mode == CLASSIC && !hold_player) {
 		run_red_zone(dt);
@@ -1080,6 +1186,7 @@ void Arena::run_red_zone(float dt) {
 					pantry.add(burnt_x[k] + (rng.next_float() - 0.5f) * r * 0.3f, burnt_y[k] + (rng.next_float() - 0.5f) * r * 0.3f, DROP,
 						rng.next_int(FOOD_ART), each, clock, DROP_LIFE_MIN + rng.next_float() * DROP_LIFE_SPREAD, rng.next_float() * TAU_F);
 				}
+				s->hurt = 1.0f;
 				Happening &c = feed.post(RED_CUT, s->id);
 				c.amount = lost;
 				c.x = s->hx;
@@ -1166,7 +1273,7 @@ void Arena::revive_player() {
 	safe_spot(0, PLAYER_ROOM, sx, sy);
 	player->revive(sx, sy, rng.next_float() * TAU_F, keep);
 	killer_name.clear();
-	lost_to_zone = lost_to_red = false;
+	lost_to_zone = lost_to_red = lost_to_wall = false;
 	refresh_ranking();
 }
 
@@ -1208,7 +1315,7 @@ void Arena::safe_spot(float away, float room, float &ox, float &oy) {
 		float x = safe_x() + std::cos(a) * r, y = safe_y() + std::sin(a) * r;
 		ox = x;
 		oy = y;
-		bool ok = true;
+		bool ok = !in_wall(x, y, 800.0f);
 		for (Snake *s : snakes) {
 			if (!s->alive) continue;
 			if (d2(x, y, s->hx, s->hy) < 500.0f * 500.0f) { ok = false; break; }
@@ -1236,13 +1343,25 @@ void Arena::find_crashes() {
 		float hx = s->nose_x(), hy = s->nose_y();
 		bool past_rim = dist(hx, hy, CENTER, CENTER) + s->radius() * 0.2f > ARENA_RADIUS;
 		if (s->guarded() || s->immortal) {
-			if (past_rim) s->push_inside(ARENA_RADIUS - s->radius() * 0.6f);
+			if (past_rim) {
+				s->push_inside(ARENA_RADIUS - s->radius() * 0.6f);
+				s->hurt = std::max(s->hurt, 0.6f);
+			}
+			if (!walls.empty() && wall_gap(hx, hy) < 0.0f) s->hurt = std::max(s->hurt, 0.6f);
+			if (!walls.empty()) s->bounce_off_walls(*this);
 			continue;
 		}
 		if (past_rim) {
 			doomed.push_back(s);
 			doomed_by.push_back(nullptr);
 			doomed_at.push_back(-1);
+			doomed_ram.push_back(0);
+			continue;
+		}
+		if (!walls.empty() && wall_gap(hx, hy) < 0.0f) {
+			doomed.push_back(s);
+			doomed_by.push_back(nullptr);
+			doomed_at.push_back(-2); // a wall
 			doomed_ram.push_back(0);
 			continue;
 		}
@@ -1306,6 +1425,7 @@ void Arena::settle_crashes() {
 	for (size_t i = 0; i < doomed.size(); i++) {
 		Snake *s = doomed[i];
 		if (!s->alive || std::find(spared.begin(), spared.end(), s) != spared.end()) continue;
+		if (s->is_player) lost_to_wall = doomed_at[i] == -2;
 		kill(s, doomed_by[i]);
 	}
 }
@@ -1455,7 +1575,7 @@ void Arena::consume(Snake *s, int i) {
 				for (int c = 0; c < MYSTERY_COINS; c++) {
 					float a = c * TAU_F / MYSTERY_COINS + rng.next_float() * 0.5f;
 					float cx = s->hx + std::cos(a) * ring, cy = s->hy + std::sin(a) * ring;
-					if (dist(cx, cy, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM) continue;
+					if (dist(cx, cy, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM || in_wall(cx, cy, 10.0f)) continue;
 					pantry.add(cx, cy, COIN, 0, 1.0f, clock, DROP_LIFE_MIN, rng.next_float() * TAU_F);
 				}
 			}
@@ -1483,7 +1603,7 @@ void Arena::burst(float x, float y, float radius, int pieces, float worth) {
 		float a = k * TAU_F / pieces + rng.next_float() * 0.3f;
 		float r = ring * (0.6f + rng.next_float() * 0.6f);
 		float px = x + std::cos(a) * r, py = y + std::sin(a) * r;
-		if (dist(px, py, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM) continue;
+		if (dist(px, py, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM || in_wall(px, py, 10.0f)) continue;
 		pantry.add(px, py, DROP, rng.next_int(FOOD_ART), worth, clock, DROP_LIFE_MIN, rng.next_float() * TAU_F);
 	}
 }
@@ -1599,6 +1719,7 @@ void Arena::scatter_cluster(bool ignore_heads) {
 		float r = std::sqrt(rng.next_float()) * ARENA_RADIUS * 0.95f;
 		cx = CENTER + std::cos(a) * r;
 		cy = CENTER + std::sin(a) * r;
+		if (in_wall(cx, cy, CLUSTER_RADIUS + 40.0f)) continue;
 		if (ignore_heads || clear_of_heads(cx, cy)) break;
 	}
 	int n = CLUSTER_MIN + rng.next_int(CLUSTER_SPREAD);
@@ -1607,7 +1728,11 @@ void Arena::scatter_cluster(bool ignore_heads) {
 		float r = std::sqrt(rng.next_float()) * CLUSTER_RADIUS;
 		float roll = rng.next_float();
 		float worth = roll < 0.6f ? 1.0f : (roll < 0.9f ? 2.0f : 4.0f);
-		pantry.add(cx + std::cos(a) * r, cy + std::sin(a) * r, FOOD, rng.next_int(FOOD_ART), worth, clock, 0, rng.next_float() * TAU_F);
+		int art = food_art();
+		if (critters_on) worth *= critter_worth[art];
+		float fx = cx + std::cos(a) * r, fy = cy + std::sin(a) * r;
+		if (in_wall(fx, fy, 25.0f)) continue;
+		pantry.add(fx, fy, FOOD, art, worth, clock, 0, rng.next_float() * TAU_F);
 	}
 }
 
@@ -1619,10 +1744,13 @@ bool Arena::clear_of_heads(float x, float y) {
 }
 
 void Arena::random_inside(float scale, float &x, float &y) {
-	float a = rng.next_float() * TAU_F;
-	float r = std::sqrt(rng.next_float()) * ARENA_RADIUS * scale;
-	x = CENTER + std::cos(a) * r;
-	y = CENTER + std::sin(a) * r;
+	for (int n = 0; n < 8; n++) {
+		float a = rng.next_float() * TAU_F;
+		float r = std::sqrt(rng.next_float()) * ARENA_RADIUS * scale;
+		x = CENTER + std::cos(a) * r;
+		y = CENTER + std::sin(a) * r;
+		if (!in_wall(x, y, 60.0f)) return;
+	}
 }
 
 void Arena::place_coin() {
@@ -1684,13 +1812,14 @@ float Creature::radius() const {
 		case PIGGY: return 58.0f;
 		case SLIME: return 52.0f;
 		case SLIME_BIT: return 28.0f;
+		case TRUCK: return 95.0f;
 		default: return 85.0f;
 	}
 }
 
 namespace {
 // How fast each kind runs, as a share of the run speed; the slime moves in hops.
-const float CREATURE_PACE[CREATURE_KINDS] = {1.0f, 1.08f, 1.2f, 0.92f};
+const float CREATURE_PACE[CREATURE_KINDS] = {1.0f, 1.08f, 1.2f, 0.92f, 1.0f};
 } // namespace
 
 int Arena::spawn_creature(int kind, float x, float y) {
@@ -1703,7 +1832,7 @@ int Arena::spawn_creature(int kind, float x, float y) {
 		c.x = c.px = c.wander_x = x;
 		c.y = c.py = c.wander_y = y;
 		c.heading = rng.next_float() * TAU_F;
-		c.life = kind == SLIME_BIT ? 18.0f : (kind == CRAB ? CREATURE_LIFE * 1.4f : CREATURE_LIFE);
+		c.life = kind == SLIME_BIT ? 18.0f : kind == CRAB ? CREATURE_LIFE * 1.4f : kind == TRUCK ? TRUCK_LIFE : CREATURE_LIFE;
 		c.phase = rng.next_float() * 10.0f;
 		return i;
 	}
@@ -1731,7 +1860,7 @@ void Arena::creature_loot(float x, float y, float ring, int coins, int food, flo
 		float a = j * TAU_F / std::max(1, n) + rng.next_float() * 0.5f + (coin ? 0.0f : 0.3f);
 		float r = ring * (0.45f + rng.next_float() * 0.75f);
 		float px = x + std::cos(a) * r, py = y + std::sin(a) * r;
-		if (dist(px, py, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM) continue;
+		if (dist(px, py, CENTER, CENTER) > ARENA_RADIUS - BURST_RIM || in_wall(px, py, 10.0f)) continue;
 		if (coin) pantry.add(px, py, COIN, 0, 0, clock, 30.0f, rng.next_float() * TAU_F);
 		else pantry.add(px, py, DROP, rng.next_int(FOOD_ART), worth, clock, DROP_LIFE_MIN, rng.next_float() * TAU_F);
 	}
@@ -1820,6 +1949,28 @@ void Arena::run_creatures(float dt) {
 				}
 			}
 		}
+		truck_clock -= dt;
+		if (truck_clock <= 0) {
+			truck_clock = TRUCK_EVERY + rng.next_float() * TRUCK_SPREAD;
+			bool driving = false;
+			for (const Creature &c : creatures) if (c.alive && c.kind == TRUCK) driving = true;
+			for (int attempt = 0; !driving && attempt < 12; attempt++) {
+				// Off screen to one side, heading across the player's area so they see it pass and can follow.
+				float a = rng.next_float() * TAU_F;
+				float x = player->hx + std::cos(a) * TRUCK_SPAWN, y = player->hy + std::sin(a) * TRUCK_SPAWN;
+				if (dist(x, y, safe_x(), safe_y()) > safe_r() * 0.85f) continue;
+				int i = spawn_creature(TRUCK, x, y);
+				if (i < 0) break;
+				Creature &t = creatures[i];
+				t.heading = mathx::heading(x, y, player->hx, player->hy) + (rng.next_float() - 0.5f) * 0.6f;
+				t.speed = CRUISE_SPEED * TRUCK_SPEED;
+				Happening &h = feed.post(CREATURE_IN, player->id);
+				h.art = TRUCK;
+				h.x = x;
+				h.y = y;
+				break;
+			}
+		}
 		if (!crab_seen && play_time >= crab_at) {
 			crab_seen = true;
 			float a = rng.next_float() * TAU_F;
@@ -1849,6 +2000,10 @@ void Arena::run_creatures(float dt) {
 		c.hurt = std::max(0.0f, c.hurt - dt);
 		if (c.life <= 0) {
 			c.alive = false; // got away
+			continue;
+		}
+		if (c.kind == TRUCK) {
+			run_truck(c, dt);
 			continue;
 		}
 		float cr = c.radius();
@@ -1906,15 +2061,114 @@ void Arena::run_creatures(float dt) {
 		float dc = dist(c.x, c.y, sx, sy);
 		if (dc > sr * 0.92f) want_dir = mathx::heading(c.x, c.y, sx, sy) + std::sin(c.phase) * 0.5f;
 		c.heading = mathx::turn_toward(c.heading, want_dir, 5.0f * dt);
+		wall_steer(c.x, c.y, c.heading, cr + 260.0f, 9.0f, dt);
 		c.speed = mathx::approach(c.speed, want_speed, 900.0f * dt);
 		float hop = c.kind == SLIME || c.kind == SLIME_BIT ? 0.3f + 1.4f * std::max(0.0f, std::sin(c.phase * 7.0f)) : 1.0f;
 		c.x += std::cos(c.heading) * c.speed * hop * dt;
 		c.y += std::sin(c.heading) * c.speed * hop * dt;
+		wall_push(c.x, c.y, cr);
 		float moved = dist(c.x, c.y, sx, sy);
 		if (moved > sr && moved > 1.0f) {
 			c.x = sx + (c.x - sx) / moved * sr;
 			c.y = sy + (c.y - sy) / moved * sr;
 		}
+	}
+}
+
+void Arena::run_truck(Creature &c, float dt) {
+	// A lazy S-shaped drive: the heading swings slowly from side to side; it turns back in near the edge.
+	float want = c.heading + std::sin(c.phase * 0.55f) * 0.35f * dt;
+	float sx = safe_x(), sy = safe_y(), sr = safe_r() - c.radius() - 300.0f;
+	if (dist(c.x, c.y, sx, sy) > sr * 0.9f) want = mathx::turn_toward(c.heading, mathx::heading(c.x, c.y, sx, sy), 0.9f * dt);
+	wall_steer(c.x, c.y, want, c.radius() + 450.0f, 1.6f, dt);
+	c.heading = mathx::wrap(want);
+	c.speed = CRUISE_SPEED * TRUCK_SPEED;
+	c.x += std::cos(c.heading) * c.speed * dt;
+	c.y += std::sin(c.heading) * c.speed * dt;
+	wall_push(c.x, c.y, c.radius());
+	float moved = dist(c.x, c.y, sx, sy);
+	if (moved > sr && moved > 1.0f) {
+		c.x = sx + (c.x - sx) / moved * sr;
+		c.y = sy + (c.y - sy) / moved * sr;
+	}
+	// Food tumbles out of the back, spread a little to both sides.
+	float back = c.radius() * 0.75f;
+	float bx = c.x - std::cos(c.heading) * back, by = c.y - std::sin(c.heading) * back;
+	float nx = -std::sin(c.heading), ny = std::cos(c.heading);
+	c.drop_clock -= dt;
+	while (c.drop_clock <= 0) {
+		c.drop_clock += TRUCK_DROP_GAP;
+		float side = (rng.next_float() - 0.5f) * c.radius() * 1.4f;
+		pantry.add(bx + nx * side, by + ny * side, DROP, rng.next_int(FOOD_ART), TRUCK_DROP_WORTH, clock,
+			DROP_LIFE_MIN + rng.next_float() * DROP_LIFE_SPREAD, rng.next_float() * TAU_F);
+	}
+	c.coin_clock -= dt;
+	if (c.coin_clock <= 0) {
+		c.coin_clock = TRUCK_COIN_GAP;
+		pantry.add(bx, by, COIN, 0, 0, clock, 30.0f, rng.next_float() * TAU_F);
+	}
+}
+
+int Arena::food_art() {
+	int art = rng.next_int(FOOD_ART);
+	if (critters_on && rng.next_float() > critter_keep[art]) art = rng.next_int(FOOD_ART);
+	return art;
+}
+
+// Walking food near the player (only there: nobody sees the rest, and it keeps the cost to a few hundred pellets).
+// Stateless: each critter's wandering comes from the clock and its own wobble phase.
+void Arena::run_critters(float dt) {
+	if (!critters_on || !player->alive) return;
+	constexpr float RANGE = 1500.0f, EDGE = 250.0f;
+	float px = player->hx, py = player->hy;
+	critter_near.clear();
+	pantry.for_each_near(px, py, RANGE, [&](int i) {
+		if (pantry.live[i] && pantry.kind[i] == FOOD && critter_move[pantry.art[i]] != STILL) critter_near.push_back(i);
+	});
+	float near_r = player->radius() * 1.5f;
+	for (int i : critter_near) {
+		float x = pantry.x[i], y = pantry.y[i], w = pantry.wobble[i];
+		float &d = pantry.dir[i];
+		float dh = dist(x, y, px, py) - near_r; // gap to the player's head
+		float away = mathx::heading(px, py, x, y);
+		float speed = 0;
+		switch (critter_move[pantry.art[i]]) {
+			case CRAWL:
+				d += std::sin(clock * 0.7f + w * 3.0f) * 0.9f * dt;
+				speed = 20.0f;
+				break;
+			case HOP:
+				// Sits still; with a head close it hops away in short bursts.
+				if (dh < 230.0f && std::fmod(clock * 1.6f + w, 1.0f) < 0.3f) {
+					d = mathx::turn_toward(d, away + std::sin(w * 7.0f) * 0.5f, 12.0f * dt);
+					speed = 380.0f;
+				}
+				break;
+			case FLUTTER:
+				d += std::sin(clock * 1.3f + w * 5.0f) * 1.8f * dt;
+				speed = 34.0f;
+				break;
+			case RUN:
+				// Runs from the player a little slower than a cruising worm: a short chase, or a sprint, catches it.
+				if (dh < 420.0f) {
+					d = mathx::turn_toward(d, away + std::sin(clock * 2.0f + w) * 0.4f, 6.0f * dt);
+					speed = CRUISE_SPEED * 0.88f;
+				} else {
+					d += std::sin(clock * 0.9f + w * 3.0f) * 0.8f * dt;
+					speed = 26.0f;
+				}
+				break;
+			default:
+				break;
+		}
+		if (speed <= 0) continue;
+		// Turn back in before the arena edge.
+		if (dist(x, y, CENTER, CENTER) > ARENA_RADIUS - EDGE) d = mathx::turn_toward(d, mathx::heading(x, y, CENTER, CENTER), 4.0f * dt);
+		wall_steer(x, y, d, 70.0f, 8.0f, dt);
+		d = mathx::wrap(d);
+		float to_x = x + std::cos(d) * speed * dt, to_y = y + std::sin(d) * speed * dt;
+		if (in_wall(to_x, to_y, 15.0f)) continue;
+		pantry.relocate(i, to_x, to_y);
 	}
 }
 

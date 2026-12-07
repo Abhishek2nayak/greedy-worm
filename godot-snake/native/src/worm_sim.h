@@ -38,6 +38,12 @@ public:
 	void debug_resize(float factor);
 	void debug_director(bool immortal, bool lure);
 	void debug_creature(int kind);
+	// Biome critters, applied from the next start(): per food art slot a move (0 still, 1 crawl, 2 hop away,
+	// 3 flutter, 4 run away), a worth multiplier and a keep chance (rare foods). Empty arrays turn them off.
+	void set_critters(const PackedInt32Array &moves, const PackedFloat32Array &worth, const PackedFloat32Array &keep);
+	// Deadly walls (maze maps), applied from the next start(): capsules, 5 floats each (ax, ay, bx, by, radius).
+	void set_walls(const PackedFloat32Array &walls);
+	bool lost_to_wall() const;
 	// Bench only: moves up to `count` live bots into a ring round the player so the screen is crowded.
 	void debug_gather(int count, float radius);
 
@@ -94,7 +100,8 @@ public:
 	// FACE_SLOTS × [atlas x, y, w, h, canvas x, y] (w = 0: layer missing) on a 512 head canvas; otherwise head_tex
 	// is drawn as one quad (placeholder art).
 	void set_skin(int i, const RID &body_tex, const RID &head_tex, const Color &glow, bool glow_on, int rev,
-			float strip_widths, const RID &face_tex, const PackedFloat32Array &face, const RID &material);
+			float strip_widths, const RID &face_tex, const PackedFloat32Array &face, const RID &material, float fringe = 0.0f,
+			const PackedFloat32Array &stamp = PackedFloat32Array());
 	PackedInt32Array skins_needed() const;
 	// Real pixels per screen unit for the world (it may render smaller than the screen); drives detail and LOD.
 	void set_pixel_scale(float k);
@@ -111,7 +118,8 @@ public:
 	// Menus: draws a worm from screen points (head first) with a skin into `item`, its face idling and blinking on
 	// `time`. Needs no round. The item must carry a worm material (game/fx/worm_*.gdshader) and repeat textures.
 	void render_preview(const RID &item, const PackedVector2Array &pts, float r, const RID &body_tex, float strip_widths,
-			const RID &face_tex, const PackedFloat32Array &face, float time, const RID &head_tex = RID());
+			const RID &face_tex, const PackedFloat32Array &face, float time, const RID &head_tex = RID(), float fringe = 0.0f,
+			const PackedFloat32Array &stamp = PackedFloat32Array());
 	// Counters from the last render: [worms, ghosts, vertices, items_used, usec].
 	PackedInt32Array render_stats() const;
 	// Placeholder skin art until the skin engine lands: a seamless strip and a round head with eyes.
@@ -121,10 +129,15 @@ public:
 	// (canvas px -> atlas px). A code worm passes its head disc as head_tex: the face's base layer draws it.
 	static Ref<Image> make_code_strip(const PackedColorArray &colors);
 	static Ref<Image> make_code_head(const Color &color);
+	// One glossy ball for stamped code worms (Worms Zone style: a chain of overlapping discs), 128x128.
+	static Ref<Image> make_code_ball(const Color &color);
 	static Array make_code_face();
 
 private:
 	std::unique_ptr<worm::Arena> arena;
+	PackedInt32Array critter_moves;
+	PackedFloat32Array critter_worth, critter_keep;
+	PackedFloat32Array wall_list;
 	worm::Snake *at(int i) const;
 
 public:
@@ -137,11 +150,26 @@ private:
 	struct SkinRef {
 		RID body_tex, head_tex, face_tex, material;
 		float strip_widths = 4.0f;
+		// Extra strip width past the body edge, as a share of the body width, for spikes / legs / fins drawn into the
+		// strip's transparent margin (SKIN_STANDARD §3). Collision and the head keep the body size.
+		float fringe = 0.0f;
 		bool has_face = false;
 		float face[FACE_SLOTS * 6] = {};
 		// Atlas pixels per canvas pixel: 1 for built skins, 0.5 for code skins (face rects' optional last float).
 		float atlas_scale = 1.0f;
+		// Stamped body (SKIN_STANDARD §3b): body_tex is then an atlas of `stamp_cells` plates side by side, each
+		// drawn as its own rotated quad along the body, tail first. 0 cells = the bending strip.
+		int stamp_cells = 0;
+		float stamp_stride = 0.5f;               // spacing between plates, in body widths
+		float stamp_len = 1.0f, stamp_across = 1.0f; // plate quad size, in body widths
+		int stamp_pattern[16] = {};
+		int stamp_plen = 0;
+		int stamp_tail = -1;                     // atlas cell for the last part (-1: none)
+		float taper_end = 0.5f;                  // tail end width / body width (1: no thinning)
+		float head_fit = 1.1f;                   // head disc diameter / body width
 	};
+	// stamp: [cells, stride, len, across, tail cell (-1 none), pattern..., (-1, tail end width, head size)] (empty = strip).
+	static void read_stamp(SkinRef &s, const PackedFloat32Array &a);
 	struct Visual {
 		std::vector<float> px, py;
 		int plen = 0;
@@ -184,7 +212,7 @@ private:
 	void update_face(Visual &v, worm::Snake *s, bool bit, float dt);
 	// Face layers over the head: `w` mood weights, `dead_for` >= 0 for ghosts (X eyes, the extra flies off).
 	void draw_face(const RID &item, const SkinRef &skin, Vector2 at, float heading, float aim, float r, const float *w,
-			float mood_age, bool blink, float hop, float mouth, float calm, float t, float dead_for, float fade, float seed, int lod);
+			float mood_age, bool blink, float hop, float mouth, float calm, float t, float dead_for, float fade, float seed, int lod, float hurt = 0.0f);
 };
 
 } // namespace godot

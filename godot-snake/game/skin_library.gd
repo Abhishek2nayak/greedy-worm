@@ -19,6 +19,10 @@ static var _standard: ShaderMaterial
 static var _loaded := false
 ## Share of bots wearing a code skin (in a random palette colour); the rest wear PNG skins.
 const BOT_CODE_SHARE := 50
+## Bots wear an effect skin (skin.yaml fx:) only about 1 time in this many.
+const FX_BOT_ODDS := 15
+## Code worms are a chain of overlapping glossy balls (Worms Zone: one disc every ~0.22 body widths).
+const CODE_STAMP := [1.0, 0.32, 1.0, 1.0, -1.0, 0.0]
 static var _palette := PackedColorArray()
 static var _code_face: Texture2D
 static var _code_rects := PackedFloat32Array()
@@ -64,7 +68,8 @@ static func _load_code_skins() -> void:
 	_code_face = ImageTexture.create_from_image(face[0])
 	_code_rects = face[1]
 	# Plain look: the body takes no world lighting or shine sweep, so it matches the head disc exactly.
-	_code_material = make_material("standard", {"light_strength": 0.0, "spec_strength": 0.0, "shine_strength": 0.0}, null, "code")
+	_code_material = make_material("standard", {"light_strength": 0.0, "spec_strength": 0.0, "shine_strength": 0.0,
+		"stamp_body": 1.0, "glow_wave": 0.0}, null, "code")
 	for e: Dictionary in entries:
 		var s := SkinDef.new()
 		s.code = true
@@ -106,7 +111,7 @@ static func _fill_code(s: SkinDef, c: Color) -> void:
 	var hex := c.to_html(false)
 	# Every code skin shares one look, so a colour's strip and head are shared between them too.
 	if not _heads.has(hex):
-		_heads[hex] = [ImageTexture.create_from_image(WormSim.make_code_strip(PackedColorArray([c]))),
+		_heads[hex] = [ImageTexture.create_from_image(WormSim.make_code_ball(c)),
 			ImageTexture.create_from_image(WormSim.make_code_head(c))]
 	s.body = _heads[hex][0]
 	s.head = _heads[hex][1]
@@ -114,6 +119,7 @@ static func _fill_code(s: SkinDef, c: Color) -> void:
 	s.rects = _code_rects
 	s.atlas_scale = 0.5
 	s.strip_widths = 4.0
+	s.stamp = PackedFloat32Array(CODE_STAMP)
 	s.glow = c
 	s.material = _code_material
 
@@ -143,6 +149,11 @@ static func for_bot(i: int, rev: int) -> SkinDef:
 	var use_code := not code.is_empty() and (art.is_empty() or (h / 100) % 100 < BOT_CODE_SHARE)
 	var from: Array = code if use_code else art
 	var s: SkinDef = from[(h / 10000) % from.size()]
+	# Effect skins are rare on bots (about 1 in FX_BOT_ODDS), so a glowing worm still means someone paid.
+	if not s.data.get("fx", {}).is_empty() and (h / 1000) % FX_BOT_ODDS != 0:
+		var plain := from.filter(func(x: SkinDef) -> bool: return x.data.get("fx", {}).is_empty())
+		if not plain.is_empty():
+			s = plain[(h / 10000) % plain.size()]
 	if s.code and not _palette.is_empty():
 		return code_variant(s, _palette[(h / 7) % _palette.size()])
 	return s
@@ -170,9 +181,19 @@ static func _load(n: String) -> SkinDef:
 	s.price = int(d.get("price", 0))
 	s.bot_eligible = bool(d.get("bot_eligible", true))
 	s.strip_widths = float(d.get("strip_widths", 4.0))
+	s.fringe = float(d.get("fringe", 0.0))
+	var st: Dictionary = d.get("stamp", {})
+	if not st.is_empty() and ResourceLoader.exists(dir + str(st.get("atlas", ""))):
+		s.stamp = PackedFloat32Array([float(st.get("cells", 1)), float(st.get("stride", 0.5)), float(st.get("len", 1.0)),
+			float(st.get("across", 1.0)), float(st.get("tail", -1))])
+		for k in st.get("pattern", [0]):
+			s.stamp.append(float(k))
+		# Scale skins (SKIN_STANDARD §3d): tail end width and head size, after a -1 marker.
+		if st.has("taper") or st.has("head"):
+			s.stamp.append_array(PackedFloat32Array([-1.0, float(st.get("taper", 0.5)), float(st.get("head", 1.1))]))
 	var pal: Dictionary = d.get("palette", {})
 	s.glow = Color.html(str(pal.get("glow", pal.get("primary", "#ffffff"))))
-	s.body = load(dir + "body.png")
+	s.body = load(dir + (str(d["stamp"]["atlas"]) if not s.stamp.is_empty() else "body.png"))
 	s.face = load(dir + "face.png")
 	if str(d.get("card", "")) != "":
 		s.card = load(dir + str(d["card"]))
@@ -185,13 +206,38 @@ static func _load(n: String) -> SkinDef:
 		var r: Array = face[key]
 		for k in 6:
 			s.rects[slot * 6 + k] = float(r[k])
-	if str(d.get("mask", "")) != "":
-		s.mask = load(dir + str(d["mask"]))
+	var mask_file := str(d.get("stamp", {}).get("mask", "")) if not s.stamp.is_empty() else str(d.get("mask", ""))
+	if mask_file != "":
+		s.mask = load(dir + mask_file)
 	s.material = make_material(str(d.get("material", "standard")), d.get("material_params", {}), s.mask, s.name)
+	s.material.set_shader_parameter("fringe", s.fringe)
+	if not s.stamp.is_empty():
+		s.material.set_shader_parameter("stamp_body", 1.0)
+	s.material.set_shader_parameter("shadow_tint", shadow_tint(d, not s.stamp.is_empty()))
 	if s.body == null or s.face == null:
 		push_warning("skin %s: textures missing" % n)
 		return null
 	return s
+
+
+## The dark edge tint (SKIN_STANDARD §7c): skin.json "shadow" is "#rrggbb" or {color, strength}; strength 0 turns it
+## off. Stamped skins without one get the primary colour, much darker; strip skins get none.
+static func shadow_tint(d: Dictionary, stamped: bool) -> Color:
+	var sh: Variant = d.get("shadow", null)
+	var strength := 0.85
+	var col: Color
+	if sh is Dictionary:
+		strength = float(sh.get("strength", strength))
+		sh = sh.get("color", null)
+	if sh is String and str(sh).begins_with("#"):
+		col = Color.html(sh)
+	elif stamped:
+		var pal: Dictionary = d.get("palette", {})
+		col = Color.html(str(pal.get("primary", "#404040"))).darkened(0.72)
+	else:
+		return Color(0, 0, 0, 0)
+	col.a = strength
+	return col
 
 
 ## A preset material with a skin's parameters. Unknown presets fall back to standard; unknown parameter names are

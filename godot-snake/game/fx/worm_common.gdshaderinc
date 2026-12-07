@@ -4,7 +4,8 @@
 //   void preset(inout vec3 rgb, inout float a, vec4 m, vec3 N, vec2 uv, vec2 sp) { ... }   (sp = screen pixel)
 //   #include "res://game/fx/worm_fragment.gdshaderinc"
 //
-// Vertex COLOR is data from the native renderer: r = place along the body (0 head .. 1 tail), g = gulp swell,
+// Vertex COLOR is data from the native renderer: r = glow wave (stamped plates, by plate number) on the body and hurt
+// flash on head layers, g = gulp swell,
 // b = kind + seed (body: seed * 0.5, head layers: 0.5 + seed * 0.5), a = fade (ghosts < 1).
 // The optional mask follows the body strip: R emission, G shine/metal, B height, A translucency.
 
@@ -17,6 +18,15 @@ uniform float spec_strength = 0.28;
 uniform float shine_strength = 0.18;
 uniform float shine_speed = 0.35;
 uniform float hue_shift = 0.0;
+// Strip margin past the body edge (spikes, legs), as a share of the body width: set from skin.json, not skin.yaml.
+uniform float fringe = 0.0;
+// Stamped bodies (plates / discs): UV.x is a place in the plate atlas, not along the body, so the sliding sweep is
+// off and the glow wave in COLOR.r runs instead. Set by skin_library.gd.
+uniform float stamp_body = 0.0;
+uniform float glow_wave = 1.0;
+// Dark edge tint (Little Big Snake style): soft, dark, semi-transparent edge pixels take this colour, so every
+// plate gets an outline in the skin's own shade. a = strength (0 = off). Set from skin.json "shadow".
+uniform vec4 shadow_tint = vec4(0.0);
 
 varying vec4 data;
 
@@ -44,7 +54,9 @@ float noise2(vec2 p) {
 vec3 body_normal(vec2 uv) {
 	vec2 g = vec2(dFdx(uv.y), dFdy(uv.y));
 	vec2 n2 = length(g) > 1e-6 ? normalize(g) : vec2(0.0, 1.0);
-	float c = clamp(uv.y * 2.0 - 1.0, -1.0, 1.0);
+	// The cylinder is the body only; spikes in the fringe margin get a fixed tilt instead of a grazing edge light.
+	float c = (uv.y * 2.0 - 1.0) * (1.0 + fringe);
+	c = abs(c) > 1.0 ? sign(c) * 0.8 : c;
 	return normalize(vec3(n2 * c, sqrt(max(0.0, 1.0 - c * c))));
 }
 
@@ -69,6 +81,14 @@ float dissolve(vec2 uv) {
 	if (f > 0.97) return f;
 	float n = noise2(uv * vec2(9.0, 3.0) + worm_seed() * 17.0);
 	return f * smoothstep(n - 0.05, n + 0.15, f * 1.2);
+}
+
+// Dark, see-through edge pixels -> the skin's shadow colour (alpha scaled by its strength).
+void edge_tint(inout vec3 rgb, inout float a) {
+	if (shadow_tint.a > 0.01 && rgb.r + rgb.g + rgb.b < 0.45 && a < 0.99) {
+		rgb = shadow_tint.rgb;
+		a *= shadow_tint.a;
+	}
 }
 
 vec3 hue_rotate(vec3 c, float a) {

@@ -1,4 +1,7 @@
-# Skin Asset Standard (v1)
+# Skin Asset Standard (v2)
+
+v2 (2026-12-07): segment bodies and side fringe (§3b), game-rendered cards (§6). Recipe and reasons:
+`art/PROMPTS_roadmap_assets.md` Part S.
 
 Every skin must meet this standard before it is built. `tools/skin_check.py` will test the measurable rules. When an
 asset fails, it is **flagged and not implemented** until it is fixed or the exception is approved. No skin gets custom
@@ -11,12 +14,14 @@ Architecture context: [ARCHITECTURE.md](ARCHITECTURE.md).
 ```
 art/skins/<skin_id>/
   skin.yaml                 required   title, rarity, price, palette, material, params, trail, signature
-  source/body.png           required   seamless strip, 4:1 to 8:1 (any size; rebuilt to 256 px tall)
+  source/body.png           one of     seamless strip, 4:1 to 8:1 (any size; rebuilt to 256 px tall)
+  source/segment.png        these two  ONE body plate, stacked by the build tool (§3b); preferred for paid skins
+  source/segment_b.png      optional   accent plate, same size as segment.png, used by `segment.pattern`
   source/head_master.png    required   square canvas, the full head with the idle face
   source/v_*.png            own face   edits of the master (see §5): v_no_face, v_no_pupils, v_eyes_closed,
                                        v_eyes_happy, v_eyes_angry, v_eyes_wide, v_eyes_x, v_mouth_open, v_no_<extra>
   source/mask.png           optional   same size as body (R emission, G shine/metal, B height, A translucency)
-  card.png                  required   512 × 512 (shop / skins screen art)
+  card.png                  required   512 × 512 (shop / skins screen art); rendered by the game for v2 skins (§6)
 ```
 
 Build: `python3 tools/skin_build.py <skin_id>` checks everything, auto-fixes what it safely can (seam cross-fade,
@@ -55,6 +60,56 @@ side when the worm heads left.
   at the bottom; ≤ 10% difference). Asymmetric patterns are fine (e.g. a stripe on one side) as long as the **light**
   is symmetric.
 - No head, tail or end caps in the strip.
+
+## 3b. Segment body: `segment.png` (recipe v2, preferred for rare and above)
+
+Image models draw one detailed plate far better than a long seamless strip, so paid skins deliver a single plate and
+the build tool makes the strip.
+
+- Square canvas (1024 × 1024), art facing down like every new skin. The plate's solid body is about 62% of the width
+  and 55% of the height, centred.
+- **Top edge rounded** (the tail side): it lies over the plate behind it. **The bottom 45% is hidden** under the next
+  plate, so it stays plain; gems, crests and other key details go in the upper half.
+- **Fringe:** spikes, legs, fins or tufts may stick out left and right into the transparent margin, at most 60% of
+  the body width past each edge (validator). They do not change collision; the engine draws the strip wider by the
+  measured `fringe` and keeps the cylinder lighting on the body only.
+- `segment_b.png` (optional): the same plate with one accent (gem, crest, glowing core); identical size, outline and
+  lighting.
+- `skin.yaml`: `segment: { pattern: AAAB, overlap: 0.45 }`. The tool stacks 10–20 plates per strip, about 6 body
+  widths long, each plate drawn over the one behind it. The strip is seamless by construction.
+- Same lighting rules as §2; the symmetry check runs on the built strip.
+- Validator: plates cover ≥ 95% of the body rows (raise `overlap` if not), fringe ≤ 60%.
+
+### 3c. Stamped body: `body: stamp` (premium, Little Big Snake style; added 2026-12-07)
+
+With `body: stamp` in `skin.yaml` (needs §3b plates), the engine does not bend a strip: it draws every plate as its
+own rigid quad along the worm, tail first, so plates overlap on the inside of a bend and fan open on the outside,
+and never stretch. The build tool also writes `plates.png` (the plates side by side, 256 px per body width, mipmapped)
+and `plates_mask.png`, and `skin.json` gets `stamp: {atlas, mask, cells, stride, len, across, pattern}`; spacing is the
+plate pitch (`overlap`). The strip `body.png` is still built as a fallback. Skins without `body: stamp` keep the strip
+exactly as before. Each plate breathes slightly in a wave down the body (more while boosting).
+
+Code (plain colour) worms always use stamping: a chain of glossy balls (`WormSim.make_code_ball`), one every 0.32
+body widths (`SkinLibrary.CODE_STAMP`), Worms Zone style.
+
+### 3d. Scale body: `body: scale` (scale skins; added 2026-12-07)
+
+Kit-style discs (`body_0.png`, `body_1.png` ... on a 512 canvas, body circle r 220, facing up) completely covered in
+faceted overlapping scales whose rim pokes out past the circle by up to 25 px. The art job and the principles are in
+`~/Desktop/snake-skin-kit/PROMPTS_SCALE.md`. It is built like `body: disc`, plus:
+
+- **The tail keeps the body's width** (stamp `taper` 1.0) and ends with a round disc. There is no `tail.png`.
+- **The head is the body's size** (stamp `head` 1.0, not 1.1). `head.png` sits on the same 220 px circle and its edge
+  is a ring of plates as rough as the body's rim, never a smooth circle.
+- `eyeballs.png` and the mood eyes already sit on the head's sockets, so they are not shifted forward. `pupil.png` is
+  drawn at the middle of each eye white (found from `eyeballs.png`; kit-v3 discs do the same).
+- **Mouth (from 2026-12-07, every new skin):** `head.png` has no mouth. `head_mouth.png` (closed) and
+  `head_mouth_open.png` (open) are edits of `head.png` with only the mouth added; skin_build keeps what changed in the
+  front of the head as the `mouth_closed` / `mouth_open` layers. Ready layers `mouth.png` / `mouth_open.png` also work.
+  The engine fades the open mouth in on every bite, when scared and when knocked out.
+- `skin.yaml`: `body: scale`, `disc: { stride: 0.32, pattern: [0, 0, 1, 1] }`. `taper` and `head` can be set in `disc:`
+  but the defaults above are the standard.
+- Engine: the stamp array may end with `-1, taper, head` after the pattern; without it, taper is 0.5 and head 1.1.
 
 ## 4. Head: `head_base.png` 512 × 512
 
@@ -105,7 +160,8 @@ variant. An `extra_*` layer = the master minus a variant where that part has bee
 ## 6. Card: `card.png` 512 × 512
 
 The whole worm in an S-curve, centred, on a transparent background. It must use the same art as in game (same colours
-and face).
+and face). For v2 skins the card is rendered by the game from the built skin, with its effect on, so it always
+matches; an AI-drawn card is accepted only for v1 strip skins.
 
 ## 7. `skin.yaml`
 
@@ -127,6 +183,44 @@ signature_params: { count: 5, colour: "#FFE680" }
 ```
 
 Unknown keys, unknown presets or parameters outside a preset's allowed list are validation errors.
+
+### 7b. Effects: `fx:` (premium skins)
+
+Lighting effects drawn by `game/fx_painter.gd` from the shared atlas (`tools/prep_fx.py`, art in `art/fx/source/`).
+A skin only picks modules and colours: no per-skin code.
+
+```yaml
+fx:
+  modules: [arc_bolts, ember_trail, boost_burst, glow_trail]   # any of the modules below
+  color: "#FF2548"         # main light colour
+  core: "#FFD0D8"          # hot centre of bolts and sprites (default white)
+  sprite: ember            # ember_trail / orbit_motes sprite: ember | spark | star | ash | bubble | ice_shard | wisp
+```
+
+| Module | What it draws |
+|---|---|
+| `arc_bolts` | Jagged lightning along the body, re-drawn ~16 times a second |
+| `flame_aura` | Flame tongues licking up from both sides of the body |
+| `ember_trail` | Sprites shed from the body that drift off and fade |
+| `orbit_motes` | Sprites circling the head |
+| `boost_burst` | A flash ring at the head when a boost starts |
+| `glow_trail` | A soft light ribbon over the back half of the body |
+| `body_aura` | A halo of light round the whole worm, head to tail, with a slow pulse (added 2026-12-08; every premium skin) |
+
+Rule: effects show while boosting. Once the worm's score passes `FxPainter.ALWAYS_ON_SCORE` (200,000) they idle at
+40% all the time and go to full while boosting. Full effects only on the player and the 4 nearest effect worms;
+bots wear an effect skin about 1 time in 15.
+
+### 7c. Edge tint and glow wave (stamped bodies; added 2026-12-07)
+
+- `shadow: "#rrggbb"` or `shadow: { color: "#rrggbb", strength: 0.85 }` in skin.yaml. Pixels that are dark
+  (r+g+b < 0.45) **and** semi-transparent take this colour, unlit, alpha × strength (Little Big Snake style). So draw
+  plate and disc outlines as a **soft, see-through dark edge**: an opaque black line is not tinted. `strength: 0` turns
+  it off. Stamped skins without `shadow` get the primary colour darkened 72%; strip skins get none.
+- Stamped bodies get a glow wave by plate number (a band every 24 plates, kept off the first ~10, stronger on boost)
+  instead of the sliding shine sweep, which only works on strips. Code worms have it off.
+- Plate spacing uses the body width without gulp swell and breath, so plates stay put while food passes.
+- Judge every disc and plate at **34 px body width** (`~/Desktop/snake-skin-kit/tools/check_disc.py`).
 
 ## 8. Rarity tiers
 

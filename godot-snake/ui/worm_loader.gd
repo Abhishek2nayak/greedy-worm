@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 		var x: float = g.head - k * g.gap
 		pts.append(Vector2(x, g.y + sin(_t * speed - k * 0.9) * g.r * 0.35))
 	_native.render_preview(_worm.get_canvas_item(), pts, g.r, _skin.body.get_rid(), _skin.strip_widths,
-		_skin.face.get_rid(), _skin.rects, _t, _skin.head.get_rid() if _skin.head else RID())
+		_skin.face.get_rid(), _skin.rects, _t, _skin.head.get_rid() if _skin.head else RID(), _skin.fringe, _skin.stamp)
 	queue_redraw()
 
 

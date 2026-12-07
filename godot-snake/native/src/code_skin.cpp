@@ -1,7 +1,7 @@
 // Code skins: plain-colour worms drawn entirely in code, in any colour (docs/ARCHITECTURE.md §8, "code skins").
 // Classic look: a soft, smooth tube with no outline, big googly eyes side by side near the front, and (v16) a huge
 // goofy grin across the tip: a cheesy row of teeth when closed, a wide-open D with buck teeth and a tongue when eating. They go through the normal skin path (strip mesh + face layers + moods); only the pictures come from here:
-//   make_code_strip(colours)  body strip, 256x64 (one colour = solid, more = a smooth seamless gradient)
+//   make_code_strip(colours)  body strip, 512x128 with segments and shading (more colours = a seamless gradient)
 //   make_code_head(colour)    the head disc for the face's base layer, half resolution (204x204)
 //   make_code_face()          one face atlas shared by every code worm (eyes, mouths, moods) + its slot rects
 // Per colour that is ~0.2 MB, against ~4-6 MB of textures per PNG skin. Canvas conventions as SKIN_STANDARD: 512 head
@@ -219,7 +219,11 @@ const Place PLACES[] = {
 } // namespace
 
 Ref<Image> WormSim::make_code_strip(const PackedColorArray &colors) {
-	const int W = 256, H = 64;
+	// v18: no longer a flat pipe. The strip spans 4 body widths (strip_widths 4.0) at 128 px per width, so a big worm
+	// stays sharp. Across the length: soft segment grooves (RINGS per strip) with a rounded bulge behind each, like an
+	// earthworm; across the width: deeper tube shading, a soft back highlight and a darker rim.
+	const int W = 512, H = 128;
+	const int RINGS = 6;
 	Ref<Image> img = Image::create_empty(W, H, false, Image::FORMAT_RGBA8);
 	int nc = std::max(1, (int)colors.size());
 	for (int x = 0; x < W; x++) {
@@ -234,10 +238,53 @@ Ref<Image> WormSim::make_code_strip(const PackedColorArray &colors) {
 		for (int y = 0; y < H; y++) {
 			float v = ((y + 0.5f) / H) * 2.0f - 1.0f;
 			float e = std::fabs(v);
-			float sheen = std::max(0.0f, 1.0f - std::fabs(v + 0.25f) / 0.5f);
+			// Rings wrap round the tube: toward the sides they bow back, so the body reads as round, not a flat hose.
+			float bow = 0.10f * (1.0f - std::sqrt(std::max(0.0f, 1.0f - v * v)));
+			float ph = std::fmod((x + 0.5f) * RINGS / (float)W + bow + 1.0f, 1.0f);
+			float gd = std::min(ph, 1.0f - ph);
+			float groove = std::exp(-(gd / 0.05f) * (gd / 0.05f));
+			float bulge = std::exp(-((ph - 0.5f) / 0.28f) * ((ph - 0.5f) / 0.28f));
+			float sheen = std::max(0.0f, 1.0f - std::fabs(v + 0.3f) / 0.45f);
 			Color c = tube(base, e, sheen * sheen);
+			float k = 1.0f - 0.16f * e * e * e * e;                        // deeper round falloff to the sides
+			k *= 1.0f - 0.20f * std::clamp((e - 0.86f) / 0.14f, 0.0f, 1.0f); // darker rim reads as an outline
+			k *= 1.0f - 0.17f * groove * (1.0f - 0.5f * e);                 // segment groove
+			k *= 0.95f + 0.05f * bulge;                                     // each segment swells a little
+			c = Color(c.r * k, c.g * k, c.b * k, 1.0f);
+			c = c.lerp(WHITE, (0.06f * bulge + 0.10f * sheen) * sheen);
 			c.a = std::clamp((1.0f - e) * H * 0.5f, 0.0f, 1.0f);
 			img->set_pixel(x, y, c);
+		}
+	}
+	img->generate_mipmaps();
+	return img;
+}
+
+Ref<Image> WormSim::make_code_ball(const Color &color) {
+	// One body ball, +X toward the head. Shaded like the head disc (across the heading, the same tube and sheen) so the
+	// chain and the head read as one worm, plus a darker rim so every ball shows as a crescent over the one behind it.
+	const int S = 128;
+	const float c = S * 0.5f, rad = S * 0.5f - 2.0f;
+	Ref<Image> img = Image::create_empty(S, S, false, Image::FORMAT_RGBA8);
+	for (int j = 0; j < S; j++) {
+		for (int i = 0; i < S; i++) {
+			Px acc;
+			for (int sy = 0; sy < 2; sy++) {
+				for (int sx = 0; sx < 2; sx++) {
+					float x = i + 0.25f + 0.5f * sx, y = j + 0.25f + 0.5f * sy;
+					float rr = len(x - c, y - c) / rad;
+					float v = (y - c) / rad;
+					float e = std::min(1.0f, std::max(std::fabs(v), rr * 0.8f));
+					float sv = std::max(0.0f, 1.0f - std::fabs(v + 0.25f) / 0.5f);
+					Color col = tube(color, e, sv * sv);
+					float k = 1.0f - 0.24f * std::clamp((rr - 0.80f) / 0.20f, 0.0f, 1.0f);
+					col = Color(col.r * k, col.g * k, col.b * k, 1.0f);
+					Px p;
+					p.over(col, std::clamp((rad - len(x - c, y - c)) / AA * 2.0f + 0.5f, 0.0f, 1.0f));
+					acc.add(p, 0.25f);
+				}
+			}
+			img->set_pixel(i, j, acc.color());
 		}
 	}
 	img->generate_mipmaps();

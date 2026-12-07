@@ -10,6 +10,11 @@ var price := 0
 var bot_eligible := true
 var glow := Color.WHITE
 var strip_widths := 4.0
+## Strip margin past the body edge for spikes / legs, as a share of the body width (SKIN_STANDARD §3).
+var fringe := 0.0
+## Stamped body (SKIN_STANDARD §3b): [cells, stride, len, across, tail cell, pattern...]; `body` is then the plate atlas.
+## Empty = the bending strip. Code worms are a chain of balls; premium skins opt in with `body: stamp` in skin.yaml.
+var stamp := PackedFloat32Array()
 var body: Texture2D
 var face: Texture2D
 ## Shared by every worm wearing this skin: its material preset with the skin's params and mask.
