@@ -2,7 +2,224 @@
 
 
 
-## Latest session (2026-12-05): sound mix, golden drop glow, skin picks (uncommitted) — START HERE
+## Latest session (2026-12-08): Kraken Skull + Prism Mirror skins, moving mouths (uncommitted) — START HERE
+
+Skins are made one at a time from `~/Desktop/snake-skin-kit/SKINS_v3.md`. **The user generates every image from my
+prompts; never draw skin art in code** (memory user-generates-art). Check the files and report problems **before**
+building.
+- **Kraken Skull (id 120):** in game and on the phone.
+  - Body = the user's own v3 (tentacle braid in the middle, ribs out to both sides; kit file
+    `sprites/kraken_skull/body_0-v3.png`). Ribs are exactly 100 px apart, so stride 0.227.
+  - The skull is drawn face-on, so the head and eye files in `art/skins/kraken_skull/source/` are the kit files turned
+    180° (fangs lead). The body still faces up.
+  - Open points: the body reads thin at phone size (the braid is about a quarter of the body width); `eyes_x` is dim.
+- **Prism Mirror (id 121):** in game and on the phone (art in `greedy-worm/sprites/prism_mirror/`).
+  - Built from v1 art: 8 small tiles across with thin gaps, which blur into stripes at phone size.
+  - The user said that is the most important problem. SKINS_v3 now asks for version C: 86 px tiles, rows 100 px
+    apart, 14 px dark `#5E6A86` gaps, about 5 across. Test picture: `snake-skin-kit/sprites/prism_mirror_tile_test.png`.
+  - The user will regenerate `body_0`, `head`, `head_mouth` and `head_mouth_open` later.
+- **Moving mouth for kit/scale heads (`skin_build.py` build_kit_head, SKIN_STANDARD §3d):**
+  - `head.png` has no mouth. `head_mouth.png` (closed) and `head_mouth_open.png` (open) are edits of `head.png`.
+  - The tool keeps what changed in the front of the head as the `mouth_closed` / `mouth_open` layers. Ready layers
+    `mouth.png` / `mouth_open.png` also work.
+  - The engine already fades the open mouth in while eating, scared or knocked out.
+  - Every new skin needs both mouth files. Old skins (Kraken, Pink Python, Ember) have none yet.
+- **Rules for future prompts:** draw heads seen from above with the nose at the top; any texture must stay readable at
+  34 px (gaps ≥ 13 px on the 512 canvas; check_disc first).
+- **Done later on 2026-12-08 (user: "one by one, don't break the game"):**
+  1. Aura: new fx module `body_aura` in `fx_painter.gd` (`_aura`, `_aura_cap`).
+     - A halo round the whole worm with round caps at the head and tail, drawn under the worm.
+     - Same rule as the other effects: full while boosting, 40% past 200k.
+     - Added to the 7 premium skins without a glow (kraken, prism, ember, pink python, royal cobra, nebula, circuit eel).
+     - Void Breaker and Thunder Ronin keep their glow_trail.
+  2. Scores now 1,234,567 / 320K / 1.5M / 2.1B (`game/score.gd`; the function names are unchanged).
+     - Test: `tools/tests/score_format.gd`.
+  3. English names: Raja Bagh is now Tiger King, Agni Phoenix is now Blaze Phoenix.
+     - Changed in skin.yaml and the built skin.json only; ids and folders are unchanged.
+     - These were the only Hindi titles in the Skins screen. The old catalog with Hindi names is used only by bots.
+  4. Analytics (Firebase), roadmap phase 0. Code is ready; it does nothing until `app/google-services.json` exists.
+     - `game/analytics.gd`: `Analytics.event(name, params)`. Debug prints need `GREEDY_ANALYTICS=1`.
+     - Events:
+       - `round_start` {mode, floor, skin, power_play}
+       - `round_end` {score, rank, takedowns, seconds, cause, won, revived, ...}
+       - `ad_watched`
+       - `skin_bought`
+       - `purchase_start`
+       - `open_screen` {shop|skins}
+     - Android: `Analytics.kt` and `AndroidServices.logEvent`.
+       - The google-services plugin is applied only when the json exists.
+       - firebase-bom 33.7.0.
+       - On the phone: no crash, and Firebase is inactive (no json yet).
+     - Still to do (user):
+       - a Firebase project for `com.greedyworm.snakebattle` (and `.debug`)
+       - put the json in `app/`
+       - Play Data safety: Analytics, app interactions
+       - add analytics to the privacy policy
+     - Optional: an EEA consent flag.
+  5. Skin prompts batch 2 rewritten (v2) as real snakes:
+     - File: `~/Desktop/snake-skin-kit/SKINS_v3_batch2.md`.
+     - The v1 cartoon version is kept as `_v1_cartoon.md`.
+     - Ids 122–128: Tiki Viper, Leaf Viper, Ruby Dew Viper, Crimson Brute, Street Cobra, Patchwork Viper, Tangerine
+       Python.
+     - Waiting for the user's generated files.
+  - Checks used: `scratchpad/run_tests.sh` pattern (check_scripts, skins_flow, shop_flow, bench_sim).
+    - skins_flow and shop_flow fail before and after (pre-existing).
+  - APK installed.
+- **Agenda status, asked by the user on 2026-12-08:**
+  - Done:
+    - premium effects (fx_painter: boost + 40% idle past 200k)
+    - Wild Garden + Food Truck + insects
+    - Hedge Maze walls
+    - 2 mythic skins + scale skins
+  - Not done:
+    - phase 0 (English names, K/M scores, analytics)
+    - skins on demand (SERVER_PLAN 1–2)
+    - shop relaunch / IAP
+    - effect preview in the Skins screen, remote threshold
+    - daily missions / bounty / cloud save / Season Pass
+    - Shock Breath
+    - **multiplayer: not started** (SERVER_PLAN step 4, planned last)
+
+## Latest session (2026-12-07h): why skins aren't smooth + step 1 engine fixes (uncommitted) — START HERE
+
+- Diagnosis (user asked why skins aren't smooth like LBS): the art is the main cause. Scale discs carry ~30 tiny scales
+  plus a full dark rim, stacked every 0.32 widths: at the real ~34 px body it reads as noise / a stack of coins. The LBS
+  teardown artifact (BcmgxnLZtGgrF4WkpkAj76) shows stride 0.55–0.65 (meaning unverified), one dark-edge tint, glow wave.
+- Engine (SKIN_STANDARD §7c): `shadow` edge tint uniform (`shadow_tint`), glow wave by plate number in vertex COLOR.r
+  (sweep off for stamped bodies via `stamp_body`; code worms `glow_wave` 0), plate spacing from width without gulp/
+  breath (`g_base`), LOD 2 drops every other plate but keeps the pattern count, head flashes red (`Snake::hurt`, COLOR.r on
+  head layers) on a red-zone burn or a shield bounce off the rim / a hedge. Linux lib rebuilt; **Android libs NOT rebuilt**.
+- Kit preview (`~/Desktop/snake-skin-kit/preview.html`): my changes were reverted at the user's request (back to the
+  original). Pink Python + Royal Cobra sprites are still in `sprites/` as `pink_*` / `cobra_*` (unused by the preview).
+- Android libs rebuilt, debug APK installed on ZD222HYLL9 (launched, no errors in logcat).
+- `PROMPTS_SCALE.md` is now v2 (v1 kept as `PROMPTS_SCALE_v1.md`): 9–12 plates ≥110 px, gaps 14–18 px, ball shading
+  darkest at the back edge, soft see-through dark edge, rim bumps ≤10 px (was 25: needs the user's OK), stride 0.45.
+  New `~/Desktop/snake-skin-kit/tools/check_disc.py <folder>` renders the snake at 34 px → `check.png`.
+- **Superseded the same day (user decision, memory scale-skin-v3-seamless):** settings stride 0.23, pattern [0], full
+  width, head = body (Ember Drake: `taper: 1.0, head: 1.0`; disc skins may now set taper/head in skin.yaml; Pink Python
+  and Royal Cobra set to stride 0.23 / [0]). `PROMPTS_SCALE.md` is now **v3**: clean Ember-like scales, no disc
+  outline/rings, side-to-side shading only, scale row height = stride (≈100 px on 512; tested: other heights smear).
+  v2 kept as `PROMPTS_SCALE_v2.md` (not used). check_disc.py defaults stride 0.23, pattern 0. APK reinstalled.
+- Next: user makes Pink Python from v3, then `python3 tools/skin_build.py pink_python`.
+
+## Latest session (2026-12-07g): scale skins Pink Python (118) + Royal Cobra (119), on the phone (uncommitted) — START HERE
+
+- New mode `body: scale` (SKIN_STANDARD §3d): kit discs covered in scales, tail keeps full width, head = body size.
+  The stamp array can end with `-1, taper, head`; `SkinRef.taper_end` / `head_fit` replace the TAPER_END / HEAD_FIT
+  constants per skin (defaults unchanged).
+- `skin_build.py`: `body: scale` = disc + taper 1.0 + head 1.0, eyes not shifted; pupils now go to each eye white's
+  centre for every kit skin (Ember still lands at the old 0.24 / ±0.45).
+- Art: `sprites/pink_python`, `sprites/royal_cobra` (made by the user from `~/Desktop/snake-skin-kit/PROMPTS_SCALE.md`),
+  copied to `art/skins/<id>/source`. Pink Python is the signature skin. Its card.png is a crop of the concept, which
+  has a dirt background: it needs a clean card. Prices are drafts (epic 3000).
+- Not yet: `accessories.gd` still sizes hats by HEAD_FIT 1.1; Tiger Python art not made.
+
+## Latest session (2026-12-07f): stamped bodies, Worms Zone balls + LBS plates (uncommitted) — START HERE
+
+- Three body modes (user decision, see SKIN_STANDARD §3c):
+  - Old PNG skins: the bending strip, unchanged.
+  - Code worms: a chain of glossy balls (`WormSim.make_code_ball`, `SkinLibrary.CODE_STAMP` stride 0.32).
+  - Premium skins with `body: stamp` in skin.yaml: every recipe-v2 plate is its own rigid quad, tail first.
+- Engine: `worm_render.cpp` `build_worm(..., Stamp)` walks the body by arc length, one plate every `stride × local body
+  width`, pattern counted from the head, with a breathing wave (more on boost). `set_skin` and `render_preview` take an
+  optional `stamp` array `[cells, stride, len, across, pattern...]`.
+- `tools/skin_build.py` `build_stamp` writes `plates.png` + `plates_mask.png` and `skin.json.stamp`. Void Breaker and
+  Thunder Ronin now use `body: stamp`.
+- Tide Emperor: asset job for an image agent in `art/skins/tide_emperor/PROMPTS.md` (13 steps). Its skin.yaml still
+  needs writing (use `body: stamp`, pattern AAAB, metal material).
+- LBS teardown doc (user's): https://claude.ai/artifact/BcmgxnLZtGgrF4WkpkAj76. Next ideas from it, in order:
+  - glow wave by part index, plus pupils that grow on boost
+  - part animations in skin.yaml
+  - `ground_dust` / `tail` fx
+  - body-list skins (food chain)
+  - skin pieces from chests with shown odds
+  - water patches, event rounds
+- Android libs rebuilt; the APK was NOT installed (phone disconnected). `tools/tests/v2_shapes.gd` is stale (it
+  references `Game` from a -s script); use round_shot.gd.
+
+## Session (2026-12-07e): lighting effects, rounder code worms, Hedge Maze with deadly walls (uncommitted)
+
+User went to sleep and said "complete what you can". The phone was unplugged before the last install: the APK at
+`app/build/outputs/apk/debug/app-debug.apk` (04:36) has everything below but is NOT on the phone yet. Run
+`./gradlew :app:installDebug`, then push `MAZE` into the debug app's `files/floor.txt` (it holds `GARDEN` now) or
+remove that file and buy the map in Themes.
+- **Effects (roadmap 3.3, phase 1)**: `game/fx_painter.gd`, a GDScript layer (no native change): `under` (glow trail,
+  flame tongues) below the worms, `over` (lightning, shed sprites, orbit motes, boost burst) above. Skins opt in with
+  `fx:` in skin.yaml (SKIN_STANDARD §7b, passed into skin.json by skin_build.py). Rule: on while boosting; past
+  `ALWAYS_ON_SCORE` 200000 idle at 40%; max 5 worms (player + nearest); bots wear an fx skin 1 in 15
+  (`SkinLibrary.FX_BOT_ODDS`). Lightning arcs crackle AROUND the body (user: not on top of the skin). Atlas:
+  `python3 tools/prep_fx.py` (art/fx/source -> assets/fx/fx_atlas.png, greyscale, tinted per skin). Debug:
+  `GREEDY_FX=1` forces full effects. Void Breaker: red arcs + embers; Thunder Ronin: gold arcs + sparks.
+  Not done: effect preview in the Skins screen, the remote-setting threshold.
+- **Code skins ("pipe" worms)**: `make_code_strip` in `native/src/code_skin.cpp` now 512x128 with 6 rounded segment
+  rings per strip that bow round the tube, deeper side shading, darker rim, back highlight. Looked like a flat hose
+  before. Head unchanged.
+- **Hedge Maze (`MAZE`, 2500 coins)**: garden floor/food with deadly hedge walls. Layout data in `game/maze.gd`
+  (3 broken rings, spokes, scattered walls/L-corners/pillars; capsules) -> `WormSim.set_walls` before start. Sim:
+  `Arena::walls`, `wall_gap/in_wall/wall_steer/wall_push`, nose in a wall = death (`lost_to_wall`, game over says
+  "Crashed into a hedge"), shield bounces off, `Pilot::avoid_walls`, creatures/truck/critters steer round, no
+  food/coins/spawns inside. `game/wall_painter.gd` draws the hedge strip along each wall; minimap shows walls; start
+  note "Hedges are deadly!". Probe `tools/tests/maze_probe.gd` (3 sim min): heads inside walls 0; bot deaths 240 open
+  vs ~420 maze, of which only ~24 on walls (the rest are body crashes from tighter traffic).
+- Bench shots (GREEDY_BENCH) show worms across hedges: that is the bench's shield + debug_gather teleport, not a bug.
+- User asked to reverse-engineer Little Big Snake / Worm Hunt skins with REA: declined (their art); ideas come from
+  screenshots and our recipe v2.
+
+## Session (2026-12-07d): first two recipe-v2 skins built (uncommitted)
+
+- `art/skins/void_breaker/skin.yaml` (id 113, lava, emission on the red cracks, extra feathers) and
+  `art/skins/thunder_ronin/skin.yaml` (id 114, lava with gold emission on the bolts, extra crest). Both legendary,
+  price 6000 (draft). Ids 111/112 are the code skins. All SKIN_STANDARD checks pass (segment mode, fringe 44%/40%).
+- Thunder Ronin uses the `_v2` segment plates (rounded top edge, detail in the upper half: matches recipe v2); the
+  first plates are kept in `source_v1/`. Head stays the first master because the eye/mouth variants were made from it.
+- `tools/tests/round_shot.gd`: `LOOK=<id>` now owns the look first, so a paid skin can be worn in a bench round.
+- Debug APK installed. Next (user's ask): plain colour "pipe" code skins look bad when big; a new map with deadly
+  walls/blocked sections inside the arena.
+
+## Session (2026-12-07c): Wild Garden biome + Food Truck + moving insects (uncommitted)
+
+User said "leave skins for now". Built roadmap phase 5. Debug APK installed on the phone (`.debug` app), with
+`files/floor.txt` = GARDEN pushed so it opens on Wild Garden without buying it (user:// floor.txt hook, debug only).
+- Assets: `python3 tools/prep_biome.py wild_garden` (art in `art/biomes/wild_garden/source/`) -> floor via
+  prep_floor.py (`assets/floors/garden/`), food `assets/res/gfood_*.png`, props + hedge `assets/biomes/garden/`,
+  truck `creatures/food_truck/master.png`, `assets/res/icon_truck.png`.
+- Floor `GARDEN` (2000 coins): `game/fx/garden_floor.gdshader` (relief, wind sway, cloud shadows), fireflies
+  particles, hedge wall along the arena edge (`FloorPainter.BORDERS`, `_wall`).
+- Props: `game/prop_painter.gd`, hash-placed, decoration only; low props + shadows under worms (`prop_low`), mushroom
+  caps / leaf canopies over worms (`prop_high`), see-through when the player is under. Still render:
+  `FLOOR=GARDEN OUT=/tmp/x.png X=2000 Y=1000 ZOOM=2.5 godot --path godot-snake -s res://../tools/tests/biome_still.gd`.
+- Food Truck: creature kind TRUCK in sim.cpp (`run_truck`, TRUCK_* in sim.h), every 130-180 s from ~50 s, 28 s, drops
+  DROP food + a coin every 2 s, not deadly, bots trail it. Painter `_truck`, minimap dot, yellow off-screen arrow
+  (`overlay._truck_pointer`), note "FOOD TRUCK!". Uses Cue.ARRIVE: a horn sound would be better (ask user).
+  `round_shot.gd` now takes `CREATURE=4`.
+- Moving insects: `WormSim.set_critters(moves, worth, keep)` before start (`PelletPainter.critters`); `Arena::run_critters`
+  moves FOOD of critter art within 1500 of the player (crawl / hop away / flutter / run); `Pantry.dir`; renderer
+  rotates them (`rquad`). Golden beetle 12x worth, ~1.6% of food. All other floors: off, same rng stream as before.
+- Android libs rebuilt (needs `ANDROID_HOME=$HOME/Android/Sdk` for scons). skins_flow.gd has 2 FAILs that also fail on
+  HEAD (pre-existing).
+- Not done: Food Truck HUD icon unused, floor shop preview still shows generic food, roadmap phase 0 (names, K/M, analytics).
+
+## Session (2026-12-07b): skin recipe v2 built (uncommitted)
+
+- User approved recipe v2 (LBS-level skins) and said: map stays 2D, no real 3D. SKIN_STANDARD is now v2 (§3b).
+- `tools/skin_build.py`: segment mode. `source/segment.png` (+ `segment_b.png`), `skin.yaml: segment: {pattern: AAAB,
+  overlap: 0.45}` -> seamless strip; writes `fringe` to skin.json. Plates stack tail -> head, each over the one behind;
+  the lower 45% of each plate is hidden, so details go in the upper half.
+- Fringe (spikes past the body edge): `set_skin(..., fringe)` / `render_preview(..., fringe)` (default 0), edge width
+  `r * (1 + fringe)` in `build_worm`, shader uniform `fringe` keeps cylinder light on the core. Tested in a bench round
+  with a throwaway skin (removed). **Only the Linux debug lib was rebuilt; Android libs still need a rebuild.**
+- Art in: `void_breaker/source/concept.png` = approved quality bar. `thunder_ronin/source/concept_alt.png` is v1-style
+  (big smooth tubes, no fins, long helmet): asked the user to redo it with the v2 concept prompt.
+
+## Session (2026-12-07): roadmap proposal (no code changed)
+
+- `godot-snake/docs/ROADMAP.md`: verdicts on the user's 8 ideas, phases 0–10, and 7 decisions waiting for the user (§5).
+- `art/PROMPTS_roadmap_assets.md`: full prompts for Void Breaker + Thunder Ronin, concepts for 6 more mythic
+  skins, effect sprites, Wild Garden biome (floor, insect food, Food Truck, props, hedge border), mythic card frame.
+- Key facts found: giant bots sit at 300k–800k score (clashes with a 200k "always-on effects" rule); no analytics in
+  the app; the slim engine has no networking or noise module.
+
+## Session (2026-12-05): sound mix, golden drop glow, skin picks (uncommitted) — START HERE
 
 - **Sound:** `Game.CUE_FILE` = [file, pitch, gain]. "Game over" plays the moment the player dies (music dips), effects sit
   under the music, round music is louder (`MUSIC_VOLUME`). No sound on the results card any more.
