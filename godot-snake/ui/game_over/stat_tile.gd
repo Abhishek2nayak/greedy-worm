@@ -44,7 +44,7 @@ func _draw() -> void:
 	var room := size.x - x - 6.0 * dp
 	var font := Fonts.heavy()
 	var txt: String = _format.call(roundi(_shown))
-	# Shrink long numbers (an Indian-grouped crore) to fit rather than clip.
+	# Shrink long numbers (millions with grouping) to fit rather than clip.
 	var px := roundi(21.0 * dp)
 	while px > 10 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
 		px -= 1

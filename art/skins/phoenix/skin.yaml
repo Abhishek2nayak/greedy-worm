@@ -1,6 +1,6 @@
 # Draft: confirm title, price and rarity. Mask rules may need tuning once the art exists.
 id: 110
-title: "Agni Phoenix"
+title: "Blaze Phoenix"   # was Agni Phoenix (English names, 2026-12-08)
 rarity: legendary
 price: 4000
 free: false
