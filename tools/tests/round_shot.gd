@@ -27,5 +27,6 @@ func _process(d: float) -> bool:
 	if not shots.is_empty() and t >= shots[0]:
 		var out := OS.get_environment("OUT") if OS.get_environment("OUT") != "" else "/tmp/round.png"
 		root.get_texture().get_image().save_png(out.replace(".png", "_%d.png" % (3 - shots.size())))
+		print("texture memory %.1f MB" % (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0))
 		shots.pop_front()
 	return shots.is_empty()

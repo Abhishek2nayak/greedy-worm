@@ -62,6 +62,16 @@ building.
      - Ids 122–128: Tiki Viper, Leaf Viper, Ruby Dew Viper, Crimson Brute, Street Cobra, Patchwork Viper, Tangerine
        Python.
      - Waiting for the user's generated files.
+  6. Skins load only when needed (SERVER_PLAN step 1, agenda item 1):
+     - SkinDef textures and material are lazy getters. `SkinLibrary.load_textures` loads them;
+       `SkinDef.release()` drops them.
+     - `SkinLibrary.prepare_round(player_skin)` runs from WormLayer._init. It picks the round's bot skins
+       (4 plain + 1 fx), loads them and the player's skin, and releases every other art skin.
+     - Bench result: 5 art skins in memory instead of 17. In the busiest shot texture memory went from 560 MB to
+       364 MB.
+     - Debug log: `GREEDY_SKINLOG=1`.
+     - Skins without card.png (circuit_eel, ember_drake, nebula_serpent) still load fully when the Skins screen
+       shows their card, because their card is a live preview.
   - Checks used: `scratchpad/run_tests.sh` pattern (check_scripts, skins_flow, shop_flow, bench_sim).
     - skins_flow and shop_flow fail before and after (pre-existing).
   - APK installed.

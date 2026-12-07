@@ -21,6 +21,9 @@ static var _loaded := false
 const BOT_CODE_SHARE := 50
 ## Bots wear an effect skin (skin.yaml fx:) only about 1 time in this many.
 const FX_BOT_ODDS := 15
+## Art skins the bots of one round share (prepare_round): plain ones and effect ones.
+const ROUND_PLAIN := 4
+const ROUND_FX := 1
 ## Code worms are a chain of overlapping glossy balls (Worms Zone: one disc every ~0.22 body widths).
 const CODE_STAMP := [1.0, 0.32, 1.0, 1.0, -1.0, 0.0]
 static var _palette := PackedColorArray()
@@ -145,7 +148,7 @@ static func for_bot(i: int, rev: int) -> SkinDef:
 	if h % 100 >= BOT_SHARE:
 		return null
 	var code := pool.filter(func(s: SkinDef) -> bool: return s.code)
-	var art := pool.filter(func(s: SkinDef) -> bool: return not s.code)
+	var art := pool.filter(func(s: SkinDef) -> bool: return not s.code and (_round_art.is_empty() or _round_art.has(s)))
 	var use_code := not code.is_empty() and (art.is_empty() or (h / 100) % 100 < BOT_CODE_SHARE)
 	var from: Array = code if use_code else art
 	var s: SkinDef = from[(h / 10000) % from.size()]
@@ -193,10 +196,13 @@ static func _load(n: String) -> SkinDef:
 			s.stamp.append_array(PackedFloat32Array([-1.0, float(st.get("taper", 0.5)), float(st.get("head", 1.1))]))
 	var pal: Dictionary = d.get("palette", {})
 	s.glow = Color.html(str(pal.get("glow", pal.get("primary", "#ffffff"))))
-	s.body = load(dir + (str(d["stamp"]["atlas"]) if not s.stamp.is_empty() else "body.png"))
-	s.face = load(dir + "face.png")
-	if str(d.get("card", "")) != "":
-		s.card = load(dir + str(d["card"]))
+	s.dir = dir
+	s.card_file = str(d.get("card", ""))
+	if not ResourceLoader.exists(dir + _body_file(s)) or not ResourceLoader.exists(dir + "face.png"):
+		push_warning("skin %s: textures missing" % n)
+		return null
+	# Textures load on first use (load_textures), so startup costs only this JSON.
+	s._ready_tex = false
 	s.rects.resize(SLOTS.size() * 6)
 	var face: Dictionary = d.get("face", {})
 	for key in face:
@@ -206,18 +212,28 @@ static func _load(n: String) -> SkinDef:
 		var r: Array = face[key]
 		for k in 6:
 			s.rects[slot * 6 + k] = float(r[k])
-	var mask_file := str(d.get("stamp", {}).get("mask", "")) if not s.stamp.is_empty() else str(d.get("mask", ""))
-	if mask_file != "":
-		s.mask = load(dir + mask_file)
-	s.material = make_material(str(d.get("material", "standard")), d.get("material_params", {}), s.mask, s.name)
-	s.material.set_shader_parameter("fringe", s.fringe)
-	if not s.stamp.is_empty():
-		s.material.set_shader_parameter("stamp_body", 1.0)
-	s.material.set_shader_parameter("shadow_tint", shadow_tint(d, not s.stamp.is_empty()))
-	if s.body == null or s.face == null:
-		push_warning("skin %s: textures missing" % n)
-		return null
 	return s
+
+
+static func _body_file(s: SkinDef) -> String:
+	return str(s.data["stamp"]["atlas"]) if not s.stamp.is_empty() else "body.png"
+
+
+## Loads a PNG skin's textures and builds its material (SkinDef calls this on first use).
+static func load_textures(s: SkinDef) -> void:
+	var d := s.data
+	s.body = load(s.dir + _body_file(s))
+	s.face = load(s.dir + "face.png")
+	var mask_file := str(d.get("stamp", {}).get("mask", "")) if not s.stamp.is_empty() else str(d.get("mask", ""))
+	s.mask = load(s.dir + mask_file) if mask_file != "" else null
+	var m := make_material(str(d.get("material", "standard")), d.get("material_params", {}), s.mask, s.name)
+	m.set_shader_parameter("fringe", s.fringe)
+	if not s.stamp.is_empty():
+		m.set_shader_parameter("stamp_body", 1.0)
+	m.set_shader_parameter("shadow_tint", shadow_tint(d, not s.stamp.is_empty()))
+	s.material = m
+	if s.body == null or s.face == null:
+		push_error("skin %s: textures failed to load" % s.name)
 
 
 ## The dark edge tint (SKIN_STANDARD §7c): skin.json "shadow" is "#rrggbb" or {color, strength}; strength 0 turns it
@@ -274,10 +290,39 @@ static func standard_material() -> ShaderMaterial:
 	return _standard
 
 
-## Every material a round can use, so the renderer can compile them before play starts.
+## Every material a round can use, so the renderer can compile them before play starts: the skins in memory (after
+## prepare_round: the player's skin and the round's bot skins) plus the code-worm and plain materials.
 static func all_materials() -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = [standard_material()]
 	for s in all():
-		if not out.has(s.material):
+		if (s.code or s.loaded()) and s.material and not out.has(s.material):
 			out.append(s.material)
 	return out
+
+
+## Art skins bots may wear in this round's scene; empty = every bot-eligible art skin (before prepare_round).
+static var _round_art: Array[SkinDef] = []
+
+
+## Called as a round's scene starts (no other worm is on screen then). Picks the few art skins the bots wear this time
+## (ROUND_PLAIN plain + ROUND_FX effect skins), loads them and the player's skin now so nothing loads mid-round, and
+## releases every other art skin's textures. Memory then stays about the same however many skins exist.
+static func prepare_round(player_skin: String) -> void:
+	var plain: Array[SkinDef] = []
+	var fx: Array[SkinDef] = []
+	for s in all():
+		if not s.code and s.bot_eligible:
+			(plain if s.data.get("fx", {}).is_empty() else fx).append(s)
+	plain.shuffle()
+	fx.shuffle()
+	_round_art.assign(plain.slice(0, ROUND_PLAIN) + fx.slice(0, ROUND_FX))
+	for s in all():
+		if s.code:
+			continue
+		if s.name == player_skin or _round_art.has(s):
+			s.load_now()
+		else:
+			s.release()
+	if OS.is_debug_build() and OS.get_environment("GREEDY_SKINLOG") != "":
+		print("round skins: player ", player_skin, ", bots ", _round_art.map(func(x: SkinDef) -> String: return x.name),
+			", in memory ", all().filter(func(x: SkinDef) -> bool: return not x.code and x.loaded()).size())

@@ -54,6 +54,8 @@ func _init(s: WormSim, look_for: Callable) -> void:
 		bodies.add_child(it)
 		pool.append(it)
 		rids.append(it.get_canvas_item())
+	# This round's bot skins and the player's skin load now; skins nobody wears leave memory.
+	SkinLibrary.prepare_round(Game.skin_v2)
 	# Code skins in every palette colour, built now instead of mid-round.
 	SkinLibrary.prewarm_code()
 	sim.render_setup(rids, shadow.get_canvas_item(), glow.get_canvas_item(), PlaceholderSkins.soft().get_rid(), PlaceholderSkins.shadow().get_rid())
