@@ -1,0 +1,14 @@
+id: 121
+title: "Prism Mirror"
+rarity: epic
+price: 3000
+facing: up
+palette: { primary: "#9CC9FF", glow: "#FF9AD5" }
+material: standard
+body: scale
+# The 100 px tile repeat over a 440 px body sets the stamp spacing.
+disc: { stride: 0.2272727, pattern: [0] }
+fx:
+  modules: [ember_trail, boost_burst, body_aura]
+  color: "#9CC9FF"
+  sprite: star

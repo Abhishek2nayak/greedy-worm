@@ -1,0 +1,75 @@
+{
+ "id": 117,
+ "name": "nebula_serpent",
+ "title": "Nebula Serpent",
+ "rarity": "rare",
+ "price": 1500,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#7A4CFF",
+  "glow": "#C9B5FF"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {
+  "modules": [
+   "ember_trail",
+   "boost_burst",
+   "body_aura"
+  ],
+  "color": "#C9B5FF",
+  "sprite": "star"
+ },
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 3,
+  "stride": 0.32,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0,
+   0,
+   1
+  ],
+  "tail": 2
+ },
+ "card": "",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   407,
+   407,
+   52,
+   52
+  ],
+  "eyes_open": [
+   409,
+   0,
+   128,
+   309,
+   239,
+   101
+  ],
+  "pupils": [
+   539,
+   0,
+   73,
+   253,
+   266,
+   128
+  ]
+ }
+}

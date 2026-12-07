@@ -1,0 +1,147 @@
+{
+ "id": 113,
+ "name": "void_breaker",
+ "title": "Void Breaker",
+ "rarity": "legendary",
+ "price": 6000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#241926",
+  "secondary": "#AF1536",
+  "glow": "#FF345D"
+ },
+ "material": "lava",
+ "material_params": {
+  "emission_color": "#FF2548",
+  "emission_strength": 1.1
+ },
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [
+  "feathers"
+ ],
+ "fx": {
+  "modules": [
+   "arc_bolts",
+   "ember_trail",
+   "boost_burst",
+   "glow_trail"
+  ],
+  "color": "#FF2548",
+  "core": "#FFD6DE",
+  "sprite": "ember"
+ },
+ "strip_widths": 5.8609,
+ "fringe": 0.4391,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 2,
+  "stride": 0.4884,
+  "len": 1.0072,
+  "across": 1.4391,
+  "pattern": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "mask": "plates_mask.png"
+ },
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   455,
+   391,
+   9,
+   60
+  ],
+  "mouth_open": [
+   457,
+   0,
+   238,
+   362,
+   211,
+   78
+  ],
+  "extra_feathers": [
+   697,
+   0,
+   163,
+   339,
+   11,
+   87
+  ],
+  "eyes_angry": [
+   0,
+   393,
+   184,
+   328,
+   248,
+   89
+  ],
+  "eyes_wide": [
+   186,
+   393,
+   182,
+   324,
+   250,
+   89
+  ],
+  "eyes_x": [
+   370,
+   393,
+   183,
+   324,
+   249,
+   89
+  ],
+  "eyes_open": [
+   555,
+   393,
+   156,
+   321,
+   276,
+   89
+  ],
+  "eyes_closed": [
+   713,
+   393,
+   156,
+   321,
+   276,
+   89
+  ],
+  "eyes_happy": [
+   0,
+   723,
+   156,
+   321,
+   276,
+   89
+  ],
+  "pupils": [
+   158,
+   723,
+   31,
+   180,
+   307,
+   165
+  ],
+  "mouth_closed": [
+   191,
+   723,
+   118,
+   123,
+   331,
+   195
+  ]
+ }
+}

@@ -1,0 +1,115 @@
+{
+ "id": 120,
+ "name": "kraken_skull",
+ "title": "Kraken Skull",
+ "rarity": "epic",
+ "price": 3000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#3B2350",
+  "glow": "#FF5A1F"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {
+  "modules": [
+   "ember_trail",
+   "boost_burst",
+   "body_aura"
+  ],
+  "color": "#FF5A1F",
+  "sprite": "ember"
+ },
+ "shadow": "#1A0E24",
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 1,
+  "stride": 0.227,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0
+  ],
+  "tail": -1,
+  "taper": 1.0,
+  "head": 1.0
+ },
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   404,
+   389,
+   54,
+   61
+  ],
+  "eyes_angry": [
+   406,
+   0,
+   77,
+   227,
+   125,
+   142
+  ],
+  "eyes_open": [
+   485,
+   0,
+   87,
+   226,
+   122,
+   143
+  ],
+  "eyes_wide": [
+   574,
+   0,
+   86,
+   223,
+   123,
+   144
+  ],
+  "eyes_closed": [
+   662,
+   0,
+   19,
+   213,
+   155,
+   149
+  ],
+  "eyes_x": [
+   683,
+   0,
+   69,
+   203,
+   130,
+   153
+  ],
+  "eyes_happy": [
+   754,
+   0,
+   46,
+   197,
+   142,
+   157
+  ],
+  "pupils": [
+   802,
+   0,
+   47,
+   183,
+   143,
+   164
+  ]
+ }
+}

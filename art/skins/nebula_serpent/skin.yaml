@@ -1,0 +1,16 @@
+# Disc skin from snake-skin-kit (Worms Zone style). Draft price: confirm.
+id: 117
+title: "Nebula Serpent"
+rarity: rare
+price: 1500
+free: false
+bot_eligible: true
+facing: up
+palette: { primary: "#7A4CFF", glow: "#C9B5FF" }
+material: standard
+body: disc
+disc: { stride: 0.32, pattern: [0, 0, 1], tail: true }
+fx:
+  modules: [ember_trail, boost_burst, body_aura]
+  color: "#C9B5FF"
+  sprite: star

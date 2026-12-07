@@ -1,0 +1,147 @@
+{
+ "id": 114,
+ "name": "thunder_ronin",
+ "title": "Thunder Ronin",
+ "rarity": "legendary",
+ "price": 6000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#2A1A33",
+  "secondary": "#F2B51C",
+  "glow": "#FFD84A"
+ },
+ "material": "lava",
+ "material_params": {
+  "emission_color": "#FFC21F",
+  "emission_strength": 0.9
+ },
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [
+  "crest"
+ ],
+ "fx": {
+  "modules": [
+   "arc_bolts",
+   "ember_trail",
+   "boost_burst",
+   "glow_trail"
+  ],
+  "color": "#FFB81C",
+  "core": "#FFFBE6",
+  "sprite": "spark"
+ },
+ "strip_widths": 5.9401,
+ "fringe": 0.4027,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 2,
+  "stride": 0.495,
+  "len": 1.02,
+  "across": 1.4027,
+  "pattern": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "mask": "plates_mask.png"
+ },
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   407,
+   420,
+   50,
+   46
+  ],
+  "mouth_open": [
+   409,
+   0,
+   234,
+   374,
+   213,
+   65
+  ],
+  "extra_crest": [
+   645,
+   0,
+   120,
+   335,
+   50,
+   87
+  ],
+  "eyes_open": [
+   767,
+   0,
+   146,
+   255,
+   281,
+   129
+  ],
+  "eyes_happy": [
+   0,
+   422,
+   146,
+   255,
+   281,
+   129
+  ],
+  "eyes_wide": [
+   148,
+   422,
+   146,
+   255,
+   281,
+   129
+  ],
+  "eyes_x": [
+   296,
+   422,
+   146,
+   255,
+   281,
+   129
+  ],
+  "eyes_closed": [
+   444,
+   422,
+   146,
+   254,
+   281,
+   129
+  ],
+  "eyes_angry": [
+   592,
+   422,
+   146,
+   254,
+   281,
+   129
+  ],
+  "pupils": [
+   740,
+   422,
+   35,
+   163,
+   315,
+   174
+  ],
+  "mouth_closed": [
+   777,
+   422,
+   116,
+   123,
+   331,
+   195
+  ]
+ }
+}

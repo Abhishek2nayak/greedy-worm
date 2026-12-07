@@ -1,0 +1,74 @@
+{
+ "id": 116,
+ "name": "circuit_eel",
+ "title": "Circuit Eel",
+ "rarity": "rare",
+ "price": 1500,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#1FB7D6",
+  "glow": "#40E8FF"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {
+  "modules": [
+   "ember_trail",
+   "boost_burst",
+   "body_aura"
+  ],
+  "color": "#40E8FF",
+  "sprite": "spark"
+ },
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 3,
+  "stride": 0.35,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0,
+   1
+  ],
+  "tail": 2
+ },
+ "card": "",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   407,
+   407,
+   52,
+   52
+  ],
+  "eyes_open": [
+   409,
+   0,
+   128,
+   309,
+   239,
+   101
+  ],
+  "pupils": [
+   539,
+   0,
+   74,
+   253,
+   266,
+   128
+  ]
+ }
+}

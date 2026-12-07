@@ -1,0 +1,115 @@
+{
+ "id": 118,
+ "name": "pink_python",
+ "title": "Pink Python",
+ "rarity": "epic",
+ "price": 3000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#FF4FA3",
+  "glow": "#FF8CC6"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {
+  "modules": [
+   "ember_trail",
+   "boost_burst",
+   "body_aura"
+  ],
+  "color": "#FF8CC6",
+  "sprite": "star"
+ },
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 2,
+  "stride": 0.23,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0
+  ],
+  "tail": -1,
+  "taper": 1.0,
+  "head": 1.0
+ },
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   443,
+   437,
+   34,
+   37
+  ],
+  "eyes_open": [
+   445,
+   0,
+   105,
+   267,
+   281,
+   122
+  ],
+  "eyes_closed": [
+   552,
+   0,
+   105,
+   267,
+   281,
+   122
+  ],
+  "eyes_happy": [
+   659,
+   0,
+   105,
+   267,
+   281,
+   122
+  ],
+  "eyes_angry": [
+   766,
+   0,
+   105,
+   267,
+   281,
+   122
+  ],
+  "eyes_wide": [
+   873,
+   0,
+   105,
+   267,
+   281,
+   122
+  ],
+  "eyes_x": [
+   0,
+   439,
+   105,
+   267,
+   281,
+   122
+  ],
+  "pupils": [
+   107,
+   439,
+   63,
+   225,
+   302,
+   143
+  ]
+ }
+}

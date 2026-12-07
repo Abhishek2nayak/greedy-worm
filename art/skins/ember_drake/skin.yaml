@@ -1,0 +1,17 @@
+# Disc skin from snake-skin-kit (Worms Zone style). Draft price: confirm.
+id: 115
+title: "Ember Drake"
+rarity: rare
+price: 1500
+free: false
+bot_eligible: true
+facing: up
+palette: { primary: "#FF6A2B", glow: "#FFB040" }
+material: standard
+body: disc
+# Look approved by the user in the kit preview (2026-12-07): stride 0.23, one disc only, full width, head = body.
+disc: { stride: 0.23, pattern: [0], tail: true, taper: 1.0, head: 1.0 }
+fx:
+  modules: [ember_trail, boost_burst, body_aura]
+  color: "#FFB040"
+  sprite: ember

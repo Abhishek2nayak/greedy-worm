@@ -2,11 +2,20 @@
  "skins": [
   "bulldog",
   "cat",
+  "circuit_eel",
+  "ember_drake",
   "gummy",
+  "kraken_skull",
   "llama",
+  "nebula_serpent",
   "panda",
   "phoenix",
+  "pink_python",
+  "prism_mirror",
   "raja_bagh",
-  "robo"
+  "robo",
+  "royal_cobra",
+  "thunder_ronin",
+  "void_breaker"
  ]
 }
