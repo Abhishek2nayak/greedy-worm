@@ -8,12 +8,15 @@ extends RefCounted
 ## with simple placeholder shapes, so the mechanic can be played now.
 
 const STRIDE := 12 ## WormSim.creatures(): kind, x, y, heading, radius, scared, hits, hide, hurt, phase, speed, life
-enum { PIGGY, SLIME, SLIME_BIT, CRAB }
-const IDS := ["piggy_vault", "crystal_slime", "crystal_slime", "loot_crab"]
-const TITLE := ["Piggy Vault", "Crystal Slime", "Slime Bit", "Loot Crab"]
+enum { PIGGY, SLIME, SLIME_BIT, CRAB, TRUCK }
+const IDS := ["piggy_vault", "crystal_slime", "crystal_slime", "loot_crab", "food_truck"]
+const TITLE := ["Piggy Vault", "Crystal Slime", "Slime Bit", "Loot Crab", "Food Truck"]
 const VARIANTS := ["master", "v_scared", "v_crack1", "v_crack2", "v_hit", "v_hide", "v_open"]
 ## Minimap / placeholder colours.
-const TINT := [Color8(0xFF, 0xC8, 0x2E), Color8(0x3D, 0xE8, 0xE0), Color8(0x3D, 0xE8, 0xE0), Color8(0xFF, 0x7A, 0x2E)]
+const TINT := [Color8(0xFF, 0xC8, 0x2E), Color8(0x3D, 0xE8, 0xE0), Color8(0x3D, 0xE8, 0xE0), Color8(0xFF, 0x7A, 0x2E),
+	Color8(0xFF, 0x4A, 0x3A)]
+## The Food Truck's art is a trimmed top-down picture facing right; its length is this many radii.
+const TRUCK_LENGTH := 2.6
 ## Image size / creature diameter (the creature fills about 70% of its image).
 const ART_FILL := 0.7
 const POP_LIFE := 0.55
@@ -60,6 +63,9 @@ func draw(c: CanvasItem, data: PackedFloat32Array) -> void:
 
 func _creature(c: CanvasItem, kind: int, x: float, y: float, heading: float, r: float, scared: float, hits: int,
 		hide: float, hurt: float, phase: float, speed: float, life: float) -> void:
+	if kind == TRUCK:
+		_truck(c, x, y, heading, r, phase, life)
+		return
 	var moving := clampf(speed / 200.0, 0.0, 1.5)
 	var rot := 0.0
 	var sx := 1.0
@@ -93,6 +99,23 @@ func _creature(c: CanvasItem, kind: int, x: float, y: float, heading: float, r: 
 		c.draw_texture_rect(tex, Rect2(-half, -half, half * 2.0, half * 2.0), false, flash)
 	else:
 		_placeholder(c, kind, r, scared, hits, hide, phase, moving, flash)
+
+
+## The truck turns with the road (its art faces right), bounces a little on the bumps and fades out as it leaves.
+func _truck(c: CanvasItem, x: float, y: float, heading: float, r: float, phase: float, life: float) -> void:
+	var tex: Texture2D = _tex[IDS[TRUCK]].get("master")
+	var a := clampf(life / 1.5, 0.0, 1.0)
+	var w := r * TRUCK_LENGTH
+	var h := w * (tex.get_height() / float(tex.get_width()) if tex else 0.6)
+	c.draw_set_transform(Vector2(x + r * 0.18, y + r * 0.3), heading, Vector2.ONE)
+	c.draw_rect(Rect2(-w * 0.5, -h * 0.5, w, h), Color(0, 0, 0, 0.25 * a))
+	var bounce := 1.0 + 0.025 * sin(phase * 17.0)
+	c.draw_set_transform(Vector2(x, y), heading + sin(phase * 9.0) * 0.02, Vector2(bounce, bounce))
+	if tex:
+		c.draw_texture_rect(tex, Rect2(-w * 0.5, -h * 0.5, w, h), false, Color(1, 1, 1, a))
+	else:
+		c.draw_rect(Rect2(-w * 0.5, -h * 0.5, w, h), Color(TINT[TRUCK], a))
+	c.draw_set_transform(Vector2.ZERO)
 
 
 func _pick(kind: int, scared: float, hits: int, hide: float, hurt: float) -> Texture2D:

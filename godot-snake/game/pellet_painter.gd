@@ -38,10 +38,43 @@ func _init() -> void:
 const THEME_FOODS := {
 	"LAVA": ["food_00", "food_01", "food_02", "food_03", "food_05", "food_06", "food_07", "food_09", "food_15"],
 	"LAGOON": ["food_12", "food_16", "food_17", "food_10", "food_11", "food_13", "food_14", "food_04", "food_08", "food_gummy_bear"],
+	# Wild Garden: berries and seeds, and insects (GARDEN_CRITTERS says which slots walk, hop or fly). Exactly 20, so
+	# every art index keeps its own food.
+	"GARDEN": ["gfood_berry_red", "gfood_berry_blue", "gfood_seed", "gfood_berry_red", "gfood_ladybug", "gfood_berry_blue",
+		"gfood_seed", "gfood_caterpillar", "gfood_berry_red", "gfood_cricket", "gfood_seed", "gfood_berry_blue",
+		"gfood_firefly", "gfood_ladybug", "gfood_berry_red", "gfood_seed", "gfood_berry_blue", "gfood_caterpillar",
+		"gfood_cricket", "gfood_beetle_gold"],
 }
 
 
+## Garden critters, per THEME_FOODS["GARDEN"] slot: how the food moves (0 still, 1 crawl, 2 hop away, 3 flutter,
+## 4 run away), how much more it is worth, and how often it is kept when picked (the golden beetle is rare).
+const CRITTERS := {
+	"GARDEN": {
+		"ladybug": [1, 2.0, 1.0], "caterpillar": [1, 2.5, 1.0], "cricket": [2, 3.0, 1.0],
+		"firefly": [3, 3.0, 1.0], "beetle_gold": [4, 12.0, 0.2],
+	},
+}
+
+
+## [moves, worth, keep] for WormSim.set_critters (empty arrays on floors without critters).
+static func critters(floor_key: String) -> Array:
+	floor_key = FloorPainter.FOOD_FROM.get(floor_key, floor_key)
+	var moves := PackedInt32Array()
+	var worth := PackedFloat32Array()
+	var keep := PackedFloat32Array()
+	if CRITTERS.has(floor_key):
+		var table: Dictionary = CRITTERS[floor_key]
+		for n: String in THEME_FOODS[floor_key]:
+			var row: Array = table.get(n.trim_prefix("gfood_"), [0, 1.0, 1.0])
+			moves.append(row[0])
+			worth.append(row[1])
+			keep.append(row[2])
+	return [moves, worth, keep]
+
+
 func theme(floor_key: String) -> void:
+	floor_key = FloorPainter.FOOD_FROM.get(floor_key, floor_key)
 	var names: Array = THEME_FOODS.get(floor_key, Art.FOODS)
 	foods.clear()
 	for k in Art.FOODS.size():

@@ -2,6 +2,7 @@ class_name Overlay
 extends RefCounted
 ## The in-round HUD and the zone circles on the floor. Port of paint/Overlay.kt; sizes are in 720-high UI units (u).
 
+const WALL_MAP := Color(0.45, 0.85, 0.35, 0.75)
 const WHITE := Color(1, 1, 1)
 const SOFT := Color(1, 1, 1, 0xB3 / 255.0)
 const SUN := Color8(0xFF, 0xC8, 0x3D)
@@ -36,6 +37,10 @@ var last_takedown := -100.0
 var clock := 0.0
 var alarm := 0.0
 var flash := 0.0
+
+
+## Maze walls for the minimap (Maze.walls; empty on open maps).
+var walls := PackedFloat32Array()
 
 
 func _init() -> void:
@@ -150,6 +155,7 @@ func draw(c: CanvasItem, f: Frame, v: WormView, pad: SteerPad, stock: PackedInt3
 	_edge_warning(c, f, v)
 	_zone_warning(c, f, v, u)
 	_red_warning(c, f, v, u)
+	_truck_pointer(c, f, v, u)
 	_score_card(c, f, v, u)
 	if not ad_clean:
 		_top_five(c, f, v, u)
@@ -258,6 +264,13 @@ func _minimap(c: CanvasItem, f: Frame, u: float) -> void:
 	Art.circle(c, cx, cy, r, CARD)
 	c.draw_arc(Vector2(cx, cy), r, 0, TAU, 64, Color8(0xFF, 0x6B, 0x5A, 0x66), 2.0 * u)
 	var k := r / Tune.ARENA_RADIUS
+	for i in range(0, walls.size() - 4, 5):
+		var wa := Vector2(cx + (walls[i] - Tune.CENTER) * k, cy + (walls[i + 1] - Tune.CENTER) * k)
+		var wb := Vector2(cx + (walls[i + 2] - Tune.CENTER) * k, cy + (walls[i + 3] - Tune.CENTER) * k)
+		if wa == wb:
+			Art.circle(c, wa.x, wa.y, 1.6 * u, WALL_MAP)
+		else:
+			c.draw_line(wa, wb, WALL_MAP, 1.6 * u)
 	for e: Array in f.radar:
 		Art.circle(c, cx + (e[0] - Tune.CENTER) * k, cy + (e[1] - Tune.CENTER) * k, maxf(1.5 * u, e[2] * k * 6.0), e[3])
 	if f.leader.x >= 0.0 and not f.leader_is_player:
@@ -275,6 +288,7 @@ func _minimap(c: CanvasItem, f: Frame, u: float) -> void:
 		var kind := int(f.creatures[o])
 		var cp := Vector2(cx + (f.creatures[o + 1] - Tune.CENTER) * k, cy + (f.creatures[o + 2] - Tune.CENTER) * k)
 		var big := kind == CreaturePainter.CRAB
+		big = big or kind == CreaturePainter.TRUCK
 		var cr := (4.5 if big else (2.0 if kind == CreaturePainter.SLIME_BIT else 3.2)) * u + 1.2 * u * sin(clock * 7.0 + j)
 		Art.circle(c, cp.x, cp.y, cr, CreaturePainter.TINT[kind])
 		if big:
@@ -503,6 +517,29 @@ func _arrow(c: CanvasItem, v: WormView, u: float, hx: float, hy: float, radius: 
 	Art.polygon(c, p, WHITE)
 	Art.closed_stroke(c, p, ZONE_RED, 3.0 * u)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## A yellow arrow by the player pointing at the Food Truck while it is off screen.
+func _truck_pointer(c: CanvasItem, f: Frame, v: WormView, u: float) -> void:
+	if not f.player_alive:
+		return
+	for j in f.creatures.size() / CreaturePainter.STRIDE:
+		var o := j * CreaturePainter.STRIDE
+		if int(f.creatures[o]) != CreaturePainter.TRUCK:
+			continue
+		var tx := f.creatures[o + 1]
+		var ty := f.creatures[o + 2]
+		if v.visible(tx, ty, 0.0):
+			return
+		var ang := atan2(ty - f.hy, tx - f.hx)
+		var d := f.radius * v.scale * 2.2 + 70.0 * u
+		c.draw_set_transform(Vector2(v.sx(f.hx) + cos(ang) * d, v.sy(f.hy) + sin(ang) * d), ang, Vector2.ONE)
+		var s := 22.0 * u * (0.9 + 0.1 * sin(clock * 8.0))
+		var p := PackedVector2Array([Vector2(s, 0), Vector2(-s * 0.7, -s * 0.75), Vector2(-s * 0.3, 0), Vector2(-s * 0.7, s * 0.75)])
+		Art.polygon(c, p, Color8(0xFF, 0xD2, 0x3A))
+		Art.closed_stroke(c, p, Color8(0x8A, 0x3A, 0x00), 3.0 * u)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 
 
 func _zone_warning(c: CanvasItem, f: Frame, v: WormView, u: float) -> void:

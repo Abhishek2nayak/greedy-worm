@@ -24,6 +24,10 @@ var creatures := CreaturePainter.new()
 var creature_layer := Node2D.new()
 var _creature_data := PackedFloat32Array()
 var floor_painter: FloorPainter
+## Biome props (Wild Garden): shadows and low props under the worms, tall tops over them. null on plain floors.
+var props: PropPainter
+var prop_low := Node2D.new()
+var prop_high := Node2D.new()
 
 var world := Node2D.new()
 var floor_layer := Node2D.new()
@@ -57,6 +61,11 @@ var _revive_left := 0.0
 var _revive_card: ReviveCard
 var _player := PackedFloat32Array()
 var worm_layer: WormLayer
+## Premium skin lighting effects, under and over the worms.
+var fx: FxPainter
+## Deadly maze walls (Maze maps only).
+var walls: WallPainter
+var wall_layer := Node2D.new()
 var world_vp := SubViewport.new()
 var world_view := TextureRect.new()
 var pellet_world := Node2D.new()
@@ -88,6 +97,7 @@ func _ready() -> void:
 	world_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(world_view)
 	tile_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	rim_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	tile_layer.material = floor_painter.material
 	tile_layer.draw.connect(func() -> void: floor_painter.draw_tile(tile_layer, view))
 	rim_layer.draw.connect(func() -> void:
@@ -97,8 +107,12 @@ func _ready() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	ember_layer.material = add
 	ember_layer.draw.connect(func() -> void: floor_painter.draw_particles(ember_layer, view, Time.get_ticks_msec() / 1000.0))
-	for layer in [floor_layer, tile_layer, rim_layer, ember_layer, pellet_layer, popup_layer]:
+	for layer in [floor_layer, tile_layer, rim_layer, prop_low, ember_layer, pellet_layer, popup_layer]:
 		world.add_child(layer)
+	if FloorPainter.BORDERS.has(Game.floor_key):
+		props = PropPainter.new(FloorPainter.BORDERS[Game.floor_key])
+		prop_low.draw.connect(func() -> void: props.draw_low(prop_low, view))
+		prop_high.draw.connect(func() -> void: props.draw_high(prop_high, view))
 	# Resting pellets: drawn natively in world space (halos, then items), under the flights layer.
 	world.add_child(pellet_world)
 	world.move_child(pellet_world, pellet_layer.get_index())
@@ -108,11 +122,20 @@ func _ready() -> void:
 	pellets.setup_native(sim, pellet_halos.get_canvas_item(), pellet_items.get_canvas_item())
 	world.add_child(creature_layer)
 	creature_layer.draw.connect(func() -> void: creatures.draw(creature_layer, _creature_data))
+	if Maze.has_walls(Game.floor_key):
+		walls = WallPainter.new(Maze.walls(Game.floor_key), FloorPainter.BORDERS.get(Game.floor_key, "garden"))
+		wall_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		wall_layer.draw.connect(func() -> void: walls.draw(wall_layer, view))
+		world.add_child(wall_layer)
 	worm_layer = WormLayer.new(sim, _look)
 	worm_layer.player_skin = Game.skin_v2
 	worm_layer.player_accessory = Game.accessory
+	fx = FxPainter.new(sim)
+	world.add_child(fx.under)
 	world.add_child(worm_layer)
+	world.add_child(fx.over)
 	world.add_child(worm_layer.tags)
+	world.add_child(prop_high)
 	world.move_child(popup_layer, -1)
 	floor_layer.draw.connect(_draw_floor)
 	pellet_layer.draw.connect(func() -> void: pellets.draw(pellet_layer, sim, view, _heads))
@@ -147,12 +170,20 @@ func begin_round() -> void:
 	_banked = 0
 	_revived = false
 	_best = Game.best_length
+	var critters := PelletPainter.critters(Game.floor_key)
+	sim.set_critters(critters[0], critters[1], critters[2])
+	sim.set_walls(Maze.walls(Game.floor_key))
 	sim.start(Game.display_name(), Game.look_id, mode, Aura.NONE, Time.get_ticks_usec(), true, 0.0)
+	Analytics.event("round_start", {"mode": Analytics.mode_name(mode), "floor": Game.floor_key,
+		"skin": Look.by_id(Game.look_id).skin_name, "power_play": Game.power_play})
 	_looks.clear()
 	_last_beep = -1
 	pellets.clear()
 	creatures.clear()
 	overlay.reset()
+	overlay.walls = Maze.walls(Game.floor_key)
+	if Maze.has_walls(Game.floor_key):
+		overlay.note("Hedges are deadly! Don't touch the walls")
 	pad.reset()
 	if Game.power_play:
 		stock = PackedInt32Array([5, 5, 5])
@@ -293,7 +324,7 @@ func _tick(dt: float) -> void:
 		countdown -= dt
 		if countdown <= 0.0 and FileAccess.file_exists("user://creatures.txt"):
 			# Test hook (file only a debuggable build lets you push): every creature at once, right after the countdown.
-			for kind in [CreaturePainter.PIGGY, CreaturePainter.SLIME, CreaturePainter.CRAB]:
+			for kind in [CreaturePainter.PIGGY, CreaturePainter.SLIME, CreaturePainter.CRAB, CreaturePainter.TRUCK]:
 				sim.debug_creature(kind)
 		return
 	if _player[0] > 0.5:
@@ -395,7 +426,11 @@ func _react() -> void:
 					Game.haptic()
 			Feed.Beat.CREATURE_IN:
 				var kind := int(f[o + 6])
-				if kind == CreaturePainter.CRAB:
+				if kind == CreaturePainter.TRUCK:
+					Game.play(Game.Cue.ARRIVE, 0.8)
+					overlay.note("FOOD TRUCK! Follow it for free food")
+					Game.haptic()
+				elif kind == CreaturePainter.CRAB:
 					Game.play(Game.Cue.BOSS, 0.6)
 					overlay.note("LOOT CRAB appeared! The jackpot is on the map")
 					Game.haptic()
@@ -449,6 +484,7 @@ func _render() -> void:
 		var o := j * 8
 		_heads[int(boxes[o])] = Vector2(boxes[o + 1], boxes[o + 2])
 	worm_layer.render(view, _alpha, lead, boss, get_process_delta_time())
+	fx.update(worm_layer, view, get_process_delta_time())
 	perf.worms = worm_layer.drawn()
 	perf.native_us = sim.render_stats()[4]
 	var pt := Time.get_ticks_usec()
@@ -457,9 +493,16 @@ func _render() -> void:
 	_creature_data = sim.creatures(_alpha)
 	creature_layer.transform = pellet_world.transform
 	creature_layer.queue_redraw()
+	if walls:
+		wall_layer.transform = pellet_world.transform
+		wall_layer.queue_redraw()
 	perf.pellets_us = Time.get_ticks_usec() - pt
 	_build_frame(lead_ranking, lead, boss)
 	floor_painter.prepare(view)
+	if props:
+		props.prepare(view, get_process_delta_time())
+		prop_low.queue_redraw()
+		prop_high.queue_redraw()
 	floor_layer.queue_redraw()
 	tile_layer.queue_redraw()
 	rim_layer.queue_redraw()
@@ -640,8 +683,14 @@ func _report() -> void:
 		"won": sim.won(),
 		"lost_to_zone": sim.lost_to_zone(),
 		"lost_to_red": sim.lost_to_red(),
+		"lost_to_wall": sim.lost_to_wall(),
 		"bosses": sim.boss_kills(),
 	}
+	var cause := "survived" if alive else ("zone" if s.lost_to_zone else ("red_zone" if s.lost_to_red else
+		("wall" if s.lost_to_wall else ("worm" if s.caught_by != "" else "other"))))
+	Analytics.event("round_end", {"mode": Analytics.mode_name(mode), "floor": Game.floor_key,
+		"skin": Look.by_id(Game.look_id).skin_name, "score": Score.of(length), "rank": s.rank,
+		"takedowns": s.takedowns, "seconds": s.seconds, "cause": cause, "won": s.won, "revived": _revived})
 	_round_over(s)
 
 

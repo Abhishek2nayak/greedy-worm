@@ -114,6 +114,8 @@ func _build_cause() -> void:
 	elif _s.lost_to_red:
 		name_ = "icon_redzone"
 		text = "Caught in the Red Zone"
+	elif _s.get("lost_to_wall", false):
+		text = "Crashed into a hedge"
 	elif _s.caught_by != "":
 		text = "Caught by %s" % _s.caught_by
 	else:
