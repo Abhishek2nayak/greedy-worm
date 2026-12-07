@@ -35,6 +35,7 @@ var _poll_left := POLL
 
 
 func _ready() -> void:
+	Analytics.event("open_screen", {"screen": "shop"})
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Game.play_music("home")
 	_build()

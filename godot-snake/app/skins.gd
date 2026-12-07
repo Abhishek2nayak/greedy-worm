@@ -36,6 +36,7 @@ var _built := false
 
 
 func _ready() -> void:
+	Analytics.event("open_screen", {"screen": "skins"})
 	var d := UI.dp()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_browsing = Game.look_id

@@ -233,6 +233,7 @@ func buy(look: Look) -> bool:
 	var list := _owned()
 	list.append(look.id)
 	set_str("owned_looks", ",".join(list.map(func(i): return str(i))))
+	Analytics.event("skin_bought", {"skin": look.skin_name if look.skin_name != "" else str(look.id), "price": look.price})
 	return true
 
 
@@ -248,6 +249,9 @@ var floor_key: String:
 	get:
 		# Test hook: GREEDY_FLOOR=<key> forces a floor (e.g. LAVA without buying it).
 		var forced := OS.get_environment("GREEDY_FLOOR")
+		# Phone test hook: a debuggable build reads user://floor.txt (pushed with adb run-as) the same way.
+		if forced == "" and OS.is_debug_build() and FileAccess.file_exists("user://floor.txt"):
+			forced = FileAccess.get_file_as_string("user://floor.txt").strip_edges()
 		if forced != "" and FloorPainter.FLOORS.has(forced):
 			return forced
 		var k := get_str("arena_background", "CLASSIC")
@@ -556,6 +560,7 @@ func watch_ad(kind: String) -> bool:
 	while android.getAdResult() == 0:
 		await get_tree().create_timer(0.15).timeout
 	ad_busy = false
+	Analytics.event("ad_watched", {"kind": kind, "rewarded": android.getAdResult() > 0})
 	return android.getAdResult() > 0
 
 

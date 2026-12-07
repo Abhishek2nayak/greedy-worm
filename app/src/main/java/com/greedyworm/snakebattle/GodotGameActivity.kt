@@ -61,6 +61,14 @@ class AndroidServices(godot: Godot, private val host: GodotGameActivity) : Godot
 
     override fun getPluginName() = "WormAndroid"
 
+    init {
+        Analytics.start(host)
+    }
+
+    // --- Analytics (does nothing when Firebase is not set up) ---
+
+    @UsedByGodot fun logEvent(name: String, params: String) = Analytics.log(name, params)
+
     private fun <T> onUi(block: () -> T): T {
         if (Looper.getMainLooper() == Looper.myLooper()) return block()
         return FutureTask(block).also { host.runOnUiThread(it) }.get()

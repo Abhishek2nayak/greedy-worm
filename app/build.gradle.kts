@@ -5,6 +5,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Firebase (Analytics) is switched on only when app/google-services.json exists (download it from the Firebase console).
+// Without it the build works as before and Analytics.kt does nothing.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Upload key for Play: keystore.properties (git-ignored) holds storeFile, storePassword, keyAlias, keyPassword.
 val signing = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -98,6 +104,9 @@ dependencies {
     implementation("com.google.android.ump:user-messaging-platform:3.2.0")
     // In-app purchases for the shop (store/PlayStore.kt).
     implementation("com.android.billingclient:billing:8.0.0")
+    // Game events (Analytics.kt); inactive until app/google-services.json is added.
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-analytics")
     testImplementation("junit:junit:4.13.2")
 }
 

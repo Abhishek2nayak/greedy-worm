@@ -32,6 +32,7 @@ static func listing() -> Dictionary:
 ## Starts a purchase. Returns true when it was settled on the spot (desktop test grant); on Android the result arrives
 ## later through the shared prefs, so false means "ask again after the player returns".
 static func buy(id: String) -> bool:
+	Analytics.event("purchase_start", {"product": id})
 	if Game.android:
 		Game.android.buy(id)
 		return false
