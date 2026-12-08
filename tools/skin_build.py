@@ -206,7 +206,11 @@ def build_disc(src, disc, out, check):
         note("FLAG", "disc pattern", f"pattern uses a disc that doesn't exist ({len(bodies)} found)")
         return None
     stride = float(disc.get("stride", 0.32))
-    note("PASS" if 0.2 <= stride <= 0.45 else "FLAG", "disc stride", f"{stride} body widths (0.23 = kit preview look)")
+    if disc.get("beads"):
+        # Worm category (bead chains, WORMS_hilarious.md): each bead's picture must show, so beads sit further apart.
+        note("PASS" if 0.45 <= stride <= 0.75 else "FLAG", "bead stride", f"{stride} body widths (0.55-0.65 shows each bead's picture)")
+    else:
+        note("PASS" if 0.2 <= stride <= 0.45 else "FLAG", "disc stride", f"{stride} body widths (0.23 = kit preview look)")
     if not check:
         atlas.save(out / "plates.png")
         imp = out / "plates.png.import"
@@ -600,6 +604,7 @@ def main():
         out.mkdir(parents=True, exist_ok=True)
     if meta.get("body") in ("disc", "scale"):
         disc = dict(meta.get("disc") or {})
+        disc["beads"] = meta.get("category") == "worm"
         body = build_disc(src, disc, out, check)
         if body and meta.get("body") == "scale":
             # Scale skins (SKIN_STANDARD §3d): the tail keeps the body's width and the head is the body's size.
@@ -641,6 +646,7 @@ def main():
         note("PASS", "card", f"{im.width}x{im.height} (any aspect; fitted within 512)")
     data = {
         "id": meta["id"], "name": name, "title": meta.get("title", name), "rarity": meta.get("rarity", "common"),
+        "category": meta.get("category", "snake"),
         "price": meta.get("price", 0), "free": bool(meta.get("free", False)), "starter": bool(meta.get("starter", False)), "bot_eligible": bool(meta.get("bot_eligible", True)),
         "palette": meta.get("palette", {}), "material": meta.get("material", "standard"),
         "material_params": meta.get("material_params", {}), "trail": meta.get("trail", ""),
