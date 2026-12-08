@@ -82,6 +82,7 @@ static func _load_code_skins() -> void:
 		s.name = str(e.get("name", ""))
 		s.title = str(e.get("title", s.name))
 		s.rarity = str(e.get("rarity", "common"))
+		s.category = str(e.get("category", "worm"))
 		s.price = int(e.get("price", 0))
 		s.bot_eligible = bool(e.get("bot_eligible", true))
 		s.color = Color.html(str(e.get("color", "#ffffff")))
@@ -181,6 +182,7 @@ static func _load(n: String) -> SkinDef:
 	s.name = n
 	s.title = str(d.get("title", n))
 	s.rarity = str(d.get("rarity", "common"))
+	s.category = str(d.get("category", "snake"))
 	s.price = int(d.get("price", 0))
 	s.bot_eligible = bool(d.get("bot_eligible", true))
 	s.strip_widths = float(d.get("strip_widths", 4.0))

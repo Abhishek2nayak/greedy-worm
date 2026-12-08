@@ -1,5 +1,5 @@
 extends Control
-## Skins: Explore (Featured / Free / All), My Skins, Accessories, Backgrounds and Free coins, with a detail panel to buy and equip.
+## Skins: Explore (Featured / Snakes / Worms / Free / All), My Skins, Accessories, Backgrounds and Free coins, with a detail panel to buy and equip.
 ## Port of SkinsActivity.kt.
 ##
 ## Opens on `Game.get_meta("skins_tab")` when a screen set it (the tab numbers are the Kotlin constants below).
@@ -11,7 +11,7 @@ const TAB_MINE := 1
 const TAB_FREE := 3
 const TAB_BACKGROUNDS := 4
 const TAB_ACCESSORIES := 5
-const FILTERS := ["Featured", "Free", "All"]
+const FILTERS := ["Featured", "Snakes", "Worms", "Free", "All"]
 ## Rail order and icons: [tab, label, icon drawable].
 const RAIL := [[TAB_EXPLORE, "Explore", "pic_chest"], [TAB_MINE, "My Skins", "icon_tshirt"],
 	[TAB_ACCESSORIES, "Accessories", "icon_accessories"], [TAB_BACKGROUNDS, "Backgrounds", "icon_themes"], [TAB_FREE, "Free", "icon_watch_ad"]]
@@ -276,7 +276,13 @@ func _set_filter(i: int) -> void:
 			var featured := Look.shop()
 			featured.sort_custom(func(a: Look, b: Look) -> bool: return a.rarity() > b.rarity() or (a.rarity() == b.rarity() and a.price > b.price))
 			cards = featured.map(func(l: Look) -> SkinCard: return _explore_cards[l.id])
-		1:
+		# Snakes / Worms: one category, priciest first.
+		1, 2:
+			var cat := "snake" if i == 1 else "worm"
+			var looks := Look.shop().filter(func(l: Look) -> bool: return l.category == cat)
+			looks.sort_custom(func(a: Look, b: Look) -> bool: return a.price > b.price)
+			cards = looks.map(func(l: Look) -> SkinCard: return _explore_cards[l.id])
+		3:
 			var looks := Look.shop().filter(func(l: Look) -> bool: return l.price == 0)
 			cards = looks.map(func(l: Look) -> SkinCard: return _explore_cards[l.id])
 		_:

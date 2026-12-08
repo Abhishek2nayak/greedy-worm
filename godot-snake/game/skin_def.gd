@@ -6,6 +6,8 @@ var id := 0
 var name := ""
 var title := ""
 var rarity := "common"
+## "snake" or "worm" (skin.json `category`; code skins are plain-ball worms). The Skins screen groups by it.
+var category := "snake"
 var price := 0
 var bot_eligible := true
 var glow := Color.WHITE
