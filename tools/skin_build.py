@@ -610,6 +610,9 @@ def main():
             # Scale skins (SKIN_STANDARD §3d): the tail keeps the body's width and the head is the body's size.
             body["stamp"]["taper"] = float(disc.get("taper", 1.0))
             body["stamp"]["head"] = float(disc.get("head", 1.0))
+            if disc.get("beads"):
+                # Worms breathe like Worms Zone (plate size 0.95..1.03 down the chain); snakes keep 0.02 so scales stay put.
+                body["stamp"]["breath"] = float(disc.get("breath", 0.04))
         elif body:
             # Disc skins may set them too (kit preview look: taper 1.0, head 1.0); left out = renderer defaults.
             for k in ("taper", "head"):

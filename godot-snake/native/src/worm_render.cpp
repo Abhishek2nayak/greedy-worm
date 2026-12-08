@@ -301,6 +301,7 @@ void WormSim::read_stamp(SkinRef &s, const PackedFloat32Array &a) {
 	s.stamp_plen = 0;
 	s.taper_end = TAPER_END;
 	s.head_fit = HEAD_FIT;
+	s.breath = 0.02f;
 	if (a.size() < 4 || a[0] < 1.0f) return;
 	s.stamp_cells = std::clamp((int)a[0], 1, 16);
 	s.stamp_stride = std::clamp((float)a[1], 0.1f, 2.0f);
@@ -313,6 +314,7 @@ void WormSim::read_stamp(SkinRef &s, const PackedFloat32Array &a) {
 	if (k < a.size() && a[k] < 0.0f) {
 		if (k + 1 < a.size()) s.taper_end = std::clamp((float)a[k + 1], 0.2f, 1.0f);
 		if (k + 2 < a.size()) s.head_fit = std::clamp((float)a[k + 2], 0.8f, 1.4f);
+		if (k + 3 < a.size()) s.breath = std::clamp((float)a[k + 3], 0.0f, 0.08f);
 	}
 }
 
@@ -364,6 +366,7 @@ struct Stamp {
 	float stride = 0.5f, len = 1.0f, across = 1.0f;
 	const int *pattern = nullptr;
 	int plen = 0;
+	float breath = 0.02f;
 	int tail = -1;
 	float taper_end = TAPER_END;
 };
@@ -473,7 +476,7 @@ void build_worm(int n, float r, float strip_widths, float fringe, float scale, c
 			if (st.tail >= 0 && q == (int)g_parts.size() - 1 && q > 0) cell = st.tail;
 			cell = std::clamp(cell, 0, st.cells - 1);
 			float wave = std::sin(time * 5.5f - q * (PI_F / 8.0f) + seed * 6.0f);
-			float pulse = lod < 2 ? 1.0f + 0.02f * wave + 0.06f * boost * (0.5f + 0.5f * wave) : 1.0f;
+			float pulse = lod < 2 ? 1.0f + st.breath * wave + 0.06f * boost * (0.5f + 0.5f * wave) : 1.0f;
 			float L = st.len * 2.0f * pt.rad * pulse, A = st.across * 2.0f * pt.rad * pulse;
 			float u0 = (float)cell / st.cells, u1 = (float)(cell + 1) / st.cells;
 			float ramp = std::min(1.0f, (q + 1) * 0.1f);
@@ -716,6 +719,7 @@ PackedFloat32Array WormSim::render(float cx, float cy, float scale, float sw, fl
 		st.across = skin->stamp_across;
 		st.pattern = skin->stamp_pattern;
 		st.plen = skin->stamp_plen;
+		st.breath = skin->breath;
 		st.tail = skin->stamp_tail;
 		st.taper_end = skin->taper_end;
 		build_worm(n, r, skin->strip_widths, skin->fringe, pscale, gulps, gulp_count, swell, seed, fade, d.lod, d.ghost < 0 && d.rpx >= 4.0f, glow_amt, glow_col, time, st);
@@ -864,6 +868,7 @@ void WormSim::render_preview(const RID &item, const PackedVector2Array &pts, flo
 	st.across = ps.stamp_across;
 	st.pattern = ps.stamp_pattern;
 	st.plen = ps.stamp_plen;
+	st.breath = ps.breath;
 	st.tail = ps.stamp_tail;
 	st.taper_end = ps.taper_end;
 	build_worm(n, r, strip_widths, std::clamp(fringe, 0.0f, 0.6f), 1.0f, nullptr, 0, 1.0f, 0.37f, 1.0f, 0, false, 0.0f, Color(), time, st);

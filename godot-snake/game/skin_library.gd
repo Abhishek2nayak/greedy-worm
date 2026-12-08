@@ -194,8 +194,9 @@ static func _load(n: String) -> SkinDef:
 		for k in st.get("pattern", [0]):
 			s.stamp.append(float(k))
 		# Scale skins (SKIN_STANDARD §3d): tail end width and head size, after a -1 marker.
-		if st.has("taper") or st.has("head"):
-			s.stamp.append_array(PackedFloat32Array([-1.0, float(st.get("taper", 0.5)), float(st.get("head", 1.1))]))
+		if st.has("taper") or st.has("head") or st.has("breath"):
+			s.stamp.append_array(PackedFloat32Array([-1.0, float(st.get("taper", 0.5)), float(st.get("head", 1.1)),
+				float(st.get("breath", 0.02))]))
 	var pal: Dictionary = d.get("palette", {})
 	s.glow = Color.html(str(pal.get("glow", pal.get("primary", "#ffffff"))))
 	s.dir = dir

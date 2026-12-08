@@ -167,8 +167,9 @@ private:
 		int stamp_tail = -1;                     // atlas cell for the last part (-1: none)
 		float taper_end = 0.5f;                  // tail end width / body width (1: no thinning)
 		float head_fit = 1.1f;                   // head disc diameter / body width
+		float breath = 0.02f;                    // plate size wave down the chain (worms: 0.04, Worms Zone 0.95..1.03)
 	};
-	// stamp: [cells, stride, len, across, tail cell (-1 none), pattern..., (-1, tail end width, head size)] (empty = strip).
+	// stamp: [cells, stride, len, across, tail cell (-1 none), pattern..., (-1, tail end width, head size, breath)] (empty = strip).
 	static void read_stamp(SkinRef &s, const PackedFloat32Array &a);
 	struct Visual {
 		std::vector<float> px, py;
