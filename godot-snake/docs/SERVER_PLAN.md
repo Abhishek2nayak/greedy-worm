@@ -70,6 +70,13 @@ skins/vetaal/1/skin.json  body.webp  face.webp  mask.webp  card.webp
   `.pck` can carry scripts. Shaders stay in the app too, so a new skin picks one of the existing materials.
 - `enabled: false` hides a skin for new buyers; owners keep it.
 - `min_app` hides skins that need a newer app.
+- Optional per skin (added 2026-12-08, after studying how a big snake .io game ships skins):
+  - `starts` / `ends` (ISO dates): an event skin shows only in that window, and owners keep it.
+  - `sale_price`: a sale with no app update.
+- The skin format is fixed by the app: a new skin may only use fields and materials the installed renderer knows.
+  - A new renderer feature ships in an app update first, then the content that uses it, gated by `min_app`.
+  - The same pattern is used by big Unity snake games: CDN manifest + hashes, recipes and atlases as data, code only
+    through store updates.
 
 **Adding a skin becomes:** build it, run `tools/publish_skin.py vetaal` (to be written), done. No app update.
 
