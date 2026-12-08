@@ -325,4 +325,4 @@ static func prepare_round(player_skin: String) -> void:
 			s.release()
 	if OS.is_debug_build() and OS.get_environment("GREEDY_SKINLOG") != "":
 		print("round skins: player ", player_skin, ", bots ", _round_art.map(func(x: SkinDef) -> String: return x.name),
-			", in memory ", all().filter(func(x: SkinDef) -> bool: return not x.code and x.loaded()).size())
+			", in memory ", all().filter(func(x: SkinDef) -> bool: return not x.code and x.loaded()).map(func(x: SkinDef) -> String: return x.name))
