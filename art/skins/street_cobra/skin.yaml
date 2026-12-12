@@ -1,0 +1,13 @@
+# Draft for review. The 92.75 px repeat uses the 440 px body guide.
+id: 126
+title: Street Cobra
+rarity: epic
+facing: up
+palette: { primary: "#1FA79A", glow: "#2FE0C8" }
+material: standard
+body: scale
+disc: { stride: 0.21079545, pattern: [0] }
+category: snake
+price: 3000
+free: false
+bot_eligible: true

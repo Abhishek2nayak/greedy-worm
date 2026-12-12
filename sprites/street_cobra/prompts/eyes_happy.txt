@@ -1,0 +1,1 @@
+Use case: precise-object-edit. Edit the two neutral eyes for Street Cobra, original canvas and exactly the same XY registration. Only two isolated eye parts with centers (164,191) and (347,191), each about 84px wide. Transparent square 512 PNG exactly in existing placement. No other objects or speckles. Close happily with thin upward arcing ∩ ∩ seams in teal scale lids.

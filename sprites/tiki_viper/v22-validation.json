@@ -1,0 +1,93 @@
+{
+  "status": "body_preview_awaiting_approval",
+  "generator": "built-in image_gen",
+  "assets": {
+    "body-v22-draft-1.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alpha_bounds": [
+        7,
+        9,
+        502,
+        507
+      ],
+      "visible_bounds_alpha_gt_128": [
+        12,
+        12,
+        500,
+        505
+      ]
+    },
+    "body-v22-draft-2.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alpha_bounds": [
+        0,
+        8,
+        504,
+        503
+      ],
+      "visible_bounds_alpha_gt_128": [
+        17,
+        19,
+        494,
+        497
+      ]
+    },
+    "pupil-v22-draft.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "alpha_bounds": [
+        191,
+        213,
+        388,
+        358
+      ],
+      "visible_bounds_alpha_gt_128": [
+        251,
+        231,
+        261,
+        281
+      ]
+    }
+  },
+  "body_checks": {
+    "identical_100px_rows": false,
+    "whole_scale_perimeter": "visually improved in both drafts",
+    "stray_alpha_pixels": true,
+    "best_measured_pitch_draft_2_px": 99,
+    "mean_absolute_rgb_difference_at_100px": 5.35,
+    "comparison_region": [
+      185,
+      170,
+      330,
+      310
+    ]
+  },
+  "pending": "User approval of Tiki Viper body preview before building. Remaining sprites and skins are pending.",
+  "body_review": {
+    "source": "body-v22-draft-2.png",
+    "processed": "body_0_aligned.png",
+    "measured_period_px": 99.5,
+    "measurement": "Best fractional vertical offset across x=80..431 and y=142..335, comparing smoothed RGB and vertical gradients. Inner row-pair fits ranged from 98.25 to 99.75 px.",
+    "body_guide_px": 440,
+    "stride": 0.22613636,
+    "retiled": false,
+    "removed_detached_pixels": 221,
+    "removed_maximum_alpha": 1,
+    "connected_body_pixels_changed": 0,
+    "canvas_edge_has_nonzero_alpha": false,
+    "preview_body_width_px": 34,
+    "preview": "check-disc-34px.png",
+    "comparison": "body-before-after.png"
+  }
+}

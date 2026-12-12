@@ -1,0 +1,9 @@
+# Draft for the body preview. The measured 99.5 px repeat uses the 440 px body guide.
+id: 122
+title: Tiki Viper
+rarity: epic
+facing: up
+palette: { primary: "#F2902A", glow: "#FF8A2C" }
+material: standard
+body: scale
+disc: { stride: 0.22613636, pattern: [0] }

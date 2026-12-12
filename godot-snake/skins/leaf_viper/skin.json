@@ -1,0 +1,124 @@
+{
+ "id": 123,
+ "name": "leaf_viper",
+ "title": "Leaf Viper",
+ "rarity": "rare",
+ "category": "snake",
+ "price": 1500,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#8CCB4A",
+  "glow": "#B8E86A"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {},
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 1,
+  "stride": 0.22386364,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0
+  ],
+  "tail": -1,
+  "taper": 1.0,
+  "head": 1.0
+ },
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   443,
+   440,
+   33,
+   36
+  ],
+  "mouth_closed": [
+   445,
+   0,
+   163,
+   415,
+   314,
+   48
+  ],
+  "mouth_open": [
+   610,
+   0,
+   171,
+   415,
+   314,
+   48
+  ],
+  "eyes_angry": [
+   783,
+   0,
+   80,
+   326,
+   279,
+   92
+  ],
+  "eyes_wide": [
+   865,
+   0,
+   87,
+   289,
+   276,
+   109
+  ],
+  "eyes_open": [
+   0,
+   442,
+   83,
+   288,
+   278,
+   111
+  ],
+  "eyes_happy": [
+   85,
+   442,
+   77,
+   285,
+   280,
+   112
+  ],
+  "eyes_x": [
+   164,
+   442,
+   82,
+   285,
+   278,
+   113
+  ],
+  "eyes_closed": [
+   248,
+   442,
+   80,
+   284,
+   279,
+   113
+  ],
+  "pupils": [
+   330,
+   442,
+   39,
+   245,
+   300,
+   132
+  ]
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "id": 124,
+ "name": "ruby_viper",
+ "title": "Ruby Dew Viper",
+ "rarity": "epic",
+ "category": "snake",
+ "price": 3000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#B0122A",
+  "glow": "#FF3050"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {},
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 1,
+  "stride": 0.22386364,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0
+  ],
+  "tail": -1,
+  "taper": 1.0,
+  "head": 1.0
+ },
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   434,
+   431,
+   34,
+   40
+  ],
+  "mouth_open": [
+   436,
+   0,
+   171,
+   402,
+   314,
+   54
+  ],
+  "mouth_closed": [
+   609,
+   0,
+   158,
+   401,
+   314,
+   55
+  ],
+  "eyes_angry": [
+   769,
+   0,
+   83,
+   321,
+   262,
+   95
+  ],
+  "eyes_wide": [
+   854,
+   0,
+   100,
+   287,
+   259,
+   112
+  ],
+  "eyes_closed": [
+   0,
+   433,
+   97,
+   283,
+   261,
+   113
+  ],
+  "eyes_x": [
+   99,
+   433,
+   97,
+   283,
+   261,
+   113
+  ],
+  "eyes_happy": [
+   198,
+   433,
+   95,
+   282,
+   262,
+   114
+  ],
+  "eyes_open": [
+   295,
+   433,
+   96,
+   281,
+   262,
+   114
+  ],
+  "pupils": [
+   393,
+   433,
+   54,
+   199,
+   282,
+   155
+  ]
+ }
+}

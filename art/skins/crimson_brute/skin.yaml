@@ -1,0 +1,13 @@
+# Draft for review. The 101.5 px repeat uses the 440 px body guide.
+id: 125
+title: Crimson Brute
+rarity: legendary
+facing: up
+palette: { primary: "#D8232E", glow: "#FF2A2A" }
+material: standard
+body: scale
+disc: { stride: 0.23068182, pattern: [0] }
+category: snake
+price: 4000
+free: false
+bot_eligible: true

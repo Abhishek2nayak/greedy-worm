@@ -1,0 +1,5 @@
+FLAG     bead stride: 0.25 body widths (0.55-0.65 shows each bead's picture)
+PASS     discs: 2 disc(s), pattern [0, 1]
+FLAG     kit face: 1 layers; missing eyes_open, eyes_closed, eyes_happy, eyes_angry, eyes_wide, eyes_x, pupils (engine falls back)
+PASS     face atlas: 1024x512, 1 layers
+MISSING  card.png: shop/skins screen art

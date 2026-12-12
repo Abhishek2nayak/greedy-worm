@@ -1,0 +1,1 @@
+One small round glossy black reptile pupil with a single tiny white glint, centered exactly on a 512×512 transparent game sprite. Target visible diameter 34 px (6.64% of canvas). Nothing else, no iris, eye, scales, shadow, or stray pixels.

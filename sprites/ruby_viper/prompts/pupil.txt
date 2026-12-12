@@ -1,0 +1,1 @@
+One small black vertical slit snake pupil with subtly softened edges, tapered ends, 16 px wide and 56 px tall centered on a 512×512 transparent sprite. Exact final pupil width 3.125% and height 10.94% of frame. Nothing else, no iris, eye, highlights, decoration, text, or shadow.
