@@ -1,0 +1,3 @@
+[submodule "godot-snake/native/godot-cpp"]
+	path = godot-snake/native/godot-cpp
+	url = https://github.com/godotengine/godot-cpp.git

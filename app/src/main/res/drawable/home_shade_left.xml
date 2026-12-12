@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Darkens the left third of the lobby art so the profile and stats read clearly. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#E6000000" android:centerX="0.6" android:centerColor="#B3000000" android:endColor="#00000000" />
+</shape>

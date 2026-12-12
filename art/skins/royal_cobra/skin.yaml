@@ -1,0 +1,17 @@
+# Scale skin (SKIN_STANDARD §3d). Draft price: confirm.
+id: 119
+title: "Royal Cobra"
+rarity: epic
+price: 3000
+free: false
+bot_eligible: true
+facing: up
+palette: { primary: "#1D3FA6", glow: "#F2C230" }
+material: standard
+body: scale
+# Kit preview look approved by the user (2026-12-07): stride 0.23, one disc. Bands come back with pattern [0, 0, 0, 1].
+disc: { stride: 0.23, pattern: [0] }
+fx:
+  modules: [ember_trail, boost_burst, body_aura]
+  color: "#F2C230"
+  sprite: spark

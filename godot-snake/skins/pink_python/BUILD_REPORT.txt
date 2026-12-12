@@ -1,0 +1,6 @@
+PASS     disc stride: 0.23 body widths (0.23 = kit preview look)
+PASS     discs: 2 disc(s), pattern [0]
+PASS     pupils: placed at the eye centres (-0.41, 0.39), (+0.40, 0.39)
+PASS     kit face: 8 layers
+PASS     face atlas: 1024x1024, 8 layers
+PASS     card: 224x479 (any aspect; fitted within 512)

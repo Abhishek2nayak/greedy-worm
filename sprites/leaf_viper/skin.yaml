@@ -1,0 +1,9 @@
+# Draft for review. The 98.5 px repeat uses the 440 px body guide.
+id: 123
+title: Leaf Viper
+rarity: rare
+facing: up
+palette: { primary: "#8CCB4A", glow: "#B8E86A" }
+material: standard
+body: scale
+disc: { stride: 0.22386364, pattern: [0] }

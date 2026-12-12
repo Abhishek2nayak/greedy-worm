@@ -1,0 +1,11 @@
+{
+  "name": "Arrow Rush",
+  "rarity": "epic",
+  "unlock": { "type": "paid", "value": 0 },
+  "bodyColors": ["#22e39a", "#0f9f78"],
+  "bodyPattern": "fade",
+  "motifColor": "#ffffff",
+  "motifGlow": false,
+  "edgeColor": "#e8f4f0",
+  "auraColor": "#3dffb0"
+}

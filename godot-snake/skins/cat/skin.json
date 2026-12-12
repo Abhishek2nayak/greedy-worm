@@ -1,0 +1,108 @@
+{
+ "id": 103,
+ "name": "cat",
+ "title": "Cat",
+ "rarity": "common",
+ "price": 50,
+ "free": false,
+ "starter": true,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#F7F3EC",
+  "secondary": "#F2994A",
+  "glow": "#2B2B2B"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "sparks_soft",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "strip_widths": 3.9375,
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   424,
+   415,
+   36,
+   48
+  ],
+  "eyes_angry": [
+   426,
+   0,
+   135,
+   335,
+   236,
+   94
+  ],
+  "eyes_closed": [
+   563,
+   0,
+   92,
+   332,
+   280,
+   92
+  ],
+  "eyes_wide": [
+   657,
+   0,
+   130,
+   316,
+   242,
+   102
+  ],
+  "eyes_open": [
+   789,
+   0,
+   126,
+   315,
+   248,
+   102
+  ],
+  "eyes_happy": [
+   0,
+   417,
+   106,
+   308,
+   266,
+   105
+  ],
+  "eyes_x": [
+   108,
+   417,
+   122,
+   301,
+   251,
+   108
+  ],
+  "pupils": [
+   232,
+   417,
+   83,
+   202,
+   271,
+   156
+  ],
+  "mouth_open": [
+   317,
+   417,
+   138,
+   194,
+   310,
+   124
+  ],
+  "mouth_closed": [
+   457,
+   417,
+   88,
+   123,
+   331,
+   195
+  ]
+ }
+}

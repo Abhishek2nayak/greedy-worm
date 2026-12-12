@@ -1,0 +1,17 @@
+# Scale skin (SKIN_STANDARD §3d), our signature skin. Draft price: confirm.
+id: 118
+title: "Pink Python"
+rarity: epic
+price: 3000
+free: false
+bot_eligible: true
+facing: up
+palette: { primary: "#FF4FA3", glow: "#FF8CC6" }
+material: standard
+body: scale
+# Kit preview look approved by the user (2026-12-07): stride 0.23, one disc. Bands come back with pattern [0, 0, 0, 1].
+disc: { stride: 0.23, pattern: [0] }
+fx:
+  modules: [ember_trail, boost_burst, body_aura]
+  color: "#FF8CC6"
+  sprite: star

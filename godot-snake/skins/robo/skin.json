@@ -1,0 +1,109 @@
+{
+ "id": 105,
+ "name": "robo",
+ "title": "Robo",
+ "rarity": "legendary",
+ "price": 4000,
+ "free": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#EEF3F8",
+  "secondary": "#2FD6FF",
+  "glow": "#1B2A3A"
+ },
+ "material": "neon",
+ "material_params": {},
+ "trail": "sparks_cyan",
+ "signature": "lightning_arc",
+ "signature_params": {},
+ "extras": [
+  "antenna"
+ ],
+ "strip_widths": 3.7969,
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   406,
+   456,
+   53,
+   27
+  ],
+  "mouth_open": [
+   408,
+   0,
+   231,
+   385,
+   216,
+   46
+  ],
+  "extra_antenna": [
+   641,
+   0,
+   158,
+   339,
+   0,
+   87
+  ],
+  "eyes_angry": [
+   801,
+   0,
+   96,
+   259,
+   275,
+   127
+  ],
+  "eyes_closed": [
+   899,
+   0,
+   43,
+   253,
+   313,
+   128
+  ],
+  "eyes_happy": [
+   944,
+   0,
+   57,
+   249,
+   290,
+   131
+  ],
+  "eyes_wide": [
+   0,
+   458,
+   95,
+   249,
+   280,
+   131
+  ],
+  "eyes_x": [
+   97,
+   458,
+   79,
+   231,
+   287,
+   140
+  ],
+  "eyes_open": [
+   178,
+   458,
+   105,
+   228,
+   280,
+   141
+  ],
+  "mouth_closed": [
+   285,
+   458,
+   92,
+   123,
+   331,
+   195
+  ]
+ }
+}

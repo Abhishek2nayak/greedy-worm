@@ -1,8 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_enabled="false" android:drawable="@drawable/button_off" />
-    <item android:state_pressed="true">
-        <nine-patch android:src="@drawable/button_skins" android:alpha="0.8" />
-    </item>
-    <item android:drawable="@drawable/button_skins" />
-</selector>
+<selector xmlns:android="http://schemas.android.com/apk/res/android"><item android:state_pressed="true" android:drawable="@drawable/carnival_red_pressed"/><item android:drawable="@drawable/carnival_red"/></selector>

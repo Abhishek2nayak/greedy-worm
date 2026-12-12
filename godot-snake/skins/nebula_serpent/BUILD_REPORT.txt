@@ -1,0 +1,6 @@
+PASS     disc stride: 0.32 body widths (0.23 = kit preview look)
+PASS     discs: 2 disc(s) + tail, pattern [0, 0, 1]
+PASS     pupils: placed at the eye centres (-0.45, 0.24), (+0.45, 0.24)
+FLAG     kit face: 3 layers; missing eyes_closed, eyes_happy, eyes_angry, eyes_wide, eyes_x (engine falls back)
+PASS     face atlas: 1024x512, 3 layers
+MISSING  card.png: shop/skins screen art

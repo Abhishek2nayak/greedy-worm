@@ -1,0 +1,54 @@
+{
+ "id": 139,
+ "name": "neend_express",
+ "title": "Neend Express",
+ "rarity": "common",
+ "category": "worm",
+ "price": 500,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#8FA8FF",
+  "glow": "#C9B8FF"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {},
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 2,
+  "stride": 0.25,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0,
+   1
+  ],
+  "tail": -1,
+  "taper": 1.0,
+  "head": 1.3,
+  "breath": 0.04
+ },
+ "card": "",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   437,
+   385,
+   37,
+   63
+  ]
+ }
+}

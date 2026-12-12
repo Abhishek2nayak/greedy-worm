@@ -1,0 +1,18 @@
+# Draft: confirm title, price and rarity.
+id: 105
+title: "Robo"
+rarity: legendary
+price: 4000
+free: false
+bot_eligible: true
+facing: down
+palette: { primary: "#EEF3F8", secondary: "#2FD6FF", glow: "#1B2A3A" }
+material: neon
+material_params: {}
+mask:
+  emission: { hue: [175, 205], sat: 0.45, val: 0.7 }
+face_kit: own
+extras: [antenna]
+trail: sparks_cyan
+signature: lightning_arc
+signature_params: {}

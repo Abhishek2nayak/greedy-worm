@@ -1,0 +1,10 @@
+PASS     body length: 3.94 body-widths per strip
+PASS     body fills the band: 99.2% opaque
+FIXED    body seam: edge difference 15.8/255, ends cross-faded
+PASS     body light symmetric: 3.0% top/bottom difference
+PASS     head is round: 84% of the outline on one circle (ears, antenna, crest are the rest)
+FIXED    head canvas: 1254px, disc 90% -> rescaled to 512 / 78%
+PASS     extra: tuft: cut from v_no_tuft
+PASS     face layers: 11 built
+PASS     face atlas: 1024x1024, 11 layers
+PASS     card: 512x468 (any aspect; fitted within 512)

@@ -1,0 +1,25 @@
+# Mythic line, recipe v2 (segment plates, v2 set). Head is the first master (its eye/mouth variants match it).
+id: 114
+title: "Thunder Ronin"
+rarity: legendary
+price: 6000
+free: false
+bot_eligible: true
+facing: down
+palette: { primary: "#2A1A33", secondary: "#F2B51C", glow: "#FFD84A" }
+material: lava
+material_params: { emission_color: "#FFC21F", emission_strength: 0.9 }
+mask:
+  emission: { hue: [40, 60], sat: 0.55, val: 0.93 }
+body: stamp
+segment: { pattern: AAAB, overlap: 0.45 }
+face_kit: own
+extras: [crest]
+trail: ""
+signature: ""
+signature_params: {}
+fx:
+  modules: [arc_bolts, ember_trail, boost_burst, glow_trail]
+  color: "#FFB81C"
+  core: "#FFFBE6"
+  sprite: spark

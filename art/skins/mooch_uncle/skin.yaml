@@ -1,0 +1,15 @@
+# Worm skin (WORMS_hilarious.md), step B test: head + body_0 + body_1 from the user. Eyes, mouth, tail and card
+# come in step C. Draft price: confirm.
+id: 131
+title: "Mooch Uncle"
+category: worm
+rarity: rare
+price: 1500
+free: false
+bot_eligible: true
+facing: up
+# head.png in source/ is the user's head turned 180 degrees (face-on art, chin down) so the mouth will lead.
+palette: { primary: "#B8743E", glow: "#E0A060" }
+material: standard
+body: scale
+disc: { stride: 0.25, pattern: [0, 1], head: 1.3 }

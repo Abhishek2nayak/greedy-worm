@@ -1,0 +1,107 @@
+{
+ "id": 104,
+ "name": "bulldog",
+ "title": "Bulldog",
+ "rarity": "rare",
+ "price": 1500,
+ "free": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#D9A066",
+  "secondary": "#3A2A20",
+  "glow": "#C0C6CC"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "sparks_soft",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "strip_widths": 3.4297,
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   407,
+   407,
+   53,
+   52
+  ],
+  "eyes_happy": [
+   409,
+   0,
+   102,
+   336,
+   253,
+   88
+  ],
+  "eyes_angry": [
+   513,
+   0,
+   116,
+   331,
+   211,
+   89
+  ],
+  "eyes_x": [
+   631,
+   0,
+   92,
+   306,
+   244,
+   103
+  ],
+  "eyes_wide": [
+   725,
+   0,
+   98,
+   304,
+   239,
+   105
+  ],
+  "eyes_open": [
+   825,
+   0,
+   91,
+   303,
+   244,
+   104
+  ],
+  "eyes_closed": [
+   918,
+   0,
+   90,
+   302,
+   245,
+   104
+  ],
+  "pupils": [
+   0,
+   409,
+   45,
+   240,
+   272,
+   134
+  ],
+  "mouth_open": [
+   47,
+   409,
+   182,
+   201,
+   267,
+   141
+  ],
+  "mouth_closed": [
+   231,
+   409,
+   77,
+   123,
+   365,
+   195
+  ]
+ }
+}

@@ -1,0 +1,1 @@
+Use case: stylized-concept. One centered pointed black vertical slit, 14 px wide by 50 px tall. Single separate pupil layer only. Exact dimensions on 512x512 transparent sprite, center (256,256), preserve large transparent margins. Nothing outside the pupil. No iris, head, shadow or dust.

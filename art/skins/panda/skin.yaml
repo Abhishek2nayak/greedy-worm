@@ -1,0 +1,17 @@
+# Draft: confirm title, price and rarity. Mask rules may need tuning once the art exists.
+id: 106
+title: "Panda"
+rarity: common
+price: 100
+free: false
+starter: true
+bot_eligible: true
+facing: down
+palette: { primary: "#F7F7F5", secondary: "#222222", glow: "#8BD17C" }
+material: standard
+material_params: {}
+face_kit: own
+extras: []
+trail: ""
+signature: ""
+signature_params: {}

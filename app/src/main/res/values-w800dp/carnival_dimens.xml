@@ -1,0 +1,13 @@
+<resources>
+    <dimen name="home_name_width">140dp</dimen>
+    <dimen name="home_xp_width">120dp</dimen>
+    <dimen name="home_logo_width">230dp</dimen>
+    <dimen name="home_logo_height">108dp</dimen>
+    <dimen name="home_wallet_width">160dp</dimen>
+    <dimen name="home_side_width">180dp</dimen>
+    <dimen name="home_rewards_width">205dp</dimen>
+    <dimen name="home_spin_height">130dp</dimen>
+    <dimen name="home_wheel_size">80dp</dimen>
+    <dimen name="home_play_width">290dp</dimen>
+    <dimen name="home_play_height">70dp</dimen>
+</resources>

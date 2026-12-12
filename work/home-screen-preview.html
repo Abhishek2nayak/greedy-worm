@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Greedy Worm · Home Screen</title>
+<style>
+:root { color-scheme: dark; font-family: "Ubuntu Sans", "DejaVu Sans", sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+.screen { position: relative; width:1600px; height:900px; overflow:hidden; background:#230b29 url("home-skins-background.png") center/cover no-repeat; color:#fff6e5; }
+.screen::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg,#0c061abb, transparent 16%, transparent 76%, #0c051ac9),linear-gradient(90deg,#110a2180,transparent 22%,transparent 78%,#110a2150); }
+.top { position:absolute; inset:34px 44px auto; display:flex; justify-content:space-between; align-items:center; }
+.top-right { display:flex; gap:12px; align-items:center; }
+.glass { background:linear-gradient(155deg,#28162eef,#1c1027e8); border:1px solid #ffe4b142; box-shadow:0 5px 0 #12071c9c,0 12px 24px #10051b5c,inset 0 1px #ffffff13; }
+.profile { display:flex; align-items:center; gap:13px; padding:7px 22px 7px 8px; min-width:171px; border-radius:19px; }
+.avatar { display:grid; place-items:center; border-radius:13px; width:51px; height:51px; background:linear-gradient(150deg,#6b38c2,#201260); border:1px solid #9a77d9; overflow:hidden; }
+.avatar img { width:49px; height:49px; object-fit:contain; }
+.name { font-weight:850; font-size:21px; line-height:1.05; }
+.level { color:#d2bbde; font-size:14px; margin-top:5px; font-weight:750; letter-spacing:.06em; text-transform:uppercase; }
+.coins { display:flex; height:58px; align-items:center; gap:12px; border-radius:16px; padding:8px 9px 8px 14px; font-size:24px; font-weight:850; }
+.coin { display:grid; place-items:center; background:linear-gradient(#fff17a,#ffb931); box-shadow:inset 0 0 0 2px #a65c1d60,0 2px #a4571c; border:2px solid #fff1a1; color:#8c3c16; width:28px; height:28px; border-radius:50%; font-size:17px; }
+.plus { display:grid; place-items:center; height:34px; width:34px; border-radius:9px; color:#f9da9e; border:1px solid #dfb47a4f; background:#5c3444; margin-left:7px; }
+.gear { height:58px; width:58px; border-radius:16px; display:grid; place-items:center; }
+svg { width:25px; height:25px; display:block; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.logo { position:absolute; left:566px; top:51px; width:468px; height:234px; object-fit:contain; filter:drop-shadow(0 12px 16px #160519dd); }
+.menu { position:absolute; top:311px; left:631px; display:grid; width:338px; gap:12px; }
+.row { position:relative; height:62px; padding:0 22px 0 13px; display:flex; align-items:center; gap:15px; color:#29182d; background:linear-gradient(174deg,#fff9ed,#e8d9e7); border:2px solid #fffbec; border-radius:11px; transform:skew(-8deg); box-shadow:0 5px 0 #9d738f,0 9px 0 #220d2a,0 13px 26px #16051d9c; }
+.row>* { transform:skew(8deg); }
+.row strong { font-size:23px; letter-spacing:.01em; font-weight:900; }
+.row small { color:#634857; font-size:13px; font-weight:800; display:block; margin-top:1px; }
+.tile { background:var(--tile); box-shadow:inset 0 0 0 1px #fff3; color:#fff8f7; display:grid; width:40px; height:39px; border-radius:8px; place-items:center; }
+.tile svg { width:22px; height:22px; }
+.arrow { margin-left:auto; color:#6e526c; }
+.arrow svg { width:20px; }
+.records { position:absolute; left:44px; top:408px; width:236px; padding:14px 16px; border-radius:15px; }
+.records h2 { display:flex; gap:9px; align-items:center; margin:0 0 12px; text-transform:uppercase; font-size:14px; letter-spacing:.14em; font-weight:850; color:#ffce79; }
+.records h2 svg { width:17px; height:17px; }
+.record { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:16px; font-weight:650; color:#eadbee; }
+.record + .record { margin-top:7px; padding-top:7px; border-top:1px solid #f6d7ed26; }
+.record b { color:#fff6e4; font-size:17px; font-variant-numeric:tabular-nums; }
+.spin { position:absolute; right:44px; top:238px; display:flex; align-items:center; gap:10px; border-radius:14px; padding:10px 15px 10px 10px; color:#fff1d3; font-weight:850; font-size:17px; }
+.spin .tile { color:#4a2440; background:linear-gradient(#ffeb9a,#ffba58); width:36px; height:36px; }
+.banner { position:absolute; bottom:36px; left:44px; width:274px; height:53px; border-radius:11px; display:grid; place-items:center; color:#e6d2e9; background:#1c122ac4; border:1px dashed #dfd1e27a; font-size:14px; font-weight:750; letter-spacing:.05em; }
+.play-panel { position:absolute; right:44px; bottom:38px; width:302px; }
+.mode { width:max-content; margin:0 0 12px auto; padding:9px 14px; border-radius:12px; display:flex; align-items:center; gap:12px; color:#fff1d5; font-size:17px; font-weight:850; }
+.mode svg { width:17px; height:17px; color:#f7d49d; }
+.play { display:flex; justify-content:center; align-items:center; gap:18px; height:88px; border:2px solid #f0ff9c; border-radius:16px; box-shadow:0 6px #5e852a,0 10px #181126,0 17px 35px #0c071aa0,inset 0 3px #f7ffd18c; background:linear-gradient(#e4ff85,#8cce39); color:#1b3211; font-weight:950; font-size:41px; letter-spacing:.07em; transform:skew(-8deg); }
+.play>* { transform:skew(8deg); }
+.play svg { fill:currentColor; width:32px; height:32px; stroke-width:1; }
+.menu{top:350px;gap:13px;left:610px;width:330px}.row:nth-child(2){left:10px}.row:nth-child(3){left:20px}.row:nth-child(4){left:30px}.row:nth-child(5){left:40px}.records{top:231px}.screen::before{background:linear-gradient(#130b2142,#130b2133 72%,#130b2170)}
+.screen::before{background:rgba(0,0,0,.38)}
+.glass{background:rgba(0,0,0,.83);border:1px solid #ffffff35;box-shadow:none}
+.profile{padding:9px 24px 9px 10px}.avatar,.avatar img{width:58px;height:58px}.name{font-size:24px}.level{color:#eee;font-size:16px}
+.records{width:260px;padding:17px 20px}.record,.record b{font-size:19px}
+.row,.play{position:relative;isolation:isolate;justify-content:center;transform:none;border:0;background:none;box-shadow:none;color:white;text-align:center}
+.row>* , .play>*{transform:none}
+.row .tile,.row .arrow{display:none}
+.row strong{font-size:26px}.row small{color:#fff2df;font-size:14px;margin:0}
+svg.button-face{position:absolute;inset:0;width:100%;height:100%;transform:none;z-index:-1;stroke:none}
+.spin{top:173px;flex-direction:column;gap:5px;background:none;border:0;padding:0}
+.spin b{background:#000c;border-radius:9px;padding:5px 12px}
+.wheel{position:relative;width:88px;height:88px;border:8px solid #ffce39;border-bottom-color:#f6a917;border-radius:50%;background:repeating-conic-gradient(#8238c9 0deg 45deg,#bd79fa 45deg 90deg);box-shadow:0 3px #a85f09,inset 0 0 0 2px #7433ac}
+.wheel::before{content:"";position:absolute;inset:24%;border-radius:50%;background:linear-gradient(145deg,#fff178,#ffae14);border:2px solid #ab560c}
+.wheel::after{content:"";position:absolute;left:calc(50% - 8px);top:-8px;width:16px;height:23px;background:linear-gradient(120deg,#ffef88,#f5a20a);clip-path:polygon(0 0,100% 0,100% 34%,50% 100%,0 34%);border-radius:50% 50% 0 0}
+
+.row:nth-child(1){--rim:#d69cf7;--edge:#572c78;--base:#743797;--shine:#a45ac2}
+.row:nth-child(2){--rim:#82d7dc;--edge:#164d67;--base:#19677e;--shine:#368e9e}
+.row:nth-child(3){--rim:#ffd17a;--edge:#873b12;--base:#a04c14;--shine:#c66c20}
+.row:nth-child(4){--rim:#ffad9d;--edge:#832b48;--base:#ae3755;--shine:#ce546e}
+.row:nth-child(5){--rim:#a5bef2;--edge:#343c75;--base:#4a508f;--shine:#6874ae}
+.play{--rim:#b9e975;--edge:#275823;--base:#3b762b;--shine:#58933c}
+.wheel{width:144px;height:144px;border-width:12px}
+.wheel::after{width:24px;height:34px;left:calc(50% - 12px);top:-12px}
+.spin b{font-size:21px}
+button.mode,button.play{cursor:pointer;font-family:inherit}
+button.play{width:100%}
+dialog{inset:0;margin:auto;padding:0;border:0;width:min(100vw,177.7778vh);max-width:none;max-height:none;aspect-ratio:16/9;background:transparent;color:white;container-type:inline-size}
+dialog::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(clamp(12px,1.8vw,36px))}
+.mode-list,.mode-actions{position:absolute;display:grid;gap:1.1cqw}
+.mode-list{left:4%;top:11%;width:30%;grid-template-columns:1fr;gap:1.45cqw}
+.mode-list h2{grid-column:1/-1}
+.mode-card{position:relative;display:flex;align-items:center;height:11.9cqw;padding:0;overflow:hidden;border:.19cqw solid #ab9585;border-radius:1.1cqw;background:#211627;color:#fff;cursor:pointer;text-align:left;font:800 2cqw "Ubuntu Sans",sans-serif}
+.mode-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%}
+.mode-card span{position:absolute;inset:auto 0 0;padding:2.6cqw 1.2cqw .75cqw;background:linear-gradient(transparent,rgba(0,0,0,.78));line-height:1.15}
+.mode-card[aria-pressed=true]{transform:scale(1.085);border-color:#ffdc74;background:#422c1c}
+.mode-card[aria-pressed=true]::after{content:"✓ Selected";position:absolute;right:.55cqw;top:.55cqw;padding:.35cqw .65cqw;border-radius:.45cqw;background:#ffdc74;color:#31200e;font:800 1cqw "Ubuntu Sans",sans-serif}
+.mode-card:focus-visible{outline:.16cqw solid white;outline-offset:.18cqw}
+.mode-actions{right:4%;top:52%;width:25%}
+.mode-list h2{margin:0 0 .35cqw;font-size:2.4cqw}
+.picker-button{position:relative;isolation:isolate;width:100%;height:6.2cqw;cursor:pointer;border:0;background:transparent;color:#fff;font:850 2.2cqw "Ubuntu Sans",sans-serif;--rim:#ffce77;--edge:#744411;--base:#92581a;--shine:#b97528}
+.picker-button[aria-pressed=true],.mode-actions .picker-button:first-child{--rim:#b9e975;--edge:#275823;--base:#3b762b;--shine:#58933c}
+.picker-button[aria-pressed=true]::after{content:"✓";position:absolute;right:9%;font-size:1.7cqw}
+.mode-actions .picker-button{height:5.4cqw;font-size:1.85cqw}
+.mode-actions small{display:block;font-size:1.05cqw}
+.close-picker{position:absolute;top:5%;right:4%;border:1px solid #ffffff70;border-radius:50%;width:3.5cqw;height:3.5cqw;background:#100d15;color:white;cursor:pointer;font:600 2.2cqw/1 sans-serif}
+html,body{width:100%;height:100%;background:#100811;overflow:hidden}
+.screen{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--fit,1))}
+</style>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs><symbol id="menu-button" viewBox="0 0 360 72" preserveAspectRatio="none">
+<path fill="var(--rim)" d="M22 2 341 0Q361 0 358 18l-7 39q-2 14-19 14L26 69Q9 69 7 56L1 19Q-1 3 22 2Z"/>
+<path fill="var(--edge)" d="M22 5 339 4q15 0 14 13l-7 39q-2 10-16 10L25 64Q13 64 12 53L6 20Q4 6 22 5Z"/>
+<path fill="var(--base)" d="M22 8 338 7q12 0 11 11l-6 35q-1 9-13 9L27 60q-10 0-11-10L11 22Q9 9 22 8Z"/>
+<path fill="var(--shine)" d="M22 9 338 8q11 0 9 11-2 10-14 9-10-1-17-6-7-4-19-1-27 4-60 1-14-2-20 2-10 5-19 1-12-5-28 0-18 6-43 3-20-3-34-9-8-4-24-3-23 0-40-2Q9 13 22 9Z"/>
+<path fill="var(--shine)" d="M19 40q3-3 7 3 4 7 22 7 10 0 8 5-1 3-22 1-14-1-15-10Z"/>
+</symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M9.7 3h4.6l.5 2.4 1.6.9 2.3-.8 2.3 4-1.8 1.6v1.8l1.8 1.6-2.3 4-2.3-.8-1.6.9-.5 2.4H9.7l-.5-2.4-1.6-.9-2.3.8-2.3-4 1.8-1.6v-1.8L3 9.5l2.3-4 2.3.8 1.6-.9Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="skin" viewBox="0 0 24 24"><path d="M12 8V7a2.5 2.5 0 1 0-2.5-2.5M12 8l9 6a2 2 0 0 1-1 3.6H4a2 2 0 0 1-1-3.6l9-6Z"/></symbol>
+  <symbol id="theme" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></symbol>
+  <symbol id="shop" viewBox="0 0 24 24"><path d="M5 7h14l2 14H3L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></symbol>
+  <symbol id="challenge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+  <symbol id="ads" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7M4.2 7.5l6.1 3.5m3.4 2 6.1 3.5m0-9-6.1 3.5m-3.4 2-6.1 3.5"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v6m-5 0h10"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.4a1 1 0 0 1 1.5-.9l13 7.6a1 1 0 0 1 0 1.8l-13 7.6a1 1 0 0 1-1.5-.9z"/></symbol>
+</defs>
+</svg>
+<main class="screen">
+  <header class="top">
+    <div class="profile glass">
+      <span class="avatar"><img src="../app/src/main/res/drawable-nodpi/head_bijli.webp" alt=""></span>
+      <div><div class="name">Player</div><div class="level">Level 8</div></div>
+    </div>
+    <div class="top-right">
+      <div class="coins glass"><span class="coin">★</span><span>1,280</span><span class="plus">+</span></div>
+      <div class="gear glass" aria-label="Settings"><svg><use href="#gear"/></svg></div>
+    </div>
+  </header>
+  <img class="logo" src="../app/src/main/res/drawable-nodpi/carnival_logo.png" alt="Greedy Worm">
+  <nav class="menu" aria-label="Home menu">
+    <div class="row"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none"><use href="#menu-button"/></svg><span class="tile" style="--tile:#7045a0"><svg><use href="#skin"/></svg></span><strong>Skins</strong><span class="arrow"><svg><use href="#right"/></svg></span></div>
+    <div class="row"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none"><use href="#menu-button"/></svg><span class="tile" style="--tile:#2b697f"><svg><use href="#theme"/></svg></span><strong>Themes</strong><span class="arrow"><svg><use href="#right"/></svg></span></div>
+    <div class="row"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none"><use href="#menu-button"/></svg><span class="tile" style="--tile:#945822"><svg><use href="#shop"/></svg></span><strong>Shop</strong><span class="arrow"><svg><use href="#right"/></svg></span></div>
+    <div class="row"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none"><use href="#menu-button"/></svg><span class="tile" style="--tile:#9e3e63"><svg><use href="#challenge"/></svg></span><strong>Challenges</strong><span class="arrow"><svg><use href="#right"/></svg></span></div>
+    <div class="row"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none"><use href="#menu-button"/></svg><span class="tile" style="--tile:#416036"><svg><use href="#ads"/></svg></span><div><strong>Watch Ads</strong><small>Collect coins</small></div><span class="arrow"><svg><use href="#right"/></svg></span></div>
+  </nav>
+  <aside class="records glass">
+    <h2><svg><use href="#trophy"/></svg> Personal Bests</h2>
+    <div class="record">Highest score <b>24,680</b></div>
+    <div class="record">Top kills <b>14</b></div>
+    <div class="record">Takedowns <b>86</b></div>
+  </aside>
+  <div class="spin glass"><span class="wheel"><i></i></span><b>Daily Spin</b></div>
+  <div class="banner">Ad banner</div>
+  <div class="play-panel">
+    <button class="mode glass" aria-haspopup="dialog" aria-label="Select mode, Classic"><span>Classic</span><svg><use href="#down"/></svg></button>
+    <button class="play" aria-haspopup="dialog"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none" aria-hidden="true"><use href="#menu-button"/></svg><svg><use href="#play"/></svg><span>PLAY</span></button>
+  </div>
+</main>
+<dialog aria-labelledby="mode-title">
+  <button class="close-picker" aria-label="Close mode selection">×</button>
+  <section class="mode-list"><h2 id="mode-title">Select mode</h2>
+    <button class="mode-card" aria-pressed="true"><img src="../app/src/main/res/drawable-nodpi/mode_classic.png" alt=""><span>Classic</span></button>
+    <button class="mode-card" aria-pressed="false"><img src="../app/src/main/res/drawable-nodpi/mode_rush.png" alt=""><span>Time Rush</span></button>
+    <button class="mode-card" aria-pressed="false"><img src="../app/src/main/res/drawable-nodpi/mode_royale.png" alt=""><span>Zone Royale</span></button>
+  </section>
+  <form class="mode-actions" method="dialog">
+    <button class="picker-button" value="play"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none" aria-hidden="true"><use href="#menu-button"/></svg>Play</button>
+    <button class="picker-button" value="powers"><svg class="button-face" viewBox="0 0 360 72" preserveAspectRatio="none" aria-hidden="true"><use href="#menu-button"/></svg>Play with Powers<small>Watch ad</small></button>
+  </form>
+</dialog>
+<script>
+const fit = () => document.documentElement.style.setProperty('--fit', Math.min(innerWidth / 1600, innerHeight / 900))
+fit()
+window.addEventListener('resize', fit)
+const dialog = document.querySelector('dialog')
+const mode = document.querySelector('button.mode')
+const options = dialog.querySelectorAll('[aria-pressed]')
+function showModes() {
+  dialog.showModal()
+  dialog.querySelector('[aria-pressed="true"]').focus({preventScroll:true})
+}
+mode.onclick = showModes
+document.querySelector('.play').onclick = showModes
+dialog.querySelector('.close-picker').onclick = () => dialog.close()
+dialog.onclick = event => { if (event.target === dialog) dialog.close() }
+for (const option of options) {
+  option.onclick = () => {
+    for (const other of options) other.setAttribute('aria-pressed', String(option === other))
+    mode.querySelector('span').textContent = option.textContent
+    mode.setAttribute('aria-label', 'Select mode, ' + option.textContent)
+  }
+}
+if (location.hash === '#modes') showModes()
+</script>
+</html>

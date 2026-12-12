@@ -1,0 +1,25 @@
+# Mythic line, recipe v2 (segment plates). Draft price: confirm.
+id: 113
+title: "Void Breaker"
+rarity: legendary
+price: 6000
+free: false
+bot_eligible: true
+facing: down
+palette: { primary: "#241926", secondary: "#AF1536", glow: "#FF345D" }
+material: lava
+material_params: { emission_color: "#FF2548", emission_strength: 1.1 }
+mask:
+  emission: { hue: [340, 20], sat: 0.6, val: 0.8 }
+body: stamp
+segment: { pattern: AAAB, overlap: 0.45 }
+face_kit: own
+extras: [feathers]
+trail: ""
+signature: ""
+signature_params: {}
+fx:
+  modules: [arc_bolts, ember_trail, boost_burst, glow_trail]
+  color: "#FF2548"
+  core: "#FFD6DE"
+  sprite: ember

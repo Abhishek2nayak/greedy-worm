@@ -1,0 +1,20 @@
+# Scale skin (SKIN_STANDARD §3d). Kraken Skull: bone ribs with a twisted tentacle braid down the middle. Draft price: confirm.
+# body_0 = the user's own v3 body (sprites/kraken_skull/body_0-v3.png): ribs exactly 100 px apart -> stride 0.227.
+id: 120
+title: "Kraken Skull"
+rarity: epic
+price: 3000
+free: false
+bot_eligible: true
+facing: up
+# The skull is drawn face-on (fangs at the bottom). The user wants the fangs in front, so the head and eye files in
+# source/ are the kit files turned 180 degrees; the body keeps facing up (ribs sweep back toward the tail).
+palette: { primary: "#3B2350", glow: "#FF5A1F" }
+shadow: "#1A0E24"
+material: standard
+body: scale
+disc: { stride: 0.227, pattern: [0] }
+fx:
+  modules: [ember_trail, boost_burst, body_aura]
+  color: "#FF5A1F"
+  sprite: ember

@@ -1,0 +1,115 @@
+{
+ "id": 101,
+ "name": "raja_bagh",
+ "title": "Tiger King",
+ "rarity": "legendary",
+ "price": 4000,
+ "free": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#F29A1F",
+  "secondary": "#1A1208",
+  "glow": "#FFD54F"
+ },
+ "material": "metal",
+ "material_params": {
+  "metal": 1.0,
+  "shine_speed": 0.7
+ },
+ "trail": "sparks_gold",
+ "signature": "orbiting_motes",
+ "signature_params": {
+  "count": 5,
+  "colour": "#FFD54F"
+ },
+ "extras": [
+  "crown"
+ ],
+ "strip_widths": 6.3125,
+ "card": "card.png",
+ "mask": "mask.png",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   403,
+   439,
+   56,
+   37
+  ],
+  "eyes_angry": [
+   405,
+   0,
+   168,
+   356,
+   266,
+   73
+  ],
+  "extra_crown": [
+   575,
+   0,
+   177,
+   339,
+   55,
+   87
+  ],
+  "eyes_x": [
+   754,
+   0,
+   168,
+   337,
+   266,
+   92
+  ],
+  "eyes_wide": [
+   0,
+   441,
+   169,
+   329,
+   265,
+   93
+  ],
+  "eyes_open": [
+   171,
+   441,
+   164,
+   315,
+   270,
+   106
+  ],
+  "eyes_closed": [
+   337,
+   441,
+   166,
+   314,
+   268,
+   107
+  ],
+  "eyes_happy": [
+   505,
+   441,
+   169,
+   314,
+   265,
+   107
+  ],
+  "pupils": [
+   676,
+   441,
+   88,
+   208,
+   324,
+   154
+  ],
+  "mouth_closed": [
+   766,
+   441,
+   119,
+   123,
+   331,
+   195
+  ]
+ }
+}

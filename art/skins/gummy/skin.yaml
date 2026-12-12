@@ -1,0 +1,16 @@
+# Draft: confirm title, price and rarity. Mask rules may need tuning once the art exists.
+id: 108
+title: "Gummy"
+rarity: rare
+price: 1500
+free: false
+bot_eligible: true
+facing: down
+palette: { primary: "#FF5DA2", secondary: "#FFD23F", glow: "#7CF0FF" }
+material: jelly
+material_params: { jelly_color: "#FFF2A8", clarity: 0.25 }
+face_kit: own
+extras: []
+trail: ""
+signature: ""
+signature_params: {}

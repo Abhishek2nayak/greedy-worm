@@ -1,0 +1,11 @@
+#!/usr/bin/env python
+# Builds the worm simulation GDExtension: scons platform=linux|android [arch=arm64|arm32|x86_64] target=template_debug|template_release
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src/"])
+# Google Play requires 16 KB page alignment for 64-bit native libraries (Android 15+ devices).
+if ARGUMENTS.get("platform") == "android":
+    env.Append(LINKFLAGS=["-Wl,-z,max-page-size=16384", "-Wl,-z,common-page-size=16384"])
+sources = Glob("src/*.cpp")
+suffix = env["suffix"].replace(".dev", "").replace(".universal", "")
+lib = env.SharedLibrary("../bin/libwormsim{}{}".format(suffix, env["SHLIBSUFFIX"]), source=sources)
+Default(lib)

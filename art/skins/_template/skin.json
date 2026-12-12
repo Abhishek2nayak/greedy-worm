@@ -1,0 +1,11 @@
+{
+  "name": "Skin Name",
+  "rarity": "common | rare | epic | legendary",
+  "unlock": { "type": "coins | level | paid", "value": 0 },
+  "bodyColors": ["#000000", "#000000"],
+  "bodyPattern": "fade | bands",
+  "motifColor": "#ffffff",
+  "motifGlow": false,
+  "edgeColor": "#ffffff",
+  "auraColor": "#ffffff"
+}

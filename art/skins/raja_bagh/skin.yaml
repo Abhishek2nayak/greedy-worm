@@ -1,0 +1,17 @@
+# Draft: confirm id, price and title before build.
+id: 101
+title: "Tiger King"   # was Raja Bagh (English names, 2026-12-08)
+rarity: legendary
+price: 4000
+bot_eligible: true
+palette: { primary: "#F29A1F", secondary: "#1A1208", glow: "#FFD54F" }
+material: metal              # fur is standard shading; the metal shine applies only to the gold areas (mask.G)
+material_params: { metal: 1.0, shine_speed: 0.7 }
+mask:                        # gold chain and medallions shine like metal; the fur stays fur
+  shine: { hue: [47, 68], sat: 0.3, val: 0.6, grow: 3, grow_hue: [30, 70], grow_val: 0.55 }
+face_kit: own
+extras: [crown]              # hops on eating, flies off on death (generic extra motions)
+trail: sparks_gold
+signature: orbiting_motes
+signature_params: { count: 5, colour: "#FFD54F" }
+facing: right

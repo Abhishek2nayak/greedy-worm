@@ -1,0 +1,9 @@
+# Draft for review. The 98.5 px repeat uses the 440 px body guide.
+id: 124
+title: Ruby Dew Viper
+rarity: epic
+facing: up
+palette: { primary: "#B0122A", glow: "#FF3050" }
+material: standard
+body: scale
+disc: { stride: 0.22386364, pattern: [0] }

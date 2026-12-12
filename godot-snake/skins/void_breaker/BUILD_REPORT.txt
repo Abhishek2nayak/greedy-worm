@@ -1,0 +1,13 @@
+PASS     segment: plate 613x690px, pitch 337px, 12 plates per strip, pattern AAAB
+PASS     plates cover the body: 100.0% opaque (gaps: raise overlap)
+PASS     fringe: spikes reach 44% of the body width past it (max 60%)
+PASS     body light symmetric: 2.7% top/bottom difference
+PASS     stamp: 2 plate(s) 258x368px, one every 0.4884 body widths
+PASS     mask emission: 3.9% of the strip
+PASS     mask emission: 3.0% of the strip
+PASS     head is round: 80% of the outline on one circle (ears, antenna, crest are the rest)
+FIXED    head canvas: 1024px, disc 85% -> rescaled to 512 / 78%
+PASS     extra: feathers: cut from v_no_feathers
+PASS     face layers: 11 built
+PASS     face atlas: 1024x2048, 11 layers
+PASS     card: 371x405 (any aspect; fitted within 512)

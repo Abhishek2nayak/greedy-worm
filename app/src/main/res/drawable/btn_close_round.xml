@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round red close button with a gold rim and a darker lip underneath. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item android:top="3dp"><shape android:shape="oval"><gradient android:angle="270" android:startColor="#FFE0465A" android:endColor="#FFA3162E" /><stroke android:width="2.5dp" android:color="#FFFFE3A0" /></shape></item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item android:top="3dp"><shape android:shape="oval"><solid android:color="#FF6E0A1C" /></shape></item>
+            <item android:bottom="3dp"><shape android:shape="oval"><gradient android:angle="270" android:startColor="#FFFF6A7C" android:endColor="#FFC21E3A" /><stroke android:width="2.5dp" android:color="#FFFFE3A0" /></shape></item>
+        </layer-list>
+    </item>
+</selector>

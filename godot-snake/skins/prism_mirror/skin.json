@@ -1,0 +1,131 @@
+{
+ "id": 121,
+ "name": "prism_mirror",
+ "title": "Prism Mirror",
+ "rarity": "epic",
+ "price": 3000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#9CC9FF",
+  "glow": "#FF9AD5"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {
+  "modules": [
+   "ember_trail",
+   "boost_burst",
+   "body_aura"
+  ],
+  "color": "#9CC9FF",
+  "sprite": "star"
+ },
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 1,
+  "stride": 0.2272727,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0
+  ],
+  "tail": -1,
+  "taper": 1.0,
+  "head": 1.0
+ },
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   395,
+   403,
+   59,
+   54
+  ],
+  "eyes_open": [
+   397,
+   0,
+   104,
+   299,
+   284,
+   106
+  ],
+  "eyes_closed": [
+   503,
+   0,
+   104,
+   299,
+   284,
+   106
+  ],
+  "eyes_happy": [
+   609,
+   0,
+   104,
+   299,
+   284,
+   106
+  ],
+  "eyes_angry": [
+   715,
+   0,
+   104,
+   299,
+   284,
+   106
+  ],
+  "eyes_wide": [
+   821,
+   0,
+   104,
+   299,
+   284,
+   106
+  ],
+  "eyes_x": [
+   0,
+   405,
+   104,
+   299,
+   284,
+   106
+  ],
+  "pupils": [
+   106,
+   405,
+   26,
+   206,
+   324,
+   152
+  ],
+  "mouth_open": [
+   134,
+   405,
+   110,
+   169,
+   368,
+   171
+  ],
+  "mouth_closed": [
+   246,
+   405,
+   33,
+   143,
+   395,
+   184
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+# Draft for review. The 89.5 px repeat uses the 440 px body guide.
+id: 127
+title: Patchwork Viper
+rarity: epic
+facing: up
+palette: { primary: "#8FD62A", glow: "#B8FF3A" }
+material: standard
+body: scale
+disc: { stride: 0.20340909, pattern: [0] }

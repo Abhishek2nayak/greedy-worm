@@ -1,0 +1,109 @@
+{
+  "material": "lava",
+  "material_params": {
+    "emission_color": "#FF2548",
+    "emission_strength": 0.55
+  },
+  "palette": {
+    "primary": "#241926",
+    "secondary": "#AF1536",
+    "glow": "#FF345D"
+  },
+  "strip_widths": 5.8609,
+  "fringe": 0.4391,
+  "face": {
+    "base": [
+      0,
+      0,
+      455,
+      391,
+      9,
+      60
+    ],
+    "mouth_open": [
+      457,
+      0,
+      238,
+      362,
+      211,
+      78
+    ],
+    "extra_feathers": [
+      697,
+      0,
+      163,
+      339,
+      11,
+      87
+    ],
+    "eyes_angry": [
+      0,
+      393,
+      184,
+      328,
+      248,
+      89
+    ],
+    "eyes_wide": [
+      186,
+      393,
+      182,
+      324,
+      250,
+      89
+    ],
+    "eyes_x": [
+      370,
+      393,
+      183,
+      324,
+      249,
+      89
+    ],
+    "eyes_open": [
+      555,
+      393,
+      156,
+      321,
+      276,
+      89
+    ],
+    "eyes_closed": [
+      713,
+      393,
+      156,
+      321,
+      276,
+      89
+    ],
+    "eyes_happy": [
+      862,
+      0,
+      156,
+      321,
+      276,
+      89
+    ],
+    "pupils": [
+      0,
+      723,
+      31,
+      180,
+      307,
+      165
+    ],
+    "mouth_closed": [
+      33,
+      723,
+      118,
+      123,
+      331,
+      195
+    ]
+  },
+  "mask": "mask.png",
+  "name": "void_breaker",
+  "title": "Void Breaker",
+  "head_canvas": 512,
+  "head_radius": 200
+}

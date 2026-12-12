@@ -1,0 +1,16 @@
+# Disc skin from snake-skin-kit (Worms Zone style). Draft price: confirm.
+id: 116
+title: "Circuit Eel"
+rarity: rare
+price: 1500
+free: false
+bot_eligible: true
+facing: up
+palette: { primary: "#1FB7D6", glow: "#40E8FF" }
+material: standard
+body: disc
+disc: { stride: 0.35, pattern: [0, 1], tail: true }
+fx:
+  modules: [ember_trail, boost_burst, body_aura]
+  color: "#40E8FF"
+  sprite: spark

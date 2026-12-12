@@ -1,0 +1,124 @@
+{
+ "id": 126,
+ "name": "street_cobra",
+ "title": "Street Cobra",
+ "rarity": "epic",
+ "category": "snake",
+ "price": 3000,
+ "free": false,
+ "starter": false,
+ "bot_eligible": true,
+ "palette": {
+  "primary": "#1FA79A",
+  "glow": "#2FE0C8"
+ },
+ "material": "standard",
+ "material_params": {},
+ "trail": "",
+ "signature": "",
+ "signature_params": {},
+ "extras": [],
+ "fx": {},
+ "shadow": null,
+ "strip_widths": 4.0,
+ "fringe": 0.0,
+ "stamp": {
+  "atlas": "plates.png",
+  "cells": 1,
+  "stride": 0.21079545,
+  "len": 1.1636,
+  "across": 1.1636,
+  "pattern": [
+   0
+  ],
+  "tail": -1,
+  "taper": 1.0,
+  "head": 1.0
+ },
+ "card": "card.png",
+ "mask": "",
+ "head_canvas": 512,
+ "head_radius": 200.0,
+ "face": {
+  "base": [
+   0,
+   0,
+   409,
+   395,
+   49,
+   58
+  ],
+  "mouth_closed": [
+   411,
+   0,
+   145,
+   365,
+   314,
+   73
+  ],
+  "mouth_open": [
+   558,
+   0,
+   162,
+   364,
+   314,
+   73
+  ],
+  "eyes_angry": [
+   722,
+   0,
+   99,
+   297,
+   276,
+   107
+  ],
+  "eyes_closed": [
+   823,
+   0,
+   81,
+   247,
+   273,
+   132
+  ],
+  "eyes_wide": [
+   906,
+   0,
+   85,
+   246,
+   272,
+   133
+  ],
+  "eyes_x": [
+   0,
+   397,
+   83,
+   246,
+   274,
+   132
+  ],
+  "eyes_open": [
+   85,
+   397,
+   80,
+   245,
+   275,
+   133
+  ],
+  "eyes_happy": [
+   167,
+   397,
+   80,
+   244,
+   274,
+   133
+  ],
+  "pupils": [
+   249,
+   397,
+   49,
+   184,
+   290,
+   163
+  ]
+ }
+}

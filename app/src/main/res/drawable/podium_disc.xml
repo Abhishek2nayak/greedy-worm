@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The round stage itself: a lit top over a darker rim. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="8dp">
+        <shape android:shape="oval"><solid android:color="#FF2A1066" /><stroke android:width="3dp" android:color="#FF1C1033" /></shape>
+    </item>
+    <item android:bottom="8dp">
+        <shape android:shape="oval"><gradient android:angle="270" android:startColor="#FFA77BFF" android:endColor="#FF5A2BC2" /><stroke android:width="3dp" android:color="#FFE3C8FF" /></shape>
+    </item>
+</layer-list>

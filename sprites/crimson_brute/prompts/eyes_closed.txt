@@ -1,0 +1,1 @@
+Use case: precise-object-edit. Edit the two neutral eyes for Crimson Brute, original canvas and exactly the same XY registration. Only two isolated eye parts with centers (139,195) and (361,195), each about 70px wide. Transparent square 512 PNG exactly in existing placement. No other objects or speckles. Close both under dark crimson scale lids with a dark closing line.

@@ -1,0 +1,11 @@
+{
+  "name": "Six Hitter",
+  "rarity": "rare",
+  "unlock": { "type": "coins", "value": 3000 },
+  "bodyColors": ["#f4f1e6", "#1f3fa8"],
+  "bodyPattern": "bands",
+  "motifColor": "#e8283c",
+  "motifGlow": false,
+  "edgeColor": "#e0b878",
+  "auraColor": "#4fa3ff"
+}

@@ -1,0 +1,13 @@
+{
+ "_doc": "Accessories a worm can wear. <id>.png is a front view (top of the picture = back of the head). anchor eyes: centred on the skin's own eyes, width = share of their span, forward = shift toward the mouth in head radii. anchor head: width and base (bottom edge, + is toward the mouth) in head radii.",
+ "accessories": [
+  {"id": "party_hat", "title": "Party Hat", "price": 0, "anchor": "head", "width": 1.0, "base": -0.42},
+  {"id": "bow", "title": "Cute Bow", "price": 500, "anchor": "head", "width": 1.25, "base": -0.5},
+  {"id": "shades", "title": "Cool Shades", "price": 800, "anchor": "eyes", "width": 1.32, "forward": 0.06},
+  {"id": "heart_glasses", "title": "Heart Glasses", "price": 1000, "anchor": "eyes", "width": 1.32, "forward": 0.06},
+  {"id": "cowboy_hat", "title": "Cowboy Hat", "price": 1500, "anchor": "head", "width": 2.2, "base": -0.22},
+  {"id": "headphones", "title": "DJ Headphones", "price": 2000, "anchor": "head", "width": 2.5, "base": 0.5},
+  {"id": "horns", "title": "Devil Horns", "price": 2500, "anchor": "head", "width": 1.75, "base": -0.2},
+  {"id": "halo", "title": "Angel Halo", "price": 3000, "anchor": "head", "width": 1.5, "base": -0.7}
+ ]
+}

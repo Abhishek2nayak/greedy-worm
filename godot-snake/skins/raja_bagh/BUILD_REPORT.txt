@@ -1,0 +1,15 @@
+PASS     body length: 6.31 body-widths per strip
+PASS     body fills the band: 100.0% opaque
+PASS     body seam: edge difference 4.8/255
+FIXED    body light symmetric: 16.8% -> 0.8% (rows re-balanced)
+PASS     mask shine: 5.9% of the strip
+PASS     head is round: 84% of the outline on one circle (ears, antenna, crest are the rest)
+FIXED    head canvas: 1254px, disc 88% -> rescaled to 512 / 78%
+FIXED    v_eyes_happy.png background: no transparency; master outline applied
+FIXED    v_eyes_angry.png background: no transparency; master outline applied
+FIXED    v_eyes_x.png background: no transparency; master outline applied
+FLAG     v_mouth_open.png: redrawn, not an edit (outside-change 51.2); regenerate as an edit of the master
+PASS     extra: crown: cut from v_no_crown
+FLAG     face layers: 10 built; missing mouth_open (engine falls back)
+PASS     face atlas: 1024x1024, 10 layers
+PASS     card: 512x283 (any aspect; fitted within 512)
